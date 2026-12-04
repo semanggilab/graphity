@@ -81,6 +81,7 @@ pub mod similarity;
 pub mod slice;
 pub mod source_text;
 pub mod stats;
+pub mod structured_extract;
 pub mod swift_indexer;
 pub mod swift_treesitter;
 pub mod symbol_facts;
