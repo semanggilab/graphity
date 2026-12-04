@@ -57,6 +57,9 @@ pub(crate) fn kill_tree(child: &mut Child) {
         let pgid = child.id();
         let _ = Command::new("kill")
             .arg("-KILL")
+            // `--` is required: procps `kill -KILL -<pgid>` exits 0 yet signals
+            // nothing, leaving the group's grandchildren orphaned.
+            .arg("--")
             .arg(format!("-{pgid}"))
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -245,6 +248,20 @@ mod tests {
 
     #[cfg(unix)]
     fn is_alive(pid: i32) -> bool {
+        // A zombie is already dead (killed, awaiting reap). Where PID 1 does not
+        // reap orphans (e.g. a container without an init), `kill -0` would still
+        // succeed on it, so check the process state first on Linux.
+        if let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            if let Some(state) = stat
+                .rsplit(')')
+                .next()
+                .and_then(|r| r.trim().chars().next())
+            {
+                if state == 'Z' || state == 'X' {
+                    return false;
+                }
+            }
+        }
         // `kill -0` probes for the process without signalling it; exit 0 ⇒ alive.
         Command::new("kill")
             .arg("-0")

@@ -100,9 +100,14 @@ fn run_search_unopenable_db_is_a_store_error() {
     let tmp = tempfile::tempdir().unwrap();
     // Absolute `storage.path` is honoured verbatim; a path whose ancestor
     // cannot be created makes `Store::open` fail before any query runs.
+    // The ancestor is a regular file, so the directory cannot be created even
+    // when the tests run as root (a root-owned `/nonexistent` would succeed).
+    let blocker = tmp.path().join("not_a_dir");
+    std::fs::write(&blocker, b"x").unwrap();
+    let db_path = blocker.join("sub").join("graph.db");
     std::fs::write(
         tmp.path().join(".groundgraph.yaml"),
-        "storage:\n  path: /groundgraph_nonexistent_root/sub/graph.db\n",
+        format!("storage:\n  path: {}\n", db_path.display()),
     )
     .unwrap();
     let err = run_search(search_opts(tmp.path())).unwrap_err();
