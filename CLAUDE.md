@@ -1,122 +1,122 @@
 # CLAUDE.md
 
-> 本文件给 Claude Code（或任何 AI pair-programmer）提供 GroundGraph 项目的协作约定与上下文。新 session 开始时优先读此文件。
+> This file gives Claude Code (or any AI pair-programmer) the collaboration conventions and context for the GroundGraph-derived codebase. Read it first at the start of a new session.
 
-## 项目概况
+## Project overview
 
-**GroundGraph（上游基础，Graphity 在此基础上演进）** 是一个非侵入式的代码上下文层工具：当前代码在目标仓库的 `.groundgraph/` 目录下构建代码图谱（nodes/edges/evidence）。**Graphity 目标：运行数据改存 `~/.graphity/`（见仓库上层 AGENTS.md §11.2、docs/spec/03-data-model.md），不再写入被索引仓库；`.groundgraph/` 属上游遗留行为，随 T1.03 迁移。**
+**GroundGraph (upstream foundation; Graphity evolves from it)** is a non-invasive code-context layer tool. The current code builds a code graph (nodes/edges/evidence) under the `.groundgraph/` directory of the target repository. **Graphity goal: store runtime data in `~/.graphity/` (see the parent AGENTS.md §11.2 and docs/spec/03-data-model.md) and stop writing into indexed repositories; `.groundgraph/` is legacy upstream behavior, to be migrated in T1.03.**
 
-- **语言**：Rust（workspace 6 crates）+ Dart sidecar + webui（vanilla JS + 3d-force-graph）
-- **核心约束**：禁止 `unsafe`、零 clippy 警告、非侵入式（不修改被索引的源码/Git 状态；运行数据只写 `~/.graphity/`，上游遗留的 `.groundgraph/` 待 T1.03 迁移）、测试驱动（TDD）、commit 用印尼语
-- **MSRV**：1.89（`File::lock`）；pinned toolchain 1.96（见 `rust-toolchain.toml`）
-- **规模**：约 91,750 行 Rust，支持 12 门 tree-sitter 语言 + Dart/SCIP overlay
+- **Languages**: Rust (workspace of 6 crates) + Dart sidecar + webui (vanilla JS + 3d-force-graph)
+- **Core constraints**: no `unsafe`, zero clippy warnings, non-invasive (do not modify indexed source/Git state; runtime data is written only to `~/.graphity/`; the legacy upstream `.groundgraph/` awaits migration in T1.03), test-driven (TDD), commit messages in English
+- **MSRV**: 1.89 (`File::lock`); pinned toolchain 1.96 (see `rust-toolchain.toml`)
+- **Size**: about 91,750 lines of Rust; 12 tree-sitter languages + Dart/SCIP overlay
 
-## 协作约定
+## Collaboration conventions
 
-### 代码审查工作流
+### Code review workflow
 
-GroundGraph 采用**多轮并行 agent 审查**模式，由用户驱动每轮的"找新问题→复核→归档"循环：
+GroundGraph uses a **multi-round parallel agent review** pattern. The user drives each round of the "find new issues → verify → archive" loop:
 
-1. **派 agent**：用户说"找新的 N 个"，主审查派 3-5 个并行 agent（按模块或角度分工），每个 agent 拿到前几批的概要清单避免重复
-2. **交叉去重**：主审查汇总各 agent 候选，去除与前批重复的条目，挑选达到目标数量
-3. **写入 issues 文件**：新发现追加到对应批次的 issues 文件
-4. **用户处理**：用户在代码层处理（TDD 修复 / 标按设计 / 标误报 / 延后专项）
-5. **复核归档**：用户说"已处理 你复核"，主审查验证代码层落实情况，把已闭环项移到 archive 文件，issues 主文件只留活跃项
+1. **Dispatch agents**: when the user says "find N new ones", the lead reviewer dispatches 3-5 parallel agents (split by module or angle); each agent receives a summary list of previous batches to avoid duplicates
+2. **Cross-deduplicate**: the lead reviewer merges candidates from all agents, removes items duplicating earlier batches, and selects up to the target count
+3. **Write to the issues file**: new findings are appended to the issues file for the corresponding batch
+4. **User handles them**: the user addresses items in code (TDD fix / mark by-design / mark false positive / defer to a dedicated effort)
+5. **Verify and archive**: when the user says "handled, please verify", the lead reviewer checks that the code reflects the resolution, moves closed items to the archive file, and keeps only active items in the main issues file
 
-### issues 文件组织
+### Issues file organization
 
-| 文件 | 角色 | 内容 |
+| File | Role | Content |
 |---|---|---|
-| `issues.md` 唯一审查文件（活跃 #63-#240 + 归档附录 #1-#80）** | 所有未处理问题 #63–#240（150 个），按编号排序 |
-| `issues.md` 归档附录部分 |
-| `CLAUDE.md` | 协作约定 | 本文件——审查方法论、约束基线、常用命令 |
+| `issues.md` — the single review file (active #63-#240 + archive appendix #1-#80) | All unhandled issues #63–#240 (150 items), ordered by number |
+| `issues.md` archive appendix section |
+| `CLAUDE.md` | Collaboration conventions | This file — review methodology, constraint baseline, common commands |
 
-**活跃总计**：150 个（截至 2026-06-13）。已闭环归档总计：103 个（30 + 30 + 18 + 12 + 13）。
+**Active total**: 150 (as of 2026-06-13). Closed and archived total: 103 (30 + 30 + 18 + 12 + 13).
 
-### 编号规则
+### Numbering rules
 
-- 每个问题一个**全局唯一编号**，从 #1 开始连续递增，不重用
-- 跨批次连续编号（第一批 1–30，第二批 31–60，… 第六批 181–210）
-- 已处理项**保留编号**（归档不释放编号），便于跨文件引用
+- Every issue has a **globally unique number**, starting at #1 and increasing consecutively, never reused
+- Numbering is continuous across batches (batch 1: 1–30, batch 2: 31–60, … batch 6: 181–210)
+- Handled items **keep their numbers** (archiving does not release numbers), to ease cross-file references
 
-### 严重度分级
+### Severity levels
 
-| 级别 | 标准 |
+| Level | Criterion |
 |---|---|
-| **High** | 生产可触发，影响数据正确性或安全 |
-| **Medium** | 边界条件、显著性能/设计缺陷 |
-| **Low** | 性能微优化、潜在隐患、重构脆弱性 |
+| **High** | Triggerable in production; affects data correctness or security |
+| **Medium** | Edge conditions, significant performance/design defects |
+| **Low** | Micro-optimizations, latent hazards, refactoring fragility |
 
-### 每个问题的标准格式
+### Standard format for each issue
 
 ```markdown
-### N. 简短标题
+### N. Short title
 
-- **位置**：`crates/.../foo.rs:line_start-line_end`
-- **问题**：具体描述（含触发场景）
-- **建议**：修复方向
-- （可选）简短代码片段
+- **Location**: `crates/.../foo.rs:line_start-line_end`
+- **Problem**: concrete description (including the trigger scenario)
+- **Suggestion**: direction of the fix
+- (optional) short code snippet
 ```
 
-### 复核时的判定类别
+### Verdict categories when verifying
 
-| 判定 | 含义 |
+| Verdict | Meaning |
 |---|---|
-| **成立，已 TDD 修复** | 代码已改，有失败测试先行 |
-| **按设计** | 现状是有意为之（如前瞻性变体、性能权衡） |
-| **误报** | 前提算术错、不可达分支、与代码实际行为不符 |
-| **延后专项** | 成立但需独立 PR（如 serde_yaml 迁移涉 30 文件） |
-| **已被先前修复覆盖** | 与另一已修项同源 |
+| **Valid, fixed via TDD** | Code changed, with a failing test written first |
+| **By design** | The current behavior is intentional (e.g. forward-looking variants, performance trade-offs) |
+| **False positive** | Wrong premise arithmetic, unreachable branch, or inconsistent with actual code behavior |
+| **Deferred to dedicated effort** | Valid but needs its own change (e.g. serde_yaml migration touching 30 files) |
+| **Already covered by an earlier fix** | Same root cause as another fixed item |
 
-## 关键约束基线（审查时据此判断违规）
+## Key constraint baseline (judge violations against this during review)
 
-- **禁止 `unsafe`**（grep `unsafe` 应只在 `target/` 命中）
-- **零 clippy 警告**（`cargo clippy --workspace --all-targets -- -D warnings`）
-- **非侵入式**：Graphity 不得修改被索引的源码或 Git 状态；运行数据只写 `~/.graphity/`（过渡期内上游代码仍写 `.groundgraph/`，迁移前不得扩大该写入范围）。任何 `std::fs::write` / `Command::new` 路径要重点审查
-- **测试驱动**：新增行为必须先写失败测试。bug 修复必须先写复现测试
-- **手写扫描器必须 total**：任意 UTF-8 输入不 panic 且确定性（见 `crates/groundgraph-engine/tests/p25_scanner_totality_proptest.rs`）
-- **多语言覆盖**：12 门 tree-sitter 语言（rust/typescript/python/go/java/swift/c/cpp/csharp/ruby/php/kotlin）+ Dart/SCIP overlay。新增语言必须接入 `call_idents_of` 与 `every_language_spec_opts_into_the_call_resolver` 守门测试
+- **No `unsafe`** (grepping for `unsafe` should hit only under `target/`)
+- **Zero clippy warnings** (`cargo clippy --workspace --all-targets -- -D warnings`)
+- **Non-invasive**: Graphity must not modify indexed source code or Git state; runtime data is written only to `~/.graphity/` (during the transition, upstream code still writes `.groundgraph/`; do not widen that write scope before migration). Pay special attention to any `std::fs::write` / `Command::new` path
+- **Test-driven**: new behavior must first have a failing test; bug fixes must first have a reproducing test
+- **Hand-written scanners must be total**: any UTF-8 input must not panic and must be deterministic (see `crates/groundgraph-engine/tests/p25_scanner_totality_proptest.rs`)
+- **Multi-language coverage**: 12 tree-sitter languages (rust/typescript/python/go/java/swift/c/cpp/csharp/ruby/php/kotlin) + Dart/SCIP overlay. A new language must be wired into the `call_idents_of` and `every_language_spec_opts_into_the_call_resolver` guard tests
 
-## 常用命令
+## Common commands
 
 ```bash
-# 全量门检（CI 同款）
+# Full gate check (same as CI)
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# 大型仓库性能基准（spring-framework / django / TypeScript compiler）
-# 见 docs/codegraph-benchmark-and-roadmap.md
+# Large-repository performance benchmarks (spring-framework / django / TypeScript compiler)
+# See docs/codegraph-benchmark-and-roadmap.md
 
-# 单测特定层
-cargo test --workspace --test p23_totality_proptest   # 扫描器 totality
+# Run specific test layers
+cargo test --workspace --test p23_totality_proptest   # scanner totality
 cargo test --workspace --test p25_scanner_totality_proptest
-cargo test --workspace --test repositories           # store 解码矩阵
+cargo test --workspace --test repositories           # store decoding matrix
 ```
 
-## 已知活跃问题高优先级 Top 10（跨所有批次）
+## Top 10 known high-priority active issues (across all batches)
 
-| 优先 | 编号 | 文件 | 一句话 |
+| Priority | No. | File | One-line summary |
 |---|---|---|---|
-| 1 | #81 | issues.md | release_scan rsync 实际已同步 `OPENAI_API_KEY` 进 scratch，需立即清理 |
-| 2 | #82 | issues.md | 🟢 已收口：macOS codesign/notarytool/stapler 脚本框架就位，待发布者填 Developer ID 证书（env 门控，非代码阻断） |
-| 3 | #133 | issues.md | dist README 指导用户配置已退役 LSP |
-| 4 | #138 | issues.md | ✅ 已闭环：rebuild 后 `node_fts(optimize)` + 回归测试，BM25 不再随段累积退化 |
-| 5 | #139 | issues.md | 缺 `PRAGMA foreign_keys=ON`（延后，需 table-rebuild） |
-| 6 | #181 | issues.md | git_diff u32 溢出，一行恶意 diff header 即 panic |
-| 7 | #184 | issues.md | `time 0.3.41` CVE-2026-25727，`cargo update` 零改动 |
-| 8 | #187 | issues.md | `.groundgraph.yaml` `*_command` 字段无白名单 = 配置 RCE |
-| 9 | #186 | issues.md | docs/lsp/treesitter 多处 `read_to_string` 无大小上限 |
-| 10 | #70 | issues.md | ✅ 已闭环：迁移 `serde_yml 0.0.13`（noyalib 后端），`serde_yaml`/`unsafe-libyaml` 已从 Cargo.lock 移除 |
+| 1 | #81 | issues.md | release_scan rsync actually synced `OPENAI_API_KEY` into scratch; clean up immediately |
+| 2 | #82 | issues.md | 🟢 Closed out: macOS codesign/notarytool/stapler script framework in place, awaiting the publisher's Developer ID certificate (env-gated, not a code blocker) |
+| 3 | #133 | issues.md | dist README tells users to configure the retired LSP |
+| 4 | #138 | issues.md | ✅ Closed: `node_fts(optimize)` after rebuild + regression test; BM25 no longer degrades as segments accumulate |
+| 5 | #139 | issues.md | Missing `PRAGMA foreign_keys=ON` (deferred; needs a table rebuild) |
+| 6 | #181 | issues.md | git_diff u32 overflow; a single malicious diff header panics |
+| 7 | #184 | issues.md | `time 0.3.41` CVE-2026-25727; `cargo update` fixes it with no other changes |
+| 8 | #187 | issues.md | `.groundgraph.yaml` `*_command` fields have no allowlist = config RCE |
+| 9 | #186 | issues.md | docs/lsp/treesitter: multiple `read_to_string` calls without a size limit |
+| 10 | #70 | issues.md | ✅ Closed: migrated to `serde_yml 0.0.13` (noyalib backend); `serde_yaml`/`unsafe-libyaml` removed from Cargo.lock |
 
-## 不要做的事
+## Things not to do
 
-- 不要在 `issues*.md` 主文件追加已处理项的细节——已闭环项的 verdict 写入对应 `issues*-archive.md`
-- 不要重用已归档的编号
-- 不要跳过 clippy（即便"只是测试代码"）
-- 不要写入被索引仓库，也不要写 `~/.graphity/` 与（过渡期）`.groundgraph/` 之外的路径（除非用户显式 `--output` 授权）
-- commit message 使用印尼语（Bahasa Indonesia，业主决定；Conventional Commits 前缀保持英文，附任务 ID）
+- Do not append details of handled items to the main `issues*.md` file — write the verdict of closed items into the matching `issues*-archive.md`
+- Do not reuse archived numbers
+- Do not skip clippy (even "just test code")
+- Do not write into indexed repositories, nor outside `~/.graphity/` and (during the transition) `.groundgraph/` (unless the user explicitly authorizes `--output`)
+- Commit messages are in English (owner decision; Conventional Commits, with the task ID when applicable)
 
-## 更新此文件
+## Updating this file
 
-当审查工作流、文件组织、或约束基线发生变化时，更新此 CLAUDE.md。新 session 开始时此文件会被自动加载。
+Update this CLAUDE.md whenever the review workflow, file organization, or constraint baseline changes. It is loaded automatically at the start of a new session.

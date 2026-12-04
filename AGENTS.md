@@ -1,11 +1,11 @@
 # AGENTS.md
 
-## 协作约定
+## Collaboration conventions
 
-- 生成的 Git Commit 信息使用印尼语（Bahasa Indonesia；业主决定，取代原先的中文约定）。Conventional Commits 前缀保持英文并附任务 ID。
-- 开发遵循测试驱动：新增行为必须先写失败测试，再实现最小代码让测试通过。
-- 验收时以真实命令输出为准，不用未验证的口头结论替代测试结果。
-- 名称匹配、节点/边数量和启发式关系不能作为业务等价或迁移完成的证明；导出关系保留来源、置信度和证据，截断、缺失和未解析范围必须明确标注。
-- 本仓库是 Graphity（remote semanggilab/graphity）；是否公开以 owner 确认为准，按「可能公开」处理。继承自上游 GroundGraph 的「迁移工作包 / 客户交付 / 公开仓库」约定已不适用；但客户源码、凭据、私有规格（`docs/`）与运行数据（`~/.graphity/`）仍不得提交进本仓库。
-- 启发式关系必须是候选；未解析、截断和旧快照不能伪装为确定事实或完成证明。身份（含重载）、断言、来源和验证状态要一致更新。
-- 可视化只投影权威数据，不另建 SQL 导出规则或重算审批结果；过滤与容量上限必须可见。
+- Git commit messages are written in English (owner decision, replacing the earlier Chinese convention). Use Conventional Commits and add the task ID when the change belongs to a task.
+- Development is test-driven: new behavior must first have a failing test, then the minimal code to make it pass.
+- Acceptance is based on real command output; never replace test results with unverified verbal conclusions.
+- Name matches, node/edge counts and heuristic relations are not proof of business equivalence or migration completeness. Exported relations keep their source, confidence and evidence; truncated, missing and unresolved scope must be clearly labeled.
+- This repository is Graphity (remote semanggilab/graphity). Whether it is public is for the owner to confirm; treat it as "possibly public". The upstream GroundGraph conventions about "migration work packages / customer delivery / public repository" no longer apply. Customer source code, credentials, the private specification (`docs/`) and runtime data (`~/.graphity/`) must still never be committed to this repository.
+- Heuristic relations must be candidates; unresolved, truncated and stale snapshots must not be disguised as established facts or proof of completion. Identity (including overloads), assertions, provenance and verification status must be updated consistently.
+- Visualization only projects authoritative data; it does not create separate SQL export rules or recompute approval results. Filters and capacity limits must be visible.
