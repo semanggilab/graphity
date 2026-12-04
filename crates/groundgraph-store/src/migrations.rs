@@ -38,6 +38,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 5,
         sql: include_str!("./migrations_sql/005_schema_cleanup.sql"),
     },
+    Migration {
+        version: 6,
+        sql: include_str!("./migrations_sql/006_source_scope.sql"),
+    },
 ];
 
 pub(crate) fn apply_all(conn: &mut Connection) -> StoreResult<()> {
@@ -210,7 +214,7 @@ mod tests {
         assert_eq!(applied_versions(&conn), vec![1]);
 
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5]);
+        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6]);
         assert!(
             table_exists(&conn, "node_fts"),
             "003 FTS table applied on resume"
@@ -218,7 +222,7 @@ mod tests {
 
         // Idempotent third pass.
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5]);
+        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6]);
     }
 
     /// #216: two processes migrating the *same fresh database* at once must not
@@ -271,7 +275,7 @@ mod tests {
             let conn = Connection::open(&db).unwrap();
             assert_eq!(
                 applied_versions(&conn),
-                vec![1, 2, 3, 4, 5],
+                vec![1, 2, 3, 4, 5, 6],
                 "round {round}"
             );
             assert!(table_exists(&conn, "node_fts"), "round {round}");
@@ -353,7 +357,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5],
+            vec![1, 2, 3, 4, 5, 6],
             "005 must be recorded"
         );
 
@@ -396,8 +400,9 @@ mod tests {
 
         // (7) Idempotent: a second full apply is a no-op (005 already recorded).
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5]);
+        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6]);
         assert!(!column_exists(&conn, "nodes", "source_hash"));
+        assert!(column_exists(&conn, "nodes", "source_id"));
         assert!(!table_exists(&conn, "slice_cache"));
     }
 

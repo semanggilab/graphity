@@ -6,6 +6,9 @@
 //! - [`Store::connection`] — borrow the underlying connection (read access).
 
 mod migrations;
+pub mod registry;
+mod scoped;
+pub use scoped::{SourceBatch, WriterLock};
 mod repositories;
 
 pub use repositories::{FileIndexEntry, FulltextHit, FulltextRow};
@@ -62,6 +65,14 @@ pub enum StoreError {
     /// `SQLITE_FULL`: the disk filled while writing (#215).
     #[error("disk is full while writing the database: {0}")]
     DiskFull(#[source] rusqlite::Error),
+
+    /// Another process holds this workspace's single-writer lock (T1.03).
+    #[error("workspace graph is locked by another writer: {0:?}")]
+    WriterBusy(PathBuf),
+
+    /// A source-scoped write used an invalid source id or relative path.
+    #[error("invalid source scope: {0}")]
+    InvalidScope(String),
 
     /// A caller handed the store a node that violates its invariants
     /// (`start_line > end_line`, #168). Rejected before any write.
@@ -130,7 +141,7 @@ impl StoreError {
     /// (contended lock) is transient; corruption, permissions and a full disk
     /// all need operator action first (#215).
     pub fn is_retryable(&self) -> bool {
-        matches!(self, Self::Busy(_))
+        matches!(self, Self::Busy(_) | Self::WriterBusy(_))
     }
 }
 

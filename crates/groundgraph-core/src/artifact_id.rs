@@ -39,6 +39,18 @@ impl From<String> for ArtifactId {
     }
 }
 
+/// Namespace a source-local id with the immutable id of its source, so the same
+/// relative path in two sources yields distinct ids (`<source_id>::<local id>`).
+pub fn scoped_id(source_id: &str, local: &ArtifactId) -> ArtifactId {
+    ArtifactId::new(format!("{source_id}::{}", local.as_str()))
+}
+
+/// Split a [`scoped_id`] back into `(source_id, local id)`. Source ids never
+/// contain `::`, so the first separator is the namespace boundary.
+pub fn split_scoped(id: &ArtifactId) -> Option<(&str, &str)> {
+    id.as_str().split_once("::")
+}
+
 /// ID for a requirement node (`REQ-*`, `AC-*`, `ADR-*`).
 pub fn requirement_id(raw: &str) -> ArtifactId {
     ArtifactId::new(format!("req::{}", raw.trim()))
