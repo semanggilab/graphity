@@ -134,6 +134,10 @@ fn validate_slug(what: &'static str, slug: &str) -> RegistryResult<()> {
     {
         return Err(bad("only a-z, 0-9, '-' and '_' are allowed"));
     }
+    // An alias shaped like a UUID could shadow another record's id in selectors.
+    if b.len() == 36 && b[8] == b'-' && b[13] == b'-' && b[18] == b'-' && b[23] == b'-' {
+        return Err(bad("must not look like a UUID"));
+    }
     Ok(())
 }
 
@@ -233,13 +237,6 @@ impl Registry {
     pub fn create_workspace(&mut self, slug: &str, name: &str) -> RegistryResult<Workspace> {
         validate_slug("workspace slug", slug)?;
         non_empty_name(name)?;
-        if slug.len() == 36 && slug.as_bytes()[8] == b'-' {
-            return Err(RegistryError::Invalid {
-                what: "workspace slug",
-                value: slug.into(),
-                reason: "must not look like a UUID".into(),
-            });
-        }
         let exists: bool = self.conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM workspace WHERE slug=?1)",
             params![slug],
@@ -716,6 +713,24 @@ mod tests {
             .unwrap();
         assert_eq!(f.reg.rename_source("new", "s1", "s2").unwrap().id, s.id);
         assert!(f.reg.rename_workspace("new", "Bad Slug!").is_err());
+    }
+
+    #[test]
+    fn uuid_shaped_aliases_are_rejected_so_they_cannot_shadow_ids() {
+        let mut f = fx();
+        let w1 = f.reg.create_workspace("w1", "W1").unwrap();
+        f.reg.create_workspace("w2", "W2").unwrap();
+        // rename must not let an alias impersonate another workspace's id
+        assert!(f.reg.rename_workspace("w2", &w1.id).is_err());
+        assert_eq!(f.reg.resolve_workspace("w1").unwrap().id, w1.id);
+        f.reg.add_project("w1", "p", "P").unwrap();
+        let p = f.reg.resolve_project("w1", "p").unwrap();
+        assert!(f.reg.add_project("w1", &p.id, "X").is_err());
+        let dir = mkdir(&f, "r");
+        assert!(f
+            .reg
+            .add_source("w1", None, &w1.id, &dir, SourceKind::Code)
+            .is_err());
     }
 
     #[test]
