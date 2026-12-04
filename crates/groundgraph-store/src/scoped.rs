@@ -5,10 +5,11 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use groundgraph_core::artifact_id::scoped_id;
+use groundgraph_core::ArtifactId;
 use groundgraph_core::{EdgeAssertion, Evidence, Node};
 use rusqlite::params;
 
-use crate::{Store, StoreError, StoreResult};
+use crate::{FulltextRow, Store, StoreError, StoreResult};
 
 /// Everything one file of one source contributes, using source-*local* ids.
 /// Edge endpoints must be local to the same source (cross-source resolution is
@@ -20,6 +21,9 @@ pub struct SourceBatch {
     pub nodes: Vec<Node>,
     pub edges: Vec<EdgeAssertion>,
     pub evidence: Vec<Evidence>,
+    /// Pre-tokenised FTS rows (source-local node ids), written in the same
+    /// transaction as the nodes (FTS delta).
+    pub fulltext: Vec<FulltextRow>,
 }
 
 /// Exclusive writer lock for one workspace graph (advisory, OS-level; released
@@ -71,7 +75,7 @@ impl WriterLock {
     }
 }
 
-fn validate_scope(source_id: &str, relative_path: &str) -> StoreResult<()> {
+pub(crate) fn validate_scope(source_id: &str, relative_path: &str) -> StoreResult<()> {
     use std::path::Component;
     let bad = |m: &str| Err(StoreError::InvalidScope(m.to_string()));
     if source_id.is_empty()
@@ -102,7 +106,10 @@ type Target = (String, String); // (target_kind, target_id)
 
 impl Store {
     /// Run `f` as one all-or-nothing unit; joins an already-open bulk session.
-    fn atomic<T>(&mut self, f: impl FnOnce(&mut Self) -> StoreResult<T>) -> StoreResult<T> {
+    pub(crate) fn atomic<T>(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> StoreResult<T>,
+    ) -> StoreResult<T> {
         let owns_tx = self.conn.is_autocommit();
         self.begin_bulk()?;
         match f(self) {
@@ -245,6 +252,23 @@ impl Store {
                 contrib("evidence", "evidence", ev.id.as_str())?;
             }
             s.gc_unowned(&old)?;
+            if !batch.fulltext.is_empty() && s.fulltext_available()? {
+                for row in &batch.fulltext {
+                    if row.body.trim().is_empty() {
+                        continue;
+                    }
+                    let id = scoped_id(sid, &ArtifactId::new(row.node_id.as_str()));
+                    s.conn
+                        .execute("DELETE FROM node_fts WHERE node_id=?1", params![id.as_str()])
+                        .map_err(StoreError::sqlite)?;
+                    s.conn
+                        .execute(
+                            "INSERT INTO node_fts (node_id, body) VALUES (?1, ?2)",
+                            params![id.as_str(), row.body],
+                        )
+                        .map_err(StoreError::sqlite)?;
+                }
+            }
             Ok(())
         })
     }
@@ -276,7 +300,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, EdgeKind, EdgeSource, EvidenceKind, NodeKind};
+    use groundgraph_core::{EdgeKind, EdgeSource, EvidenceKind, NodeKind};
 
     const A: &str = "11111111-1111-4111-8111-111111111111";
     const B: &str = "22222222-2222-4222-8222-222222222222";
@@ -308,6 +332,7 @@ mod tests {
             nodes,
             edges,
             evidence: vec![],
+            fulltext: vec![],
         }
     }
 

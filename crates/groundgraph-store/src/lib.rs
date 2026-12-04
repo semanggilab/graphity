@@ -5,9 +5,11 @@
 //! - [`Store::migrate`] — idempotently apply schema migrations.
 //! - [`Store::connection`] — borrow the underlying connection (read access).
 
+mod incremental;
 mod migrations;
 pub mod registry;
 mod scoped;
+pub use incremental::{Delta, IndexReport, ScannedFile};
 pub use scoped::{SourceBatch, WriterLock};
 mod repositories;
 
