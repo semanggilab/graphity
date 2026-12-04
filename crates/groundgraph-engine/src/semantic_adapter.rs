@@ -28,7 +28,7 @@ use groundgraph_core::{
     EvidenceKind, Node, NodeKind,
 };
 use groundgraph_store::{FulltextRow, SourceBatch};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::fts_text::fts_tokens;
@@ -110,7 +110,7 @@ pub struct SemanticRequest<'a> {
     pub context_fingerprint: &'a str,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Concept {
     pub name: String,
     pub kind: String,
@@ -197,6 +197,14 @@ impl<P: SemanticProvider> SemanticAdapter<P> {
             cache: HashMap::new(),
             calls: 0,
         }
+    }
+
+    /// `(provider id, model)` for provenance metadata.
+    pub fn provider_info(&self) -> (String, String) {
+        (
+            self.provider.id().to_string(),
+            self.provider.model().to_string(),
+        )
     }
 
     /// Provider calls made so far (cache hits do not count).

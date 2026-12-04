@@ -77,6 +77,7 @@ pub mod scip_overlay;
 pub mod scip_proto;
 pub mod scip_runner;
 pub mod search;
+pub mod section_incremental;
 pub mod semantic_adapter;
 pub mod similarity;
 pub mod slice;
