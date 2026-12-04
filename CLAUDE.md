@@ -4,10 +4,10 @@
 
 ## 项目概况
 
-**GroundGraph** 是一个非侵入式的代码上下文层工具：在目标仓库的 `.groundgraph/` 目录下构建代码图谱（nodes/edges/evidence），为 AI coding agent 提供搜索、影响分析、依赖追踪、业务候选生成等能力。
+**GroundGraph（上游基础，Graphity 在此基础上演进）** 是一个非侵入式的代码上下文层工具：当前代码在目标仓库的 `.groundgraph/` 目录下构建代码图谱（nodes/edges/evidence）。**Graphity 目标：运行数据改存 `~/.graphity/`（见仓库上层 AGENTS.md §11.2、docs/spec/03-data-model.md），不再写入被索引仓库；`.groundgraph/` 属上游遗留行为，随 T1.03 迁移。**
 
 - **语言**：Rust（workspace 6 crates）+ Dart sidecar + webui（vanilla JS + 3d-force-graph）
-- **核心约束**：禁止 `unsafe`、零 clippy 警告、非侵入式（只写 `.groundgraph/`）、测试驱动（TDD）、commit 用中文
+- **核心约束**：禁止 `unsafe`、零 clippy 警告、非侵入式（不修改被索引的源码/Git 状态；运行数据只写 `~/.graphity/`，上游遗留的 `.groundgraph/` 待 T1.03 迁移）、测试驱动（TDD）、commit 用印尼语
 - **MSRV**：1.89（`File::lock`）；pinned toolchain 1.96（见 `rust-toolchain.toml`）
 - **规模**：约 91,750 行 Rust，支持 12 门 tree-sitter 语言 + Dart/SCIP overlay
 
@@ -72,7 +72,7 @@ GroundGraph 采用**多轮并行 agent 审查**模式，由用户驱动每轮的
 
 - **禁止 `unsafe`**（grep `unsafe` 应只在 `target/` 命中）
 - **零 clippy 警告**（`cargo clippy --workspace --all-targets -- -D warnings`）
-- **非侵入式**：GroundGraph 必须只在目标仓库的 `.groundgraph/` 下写入。任何 `std::fs::write` / `Command::new` 路径要重点审查
+- **非侵入式**：Graphity 不得修改被索引的源码或 Git 状态；运行数据只写 `~/.graphity/`（过渡期内上游代码仍写 `.groundgraph/`，迁移前不得扩大该写入范围）。任何 `std::fs::write` / `Command::new` 路径要重点审查
 - **测试驱动**：新增行为必须先写失败测试。bug 修复必须先写复现测试
 - **手写扫描器必须 total**：任意 UTF-8 输入不 panic 且确定性（见 `crates/groundgraph-engine/tests/p25_scanner_totality_proptest.rs`）
 - **多语言覆盖**：12 门 tree-sitter 语言（rust/typescript/python/go/java/swift/c/cpp/csharp/ruby/php/kotlin）+ Dart/SCIP overlay。新增语言必须接入 `call_idents_of` 与 `every_language_spec_opts_into_the_call_resolver` 守门测试
@@ -114,8 +114,8 @@ cargo test --workspace --test repositories           # store 解码矩阵
 - 不要在 `issues*.md` 主文件追加已处理项的细节——已闭环项的 verdict 写入对应 `issues*-archive.md`
 - 不要重用已归档的编号
 - 不要跳过 clippy（即便"只是测试代码"）
-- 不要给 `.groundgraph/` 之外的路径写文件（除非用户显式 `--output` 授权）
-- 不要给 commit 用英文（项目约定中文 commit message）
+- 不要写入被索引仓库，也不要写 `~/.graphity/` 与（过渡期）`.groundgraph/` 之外的路径（除非用户显式 `--output` 授权）
+- commit message 使用印尼语（Bahasa Indonesia，业主决定；Conventional Commits 前缀保持英文，附任务 ID）
 
 ## 更新此文件
 
