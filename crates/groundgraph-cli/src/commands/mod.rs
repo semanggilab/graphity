@@ -20,6 +20,7 @@ pub mod graph_html;
 pub mod graph_mermaid;
 pub mod impact;
 pub mod index;
+pub mod ingest;
 pub mod install;
 pub mod init;
 pub mod logic;

@@ -153,6 +153,8 @@ pub struct SemanticAdapter<P: SemanticProvider> {
     provider: P,
     policy: Policy,
     cache: HashMap<String, (Vec<Concept>, usize)>,
+    /// Keys added since the last [`SemanticAdapter::take_new_cache_entries`].
+    fresh: Vec<String>,
     calls: usize,
 }
 
@@ -195,8 +197,30 @@ impl<P: SemanticProvider> SemanticAdapter<P> {
             provider,
             policy,
             cache: HashMap::new(),
+            fresh: Vec::new(),
             calls: 0,
         }
+    }
+
+    /// Load previously persisted entries (`key -> payload JSON`). Entries that
+    /// do not parse are ignored; keys already present are kept.
+    pub fn import_cache(&mut self, entries: impl IntoIterator<Item = (String, String)>) {
+        for (k, v) in entries {
+            if let Ok(parsed) = serde_json::from_str::<(Vec<Concept>, usize)>(&v) {
+                self.cache.entry(k).or_insert(parsed);
+            }
+        }
+    }
+
+    /// Entries computed since the last call, as `(key, payload JSON)` to persist.
+    pub fn take_new_cache_entries(&mut self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.fresh)
+            .into_iter()
+            .filter_map(|k| {
+                let v = self.cache.get(&k)?;
+                Some((k, serde_json::to_string(v).ok()?))
+            })
+            .collect()
     }
 
     /// `(provider id, model)` for provenance metadata.
@@ -286,6 +310,7 @@ impl<P: SemanticProvider> SemanticAdapter<P> {
         }
         let (concepts, rejected) = self.validate(&reply, req.text)?;
         // Only validated results are cached; failures are retried, never pinned.
+        self.fresh.push(key.clone());
         self.cache.insert(key, (concepts.clone(), rejected));
         Ok(Analysis {
             concepts,
@@ -350,9 +375,8 @@ impl<P: SemanticProvider> SemanticAdapter<P> {
 }
 
 /// Append an analysis to the structural batch of the same file as
-/// `Candidate/Proposed` facts. Concepts are `BusinessCandidate` nodes (the
-/// candidate layer) with `metadata.semantic = "concept"`; a dedicated concept
-/// kind is left to the ontology task.
+/// `Candidate/Proposed` facts. Concepts are `Concept` nodes, which the graph
+/// layers as `Candidate` (never `Fact`) until a human confirms them.
 pub fn attach(
     batch: &mut SourceBatch,
     section_anchor: &str,
@@ -375,7 +399,7 @@ pub fn attach(
     };
     for c in &analysis.concepts {
         let id = ArtifactId::new(format!("concept::{}", slug(&c.name)));
-        let mut node = Node::new(id.clone(), NodeKind::BusinessCandidate);
+        let mut node = Node::new(id.clone(), NodeKind::Concept);
         node.name = Some(c.name.clone());
         node.path = Some(path.clone());
         node.source_file = Some(path.clone());
@@ -682,10 +706,7 @@ mod tests {
         };
         attach(&mut batch, "intro", &a, "mock", "mock-1");
         assert_eq!(batch.nodes.len(), 2);
-        assert!(batch
-            .nodes
-            .iter()
-            .all(|n| n.kind == NodeKind::BusinessCandidate));
+        assert!(batch.nodes.iter().all(|n| n.kind == NodeKind::Concept));
         // 2 section->concept + 1 relation
         assert_eq!(batch.edges.len(), 3);
         assert!(batch

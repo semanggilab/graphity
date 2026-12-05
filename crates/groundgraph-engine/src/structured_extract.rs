@@ -1088,10 +1088,7 @@ mod tests {
         let files = [("a.md", "# A\nalpha\n"), ("c.json", "{\"k\":1}")];
         let scanned: Vec<ScannedFile> = files
             .iter()
-            .map(|(p, c)| ScannedFile {
-                relative_path: p.to_string(),
-                content_hash: content_hash(c.as_bytes()),
-            })
+            .map(|(p, c)| ScannedFile::new(*p, content_hash(c.as_bytes())))
             .collect();
         let calls = std::cell::Cell::new(0);
         let mut ex = |p: &str| {

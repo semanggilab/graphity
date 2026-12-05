@@ -134,6 +134,11 @@ enum Commands {
     /// 供 graph-equiv 对比表/列；不验证 SQL 或业务行为等价。
     #[command(name = "schema-index")]
     SchemaIndex(SchemaIndexArgs),
+    /// Graphity: incrementally index a registered source's text/structured
+    /// documents into the workspace graph under ~/.graphity (optional bounded
+    /// semantic worker; external workers are denied unless explicitly allowed).
+    #[command(name = "ingest")]
+    Ingest(IngestArgs),
     /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
     /// 常量边界，给出每个符号的确定性单测清单（分支多者优先）。不会写测试。
     #[command(name = "suggest-tests")]
@@ -363,6 +368,36 @@ struct GraphEquivArgs {
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
     /// 输出 JSON。
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, clap::Args)]
+struct IngestArgs {
+    /// Workspace slug or id.
+    #[arg(long)]
+    workspace: String,
+    /// Source slug or id (registered in the workspace).
+    #[arg(long)]
+    source: String,
+    /// Registry file (default: $GRAPHITY_HOME or ~/.graphity/registry.sqlite).
+    #[arg(long, value_name = "PATH")]
+    registry: Option<PathBuf>,
+    /// Absolute path of a semantic worker (stdin prompt -> stdout JSON).
+    #[arg(long, value_name = "ABS_PATH")]
+    semantic_worker: Option<PathBuf>,
+    /// Argument passed to the worker (repeatable).
+    #[arg(long = "worker-arg")]
+    worker_args: Vec<String>,
+    /// Model label recorded in provenance and cache keys.
+    #[arg(long, default_value = "worker")]
+    model: String,
+    /// Declare that the worker sends content off-machine.
+    #[arg(long)]
+    worker_external: bool,
+    /// Workspace policy: permit external workers (default deny).
+    #[arg(long)]
+    allow_external: bool,
     #[arg(long)]
     json: bool,
 }
@@ -1325,6 +1360,7 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::RouteCoverage(_) => "route-coverage",
         Commands::GraphEquiv(_) => "graph-equiv",
         Commands::SchemaIndex(_) => "schema-index",
+        Commands::Ingest(_) => "ingest",
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
         Commands::Stats(_) => "stats",
@@ -1688,6 +1724,18 @@ fn dispatch(cli: Cli) -> Result<u8> {
             })
             .map(|()| exit_code::EXIT_SUCCESS)
         }
+        Commands::Ingest(args) => commands::ingest::run(commands::ingest::IngestRunArgs {
+            workspace: args.workspace.clone(),
+            source: args.source.clone(),
+            registry: args.registry.clone(),
+            semantic_worker: args.semantic_worker.clone(),
+            worker_args: args.worker_args.clone(),
+            model: args.model.clone(),
+            worker_external: args.worker_external,
+            allow_external: args.allow_external,
+            json: args.json,
+        })
+        .map(|()| exit_code::EXIT_SUCCESS),
         Commands::SchemaIndex(args) => {
             commands::schema_index::run(commands::schema_index::SchemaIndexRunArgs {
                 repo_root: cli.repo_root.clone(),

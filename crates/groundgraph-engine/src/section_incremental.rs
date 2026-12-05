@@ -259,6 +259,13 @@ impl SectionExtractor {
         Self::default()
     }
 
+    /// Drop state of a deleted/renamed-away file.
+    pub fn forget(&mut self, source_id: &str, relative_path: &str) {
+        self.state
+            .files
+            .remove(&format!("{source_id}\u{0}{relative_path}"));
+    }
+
     pub fn to_json(&self) -> String {
         serde_json::to_string(&self.state).unwrap_or_default()
     }

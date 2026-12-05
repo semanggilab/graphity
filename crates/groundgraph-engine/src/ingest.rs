@@ -1,0 +1,434 @@
+//! Wires scan → incremental store → structured extraction (→ semantic adapter
+//! with section-level reuse) into one repeatable ingest for a registered source.
+//!
+//! Safety properties: the scanner is confined to the root and never follows
+//! symlinks; file bytes are re-hashed at extraction time and a file that changed
+//! since the scan fails (dirty journal, retried) instead of committing a
+//! mismatched hash; section state and semantic cache are persisted only after
+//! the store commit succeeded; one writer per workspace via the store lock.
+//! Legacy language indexers are NOT part of this path.
+
+use std::io::Read;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use groundgraph_store::{IndexReport, SourceBatch, Store};
+
+use crate::section_incremental::SectionExtractor;
+use crate::semantic_adapter::{SemanticAdapter, SemanticProvider, PROMPT_VERSION, SCHEMA_VERSION};
+use crate::source_scan::{scan_source, ScanOptions};
+use crate::structured_extract::{content_hash, extract, Limits};
+
+const EXTRACTOR_VERSION: &str = "structured-1";
+const CACHE_LOAD_LIMIT: usize = 5000;
+
+#[derive(Debug, Clone, Default)]
+pub struct IngestOptions {
+    pub scan: ScanOptions,
+    pub limits: Limits,
+}
+
+#[derive(Debug, Default)]
+pub struct IngestReport {
+    pub scanned: usize,
+    pub hashed: usize,
+    pub reused: usize,
+    pub skipped: Vec<(String, String)>,
+    pub index: IndexReport,
+    pub model_calls: usize,
+    pub rejected: usize,
+}
+
+/// Turns one file's bytes into a batch (errors are per-file, never fatal).
+type Builder<'a> = dyn FnMut(&str, &[u8]) -> Result<SourceBatch, String> + 'a;
+
+fn read_checked(root: &Path, rel: &str, max: u64, expected_hash: &str) -> Result<Vec<u8>, String> {
+    if rel.split('/').any(|c| c == ".." || c.is_empty()) {
+        return Err("unsafe relative path".into());
+    }
+    let full = root.join(rel);
+    let meta = std::fs::symlink_metadata(&full).map_err(|e| e.to_string())?;
+    if !meta.is_file() {
+        return Err("not a regular file (symlink or special)".into());
+    }
+    let mut buf = Vec::new();
+    std::fs::File::open(&full)
+        .and_then(|f| f.take(max + 1).read_to_end(&mut buf))
+        .map_err(|e| e.to_string())?;
+    if content_hash(&buf) != expected_hash {
+        return Err("file changed since scan; will retry".into());
+    }
+    Ok(buf)
+}
+
+fn run(
+    store: &mut Store,
+    source_id: &str,
+    root: &Path,
+    opts: &IngestOptions,
+    fingerprint: &str,
+    build: &mut Builder<'_>,
+) -> Result<IngestReport> {
+    let hints = store.stat_hints(source_id)?;
+    let scan = scan_source(root, fingerprint, &hints, &opts.scan)
+        .with_context(|| format!("scanning {}", root.display()))?;
+    let canon = root.canonicalize()?;
+    let hashes: std::collections::BTreeMap<String, String> = scan
+        .files
+        .iter()
+        .map(|f| (f.relative_path.clone(), f.content_hash.clone()))
+        .collect();
+    let max = opts.scan.max_file_bytes;
+    let index = store.index_incremental(source_id, &scan.files, fingerprint, &mut |p| {
+        let expected = hashes.get(p).ok_or("path not in scan")?;
+        let bytes = read_checked(&canon, p, max, expected)?;
+        build(p, &bytes)
+    })?;
+    Ok(IngestReport {
+        scanned: scan.files.len(),
+        hashed: scan.hashed,
+        reused: scan.reused,
+        skipped: scan.skipped,
+        index,
+        model_calls: 0,
+        rejected: 0,
+    })
+}
+
+/// Structural-only ingest (no model calls, ever).
+pub fn ingest_structural(
+    store: &mut Store,
+    source_id: &str,
+    root: &Path,
+    opts: &IngestOptions,
+) -> Result<IngestReport> {
+    let fp = format!("{EXTRACTOR_VERSION}|{:?}", opts.limits);
+    let limits = opts.limits;
+    run(store, source_id, root, opts, &fp, &mut |p, bytes| {
+        extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
+    })
+}
+
+/// Structural + semantic ingest. Unchanged sections reuse stored concepts; the
+/// adapter cache and section state persist in the store after a successful commit.
+pub fn ingest_semantic<P: SemanticProvider>(
+    store: &mut Store,
+    source_id: &str,
+    root: &Path,
+    opts: &IngestOptions,
+    adapter: &mut SemanticAdapter<P>,
+    context: &str,
+) -> Result<IngestReport> {
+    let state_key = format!("state::section::{source_id}");
+    let mut sections = match store.cache_get(&state_key)? {
+        Some(json) => SectionExtractor::from_json(&json).unwrap_or_default(),
+        None => SectionExtractor::new(),
+    };
+    adapter.import_cache(store.cache_load(CACHE_LOAD_LIMIT)?);
+    let (provider, model) = adapter.provider_info();
+    let fp = format!(
+        "{EXTRACTOR_VERSION}|{:?}|sem:{PROMPT_VERSION}:{SCHEMA_VERSION}:{provider}:{model}:{context}",
+        opts.limits
+    );
+    let limits = opts.limits;
+    let before = adapter.calls();
+    let mut rejected = 0usize;
+    let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
+        let (batch, r) = sections
+            .update(adapter, source_id, p, bytes, context, &limits)
+            .map_err(|e| e.to_string())?;
+        rejected += r.rejected;
+        if let Some((sec, why)) = r.failed.first() {
+            // Keep the file dirty so the failed section is retried, but the
+            // batch (with stale concepts) is not committed this round.
+            return Err(format!(
+                "semantic extraction failed for section {sec}: {why}"
+            ));
+        }
+        Ok(batch)
+    })?;
+    for p in &report.index.removed {
+        sections.forget(source_id, p);
+    }
+    store.cache_put(&state_key, &sections.to_json())?;
+    for (k, v) in adapter.take_new_cache_entries() {
+        store.cache_put(&k, &v)?;
+    }
+    report.model_calls = adapter.calls() - before;
+    report.rejected = rejected;
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::semantic_adapter::{Policy, ProviderError};
+    use std::time::Duration;
+
+    const S: &str = "11111111-1111-4111-8111-111111111111";
+
+    fn store(dir: &Path) -> Store {
+        let mut s = Store::open(dir.join("g.sqlite")).unwrap();
+        s.migrate().unwrap();
+        s
+    }
+    fn write(root: &Path, rel: &str, body: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    }
+    fn count(s: &Store, table: &str) -> i64 {
+        s.connection()
+            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn structural_ingest_is_incremental_and_noop_does_nothing() {
+        let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        write(r.path(), "a.md", "# A\nalpha\n");
+        write(r.path(), "docs/b.md", "# B\nbeta\n");
+        write(r.path(), "c.json", "{\"k\":1}");
+        let mut s = store(d.path());
+        let o = IngestOptions::default();
+        let one = ingest_structural(&mut s, S, r.path(), &o).unwrap();
+        assert_eq!(one.index.extracted.len(), 3);
+        let g = s.current_generation().unwrap();
+        let two = ingest_structural(&mut s, S, r.path(), &o).unwrap();
+        assert!(two.index.extracted.is_empty());
+        assert_eq!(
+            s.current_generation().unwrap(),
+            g,
+            "no-op publishes nothing"
+        );
+        // one edit, one delete
+        write(r.path(), "a.md", "# A\nalpha changed\n");
+        std::fs::remove_file(r.path().join("c.json")).unwrap();
+        let three = ingest_structural(&mut s, S, r.path(), &o).unwrap();
+        assert_eq!(three.index.extracted, ["a.md"]);
+        assert_eq!(three.index.removed, ["c.json"]);
+        assert_eq!(s.current_generation().unwrap(), g + 1);
+    }
+
+    #[test]
+    fn stat_hint_skips_rehash_only_when_safe() {
+        let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        write(r.path(), "a.md", "# A\naaaa\n");
+        let mut s = store(d.path());
+        let mut o = IngestOptions::default();
+        o.scan.racy_margin_ns = 0; // trust immediately (test of the reuse path)
+        ingest_structural(&mut s, S, r.path(), &o).unwrap();
+        let again = ingest_structural(&mut s, S, r.path(), &o).unwrap();
+        assert_eq!((again.reused, again.hashed), (1, 0));
+        // racy guard: same size + same mtime, different bytes, default margin
+        let mtime = std::fs::metadata(r.path().join("a.md"))
+            .unwrap()
+            .modified()
+            .unwrap();
+        write(r.path(), "a.md", "# A\nbbbb\n");
+        std::fs::File::options()
+            .write(true)
+            .open(r.path().join("a.md"))
+            .unwrap()
+            .set_modified(mtime)
+            .unwrap();
+        let safe = IngestOptions::default();
+        let r2 = ingest_structural(&mut s, S, r.path(), &safe).unwrap();
+        assert_eq!(
+            r2.hashed, 1,
+            "fresh mtime is inside the racy window: re-hash"
+        );
+        assert_eq!(
+            r2.index.extracted,
+            ["a.md"],
+            "same-size same-mtime edit is still detected"
+        );
+    }
+
+    #[test]
+    fn scanner_is_confined_and_bounded() {
+        let (d, r, out) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        write(out.path(), "secret.md", "# secret\nTOPSECRET\n");
+        write(r.path(), "ok.md", "# ok\nfine\n");
+        write(r.path(), "big.md", &"x".repeat(5000));
+        write(r.path(), ".git/hidden.md", "# h\n");
+        write(r.path(), "bin.dat", "ignored");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(out.path().join("secret.md"), r.path().join("link.md"))
+                .unwrap();
+            std::os::unix::fs::symlink(out.path(), r.path().join("linkdir")).unwrap();
+        }
+        let mut s = store(d.path());
+        let mut o = IngestOptions::default();
+        o.scan.max_file_bytes = 1000;
+        let rep = ingest_structural(&mut s, S, r.path(), &o).unwrap();
+        assert_eq!(rep.index.extracted, ["ok.md"]);
+        let reasons: Vec<&str> = rep.skipped.iter().map(|x| x.1.as_str()).collect();
+        assert!(reasons.contains(&"file too large"));
+        #[cfg(unix)]
+        assert!(reasons.iter().any(|x| x.contains("symlink")));
+        let bodies: i64 = s
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM node_fts WHERE body LIKE '%topsecret%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(bodies, 0, "nothing outside the root is read");
+    }
+
+    #[test]
+    fn changed_since_scan_is_refused_and_unsafe_paths_rejected() {
+        let r = tempfile::tempdir().unwrap();
+        write(r.path(), "a.md", "# A\nnew\n");
+        let err = read_checked(r.path(), "a.md", 1000, "deadbeef").unwrap_err();
+        assert!(err.contains("changed since scan"));
+        assert!(read_checked(r.path(), "../x.md", 1000, "h").is_err());
+        assert!(read_checked(r.path(), "a//b.md", 1000, "h").is_err());
+        let good = content_hash(b"# A\nnew\n");
+        assert!(read_checked(r.path(), "a.md", 1000, &good).is_ok());
+    }
+
+    #[test]
+    fn a_second_writer_is_refused_without_touching_the_graph() {
+        let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        write(r.path(), "a.md", "# A\nalpha\n");
+        let mut s = store(d.path());
+        let _held = groundgraph_store::WriterLock::try_acquire(&d.path().join("g.sqlite")).unwrap();
+        let err = ingest_structural(&mut s, S, r.path(), &IngestOptions::default()).unwrap_err();
+        assert!(
+            format!("{err:#}").to_lowercase().contains("writer"),
+            "{err:#}"
+        );
+        assert_eq!(count(&s, "nodes"), 0);
+    }
+
+    struct Echo;
+    impl SemanticProvider for Echo {
+        fn id(&self) -> &str {
+            "echo"
+        }
+        fn model(&self) -> &str {
+            "echo-1"
+        }
+        fn is_external(&self) -> bool {
+            false
+        }
+        fn complete(&self, p: &str, _: Duration) -> Result<String, ProviderError> {
+            let doc = p
+                .split("<<<DOCUMENT\n")
+                .nth(1)
+                .and_then(|r| r.split("\nDOCUMENT>>>").next())
+                .unwrap_or("")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let name = doc.split(' ').next().unwrap_or("x").to_string();
+            Ok(serde_json::json!({"concepts":[{"name": name, "quote": doc}]}).to_string())
+        }
+    }
+
+    #[test]
+    fn semantic_ingest_persists_state_and_cache_across_runs() {
+        let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        write(
+            r.path(),
+            "a.md",
+            "# T\n## One\nAlpha stores invoices.\n## Two\nBeta sends mail.\n",
+        );
+        let o = IngestOptions::default();
+        let new_adapter = || SemanticAdapter::new(Echo, Policy::new("ws"));
+        {
+            let mut s = store(d.path());
+            let rep = ingest_semantic(&mut s, S, r.path(), &o, &mut new_adapter(), "ctx").unwrap();
+            assert_eq!(rep.model_calls, 2);
+            assert!(count(&s, "nodes") >= 5);
+            let state = s.cache_get(&format!("state::section::{S}")).unwrap();
+            assert!(state.is_some_and(|j| SectionExtractor::from_json(&j).is_ok()));
+            assert!(
+                count(&s, "semantic_cache") >= 3,
+                "adapter cache + state persisted"
+            );
+        }
+        // new process: fresh adapter, reopened store; edit one section only
+        write(
+            r.path(),
+            "a.md",
+            "# T\n## One\nAlpha stores invoices.\n## Two\nDelta sends sms.\n",
+        );
+        {
+            let mut s = store(d.path());
+            let rep = ingest_semantic(&mut s, S, r.path(), &o, &mut new_adapter(), "ctx").unwrap();
+            assert_eq!(rep.index.extracted, ["a.md"]);
+            assert_eq!(
+                rep.model_calls, 1,
+                "only the edited section is re-extracted"
+            );
+        }
+        // wipe section state: persisted adapter cache still prevents model calls
+        {
+            let mut s = store(d.path());
+            s.cache_put(&format!("state::section::{S}"), "{}").unwrap();
+            write(
+                r.path(),
+                "a.md",
+                "# T\n## One\nAlpha stores invoices.\n## Two\nDelta sends sms.\n\n",
+            );
+            let rep = ingest_semantic(&mut s, S, r.path(), &o, &mut new_adapter(), "ctx").unwrap();
+            assert_eq!(rep.index.extracted, ["a.md"]);
+            assert_eq!(rep.model_calls, 0, "persistent cache hit");
+        }
+    }
+
+    #[test]
+    fn semantic_failure_keeps_file_dirty_and_retries() {
+        struct Down;
+        impl SemanticProvider for Down {
+            fn id(&self) -> &str {
+                "down"
+            }
+            fn model(&self) -> &str {
+                "m"
+            }
+            fn is_external(&self) -> bool {
+                false
+            }
+            fn complete(&self, _: &str, _: Duration) -> Result<String, ProviderError> {
+                Err(ProviderError::Failed("offline".into()))
+            }
+        }
+        let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        write(r.path(), "a.md", "# T\nAlpha stores invoices.\n");
+        let mut s = store(d.path());
+        let o = IngestOptions::default();
+        let rep = ingest_semantic(
+            &mut s,
+            S,
+            r.path(),
+            &o,
+            &mut SemanticAdapter::new(Down, Policy::new("ws")),
+            "c",
+        )
+        .unwrap();
+        assert_eq!(rep.index.failed.len(), 1);
+        assert_eq!(count(&s, "dirty_journal"), 1);
+        let rep = ingest_semantic(
+            &mut s,
+            S,
+            r.path(),
+            &o,
+            &mut SemanticAdapter::new(Echo, Policy::new("ws")),
+            "c",
+        )
+        .unwrap();
+        assert!(rep.index.failed.is_empty());
+        assert_eq!(rep.index.extracted, ["a.md"]);
+        assert_eq!(count(&s, "dirty_journal"), 0);
+    }
+}

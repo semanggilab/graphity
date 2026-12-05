@@ -198,6 +198,12 @@ impl Store {
     /// version of this file are removed, rows still owned by another file are
     /// kept. All-or-nothing.
     pub fn apply_source_batch(&mut self, batch: &SourceBatch) -> StoreResult<()> {
+        let _lock = WriterLock::try_acquire(&self.path)?;
+        self.apply_source_batch_unlocked(batch)
+    }
+
+    /// Caller must hold the workspace [`WriterLock`].
+    pub(crate) fn apply_source_batch_unlocked(&mut self, batch: &SourceBatch) -> StoreResult<()> {
         validate_scope(&batch.source_id, &batch.relative_path)?;
         for n in &batch.nodes {
             n.validate().map_err(StoreError::InvalidNode)?;
@@ -280,6 +286,16 @@ impl Store {
         source_id: &str,
         relative_path: &str,
     ) -> StoreResult<usize> {
+        let _lock = WriterLock::try_acquire(&self.path)?;
+        self.remove_source_file_unlocked(source_id, relative_path)
+    }
+
+    /// Caller must hold the workspace [`WriterLock`].
+    pub(crate) fn remove_source_file_unlocked(
+        &mut self,
+        source_id: &str,
+        relative_path: &str,
+    ) -> StoreResult<usize> {
         validate_scope(source_id, relative_path)?;
         self.atomic(|s| {
             let old = s.take_contributions(source_id, Some(relative_path))?;
@@ -289,6 +305,7 @@ impl Store {
 
     /// Remove every contribution of a source (unregister). Destructive.
     pub fn remove_source(&mut self, source_id: &str) -> StoreResult<usize> {
+        let _lock = WriterLock::try_acquire(&self.path)?;
         validate_scope(source_id, "x")?;
         self.atomic(|s| {
             let old = s.take_contributions(source_id, None)?;

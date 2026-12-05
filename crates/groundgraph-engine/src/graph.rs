@@ -950,7 +950,7 @@ impl MergeRequirementColumn for GraphColumn {
 fn layer_for_node(kind: NodeKind) -> GraphLayer {
     match kind {
         NodeKind::Requirement => GraphLayer::Confirmed,
-        NodeKind::BusinessCandidate => GraphLayer::Candidate,
+        NodeKind::BusinessCandidate | NodeKind::Concept => GraphLayer::Candidate,
         _ => GraphLayer::Fact,
     }
 }
@@ -1463,6 +1463,16 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn concept_nodes_are_candidates_never_facts() {
+        assert_eq!(layer_for_node(NodeKind::Concept), GraphLayer::Candidate);
+        assert_eq!(
+            layer_for_node(NodeKind::BusinessCandidate),
+            GraphLayer::Candidate
+        );
+        assert_eq!(layer_for_node(NodeKind::File), GraphLayer::Fact);
+    }
+
     use super::*;
 
     #[test]

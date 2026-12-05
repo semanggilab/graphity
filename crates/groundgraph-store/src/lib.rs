@@ -9,7 +9,7 @@ mod incremental;
 mod migrations;
 pub mod registry;
 mod scoped;
-pub use incremental::{Delta, IndexReport, ScannedFile};
+pub use incremental::{Delta, FileStat, IndexReport, ScannedFile, StatHint};
 pub use scoped::{SourceBatch, WriterLock};
 mod repositories;
 

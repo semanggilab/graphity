@@ -17,6 +17,38 @@ use crate::{SourceBatch, Store, StoreError, StoreResult};
 pub struct ScannedFile {
     pub relative_path: String,
     pub content_hash: String,
+    /// Stat fingerprint recorded in the manifest so a later scan can skip
+    /// re-hashing (see [`StatHint`]). `None` for callers that always hash.
+    pub stat: Option<FileStat>,
+}
+
+impl ScannedFile {
+    pub fn new(relative_path: impl Into<String>, content_hash: impl Into<String>) -> Self {
+        Self {
+            relative_path: relative_path.into(),
+            content_hash: content_hash.into(),
+            stat: None,
+        }
+    }
+}
+
+/// Filesystem facts about a scanned file. `scanned_at_ns` is the wall-clock
+/// time of the scan: a stat match is trusted only when the file's mtime is
+/// older than that by a safety margin (racy-timestamp guard).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileStat {
+    pub size: u64,
+    pub mtime_ns: i64,
+    pub scanned_at_ns: i64,
+}
+
+/// What the manifest remembers about a file; lets a scanner reuse the stored
+/// content hash instead of re-reading unchanged files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatHint {
+    pub content_hash: String,
+    pub fingerprint: String,
+    pub stat: FileStat,
 }
 
 /// What an update must do. All lists are sorted (deterministic).
@@ -77,6 +109,7 @@ impl Store {
         inputs: &[(String, String)],
     ) -> StoreResult<()> {
         crate::scoped::validate_scope(source_id, dependent_path)?;
+        let _lock = crate::scoped::WriterLock::try_acquire(&self.path)?;
         self.atomic(|s| {
             s.conn
                 .execute(
@@ -96,6 +129,78 @@ impl Store {
             }
             Ok(())
         })
+    }
+
+    /// Stat hints of every manifest row that has one (read-only).
+    pub fn stat_hints(&self, source_id: &str) -> StoreResult<BTreeMap<String, StatHint>> {
+        let mut st = self
+            .conn
+            .prepare(
+                "SELECT relative_path, content_hash, extractor_fingerprint, size, mtime_ns, scanned_at_ns \
+                 FROM manifest WHERE source_id=?1 AND size IS NOT NULL AND mtime_ns IS NOT NULL \
+                 AND scanned_at_ns IS NOT NULL",
+            )
+            .map_err(StoreError::sqlite)?;
+        let rows = st
+            .query_map(params![source_id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    StatHint {
+                        content_hash: r.get(1)?,
+                        fingerprint: r.get(2)?,
+                        stat: FileStat {
+                            size: u64::try_from(r.get::<_, i64>(3)?).unwrap_or(u64::MAX),
+                            mtime_ns: r.get(4)?,
+                            scanned_at_ns: r.get(5)?,
+                        },
+                    },
+                ))
+            })
+            .map_err(StoreError::sqlite)?;
+        rows.collect::<Result<_, _>>().map_err(StoreError::sqlite)
+    }
+
+    /// Persisted semantic-adapter cache lookup (key includes all policy inputs).
+    pub fn cache_get(&self, key: &str) -> StoreResult<Option<String>> {
+        match self.conn.query_row(
+            "SELECT payload FROM semantic_cache WHERE cache_key=?1",
+            params![key],
+            |r| r.get(0),
+        ) {
+            Ok(v) => Ok(Some(v)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(StoreError::sqlite(e)),
+        }
+    }
+
+    /// Newest persisted cache entries (state records excluded), bounded.
+    pub fn cache_load(&self, limit: usize) -> StoreResult<Vec<(String, String)>> {
+        let mut st = self
+            .conn
+            .prepare(
+                "SELECT cache_key, payload FROM semantic_cache WHERE cache_key NOT LIKE 'state::%' \
+                 ORDER BY created_generation DESC, cache_key LIMIT ?1",
+            )
+            .map_err(StoreError::sqlite)?;
+        let rows = st
+            .query_map(params![i64::try_from(limit).unwrap_or(i64::MAX)], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(StoreError::sqlite)?;
+        rows.collect::<Result<_, _>>().map_err(StoreError::sqlite)
+    }
+
+    pub fn cache_put(&mut self, key: &str, payload: &str) -> StoreResult<()> {
+        let _lock = crate::scoped::WriterLock::try_acquire(&self.path)?;
+        let generation = self.current_generation()?;
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO semantic_cache (cache_key, payload, created_generation) \
+                 VALUES (?1,?2,?3)",
+                params![key, payload, generation],
+            )
+            .map_err(StoreError::sqlite)?;
+        Ok(())
     }
 
     fn manifest_of(&self, source_id: &str) -> StoreResult<BTreeMap<String, (String, String)>> {
@@ -237,6 +342,9 @@ impl Store {
         fingerprint: &str,
         extract: &mut dyn FnMut(&str) -> Result<SourceBatch, String>,
     ) -> StoreResult<IndexReport> {
+        // One writer per workspace graph: held for the whole run so a second
+        // indexer fails fast (retryable) instead of interleaving.
+        let _lock = crate::scoped::WriterLock::try_acquire(&self.path)?;
         let delta = self.plan_delta(source_id, scanned, fingerprint)?;
         let generation = self.current_generation()?;
         if delta.is_noop() {
@@ -249,6 +357,10 @@ impl Store {
         let hash_of: BTreeMap<&str, &str> = scanned
             .iter()
             .map(|f| (f.relative_path.as_str(), f.content_hash.as_str()))
+            .collect();
+        let stat_of: BTreeMap<&str, FileStat> = scanned
+            .iter()
+            .filter_map(|f| f.stat.map(|t| (f.relative_path.as_str(), t)))
             .collect();
         let mut to_extract: BTreeSet<&String> = BTreeSet::new();
         to_extract.extend(delta.added.iter());
@@ -282,7 +394,7 @@ impl Store {
         // Phase 2: apply atomically.
         let (extracted, failed) = self.atomic(|s| {
             for p in &removed {
-                s.remove_source_file(source_id, p)?;
+                s.remove_source_file_unlocked(source_id, p)?;
                 for sql in [
                     "DELETE FROM manifest WHERE source_id=?1 AND relative_path=?2",
                     "DELETE FROM dependency WHERE source_id=?1 AND dependent_path=?2",
@@ -296,13 +408,23 @@ impl Store {
             for (path, res) in &results {
                 match res {
                     Ok(batch) => {
-                        s.apply_source_batch(batch)?;
+                        s.apply_source_batch_unlocked(batch)?;
                         s.conn
                             .execute(
                                 "INSERT OR REPLACE INTO manifest \
-                                 (source_id, relative_path, content_hash, extractor_fingerprint, generation) \
-                                 VALUES (?1,?2,?3,?4,?5)",
-                                params![source_id, path, hash_of[path.as_str()], fingerprint, new_gen],
+                                 (source_id, relative_path, content_hash, extractor_fingerprint, generation, \
+                                  size, mtime_ns, scanned_at_ns) \
+                                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+                                params![
+                                    source_id,
+                                    path,
+                                    hash_of[path.as_str()],
+                                    fingerprint,
+                                    new_gen,
+                                    stat_of.get(path.as_str()).map(|t| i64::try_from(t.size).unwrap_or(i64::MAX)),
+                                    stat_of.get(path.as_str()).map(|t| t.mtime_ns),
+                                    stat_of.get(path.as_str()).map(|t| t.scanned_at_ns),
+                                ],
                             )
                             .map_err(StoreError::sqlite)?;
                         s.conn
@@ -373,10 +495,7 @@ mod tests {
 
     fn scan(f: &Files) -> Vec<ScannedFile> {
         f.iter()
-            .map(|(p, c)| ScannedFile {
-                relative_path: p.clone(),
-                content_hash: format!("h:{c}"),
-            })
+            .map(|(p, c)| ScannedFile::new(p.clone(), format!("h:{c}")))
             .collect()
     }
 
@@ -642,10 +761,7 @@ mod tests {
         run(&mut s, &f, &mut vec![]);
         // source B has the same relative path with different content
         let mut fb = SourceBatchFor::new(B);
-        let scanned = vec![ScannedFile {
-            relative_path: "a.md".into(),
-            content_hash: "h:other".into(),
-        }];
+        let scanned = vec![ScannedFile::new("a.md", "h:other")];
         s.index_incremental(B, &scanned, FP, &mut |p| Ok(fb.batch(p, "other")))
             .unwrap();
         // re-running A is still a no-op, and B's delete leaves A intact
@@ -680,5 +796,67 @@ mod tests {
                 ..Default::default()
             }
         }
+    }
+
+    #[test]
+    fn writers_are_excluded_by_the_workspace_lock() {
+        let (dir, mut s) = store();
+        let f = files(&[("a.md", "alpha")]);
+        let held = crate::scoped::WriterLock::try_acquire(&dir.path().join("g.sqlite")).unwrap();
+        let scanned = scan(&f);
+        let err = s
+            .index_incremental(A, &scanned, FP, &mut |p| extract_from(&f, p))
+            .unwrap_err();
+        assert!(matches!(err, StoreError::WriterBusy(_)), "{err:?}");
+        assert!(matches!(
+            s.apply_source_batch(&extract_from(&f, "a.md").unwrap()),
+            Err(StoreError::WriterBusy(_))
+        ));
+        assert!(matches!(s.remove_source(A), Err(StoreError::WriterBusy(_))));
+        assert!(matches!(
+            s.cache_put("k", "v"),
+            Err(StoreError::WriterBusy(_))
+        ));
+        assert_eq!(s.current_generation().unwrap(), 0, "nothing was published");
+        drop(held);
+        s.index_incremental(A, &scanned, FP, &mut |p| extract_from(&f, p))
+            .unwrap();
+        assert_eq!(s.current_generation().unwrap(), 1);
+    }
+
+    #[test]
+    fn stat_fingerprint_is_persisted_and_returned_as_hint() {
+        let (_d, mut s) = store();
+        let f = files(&[("a.md", "alpha"), ("b.md", "beta")]);
+        let mut scanned = scan(&f);
+        scanned[0].stat = Some(FileStat {
+            size: 5,
+            mtime_ns: 111,
+            scanned_at_ns: 999,
+        });
+        s.index_incremental(A, &scanned, FP, &mut |p| extract_from(&f, p))
+            .unwrap();
+        let hints = s.stat_hints(A).unwrap();
+        assert_eq!(hints.len(), 1, "files without stat have no hint");
+        let h = &hints["a.md"];
+        assert_eq!(
+            (h.stat.size, h.stat.mtime_ns, h.stat.scanned_at_ns),
+            (5, 111, 999)
+        );
+        assert_eq!(h.content_hash, "h:alpha");
+        assert_eq!(h.fingerprint, FP);
+        assert!(s.stat_hints(B).unwrap().is_empty());
+    }
+
+    #[test]
+    fn semantic_cache_roundtrips_and_survives_reopen() {
+        let (dir, mut s) = store();
+        assert_eq!(s.cache_get("k").unwrap(), None);
+        s.cache_put("k", "{\"v\":1}").unwrap();
+        s.cache_put("k", "{\"v\":2}").unwrap();
+        drop(s);
+        let mut s = Store::open(dir.path().join("g.sqlite")).unwrap();
+        s.migrate().unwrap();
+        assert_eq!(s.cache_get("k").unwrap().as_deref(), Some("{\"v\":2}"));
     }
 }

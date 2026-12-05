@@ -254,6 +254,7 @@ pub fn language_of(kind: NodeKind) -> Language {
         NodeKind::TestCase | NodeKind::TestGroup => Language::Generic,
         NodeKind::File
         | NodeKind::BusinessCandidate
+        | NodeKind::Concept
         | NodeKind::DbTable
         | NodeKind::SqlMapperStmt => Language::Generic,
     }
@@ -349,7 +350,7 @@ pub fn family_of(kind: NodeKind) -> SymbolFamily {
         | NodeKind::HttpRoute
         | NodeKind::ExternalEffect => SymbolFamily::Framework,
         // Candidates.
-        NodeKind::BusinessCandidate => SymbolFamily::Candidate,
+        NodeKind::BusinessCandidate | NodeKind::Concept => SymbolFamily::Candidate,
         // Schema (persistence layer): tables + mapper SQL statements.
         NodeKind::DbTable | NodeKind::SqlMapperStmt => SymbolFamily::Schema,
     }
@@ -470,7 +471,7 @@ mod tests {
         // to append to `NodeKind::ALL` fails this test loudly.
         assert_eq!(
             ALL_KINDS.len(),
-            84,
+            85,
             "NodeKind::ALL missing a variant. Append it there and update this count."
         );
     }

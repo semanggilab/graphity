@@ -40,6 +40,9 @@ pub enum NodeKind {
     /// `confidence`. Always lives in `GraphLayer::Candidate` until a
     /// human confirms it.
     BusinessCandidate,
+    /// Graphity T1.06: a semantic concept extracted from a document section.
+    /// Always a candidate (inferred, unverified) until a human confirms it.
+    Concept,
     // ---- P11 multi-language sidecars (Swift / Go via LSP) -----------------
     // Each new language reuses the Dart-style language-prefixed
     // convention so existing graph view / search code paths keep their
@@ -212,6 +215,7 @@ impl NodeKind {
         NodeKind::Route,
         NodeKind::Storage,
         NodeKind::BusinessCandidate,
+        NodeKind::Concept,
         NodeKind::SwiftClass,
         NodeKind::SwiftStruct,
         NodeKind::SwiftEnum,
@@ -449,6 +453,7 @@ impl NodeKind {
             NodeKind::Route => "route",
             NodeKind::Storage => "storage",
             NodeKind::BusinessCandidate => "business_candidate",
+            NodeKind::Concept => "concept",
             NodeKind::SwiftClass => "swift_class",
             NodeKind::SwiftStruct => "swift_struct",
             NodeKind::SwiftEnum => "swift_enum",

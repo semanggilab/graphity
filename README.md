@@ -151,6 +151,25 @@ Crate layering:
 - `groundgraph-engine` — high-level workflows for init, index, search, checks,
   impact, context packs and analysis reports.
 
+## Graphity ingest (T1 preview)
+
+`groundgraph ingest --workspace <ws> --source <source> [--json]` incrementally
+indexes the text and structured documents (Markdown, text, HTML, JSON, YAML,
+TOML, XML, SQL) of a source registered in the Graphity registry
+(`$GRAPHITY_HOME` or `~/.graphity/registry.sqlite`; the graph lives under
+`~/.graphity/`, never inside the indexed repository). A second run with no
+changes extracts nothing and publishes no new generation. Symlinks are not
+followed, oversized files are skipped, and a file that changes between scan and
+extraction stays stale and is retried.
+
+Optional semantic extraction: `--semantic-worker /abs/path --worker-arg ...`
+runs a local worker (prompt on stdin, JSON on stdout; empty environment, hard
+timeout, output cap). Results are grounded `Concept` candidates, never facts.
+Workers declared `--worker-external` are refused unless `--allow-external` is
+given. The legacy GroundGraph code indexers (`index`, `schema-index`, ...) still
+use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
+only generic command workers are supported.
+
 ## Command reference
 
 Run `groundgraph --help` (or `groundgraph <command> --help`) for the full, authoritative list. The most-used commands:
