@@ -279,6 +279,9 @@ impl Store {
             }
             s.gc_unowned(&old)?;
             for contribution in &batch.claims {
+                if contribution.evidence.extractor_version == "resolver-v1" {
+                    return Err(StoreError::InvalidClaim("resolver provenance is reserved".into()));
+                }
                 if contribution.evidence.source_id != sid || contribution.evidence.relative_path != rel {
                     return Err(StoreError::InvalidClaim("claim evidence does not belong to batch source/path".into()));
                 }

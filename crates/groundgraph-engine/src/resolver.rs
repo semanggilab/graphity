@@ -117,14 +117,13 @@ fn norm_sym(s: &str) -> String {
 }
 
 fn scope_key(o: &ResolveOptions) -> String {
-    match &o.allowed_sources {
-        None => format!("*|{}", o.max_candidates),
-        Some(s) => format!(
-            "{}|{}",
-            s.iter().cloned().collect::<Vec<_>>().join(","),
-            o.max_candidates
-        ),
-    }
+    serde_json::json!({
+        "sources": o.allowed_sources,
+        "max_candidates": o.max_candidates,
+        "max_mentions": o.max_mentions,
+        "max_ranker_calls": o.max_ranker_calls,
+    })
+    .to_string()
 }
 
 #[derive(Default)]
@@ -194,8 +193,13 @@ pub fn resolve_workspace(
     mut ranker: Option<&mut dyn CandidateRanker>,
 ) -> Result<ResolveReport> {
     let generation = store.current_generation()?;
-    let scope = scope_key(opts);
-    if !opts.force && store.resolver_state()? == Some((generation, scope.clone())) {
+    let scope = format!("{}|ranker:{}", scope_key(opts), ranker.is_some());
+    // Rankers have no stable version contract yet; never reuse a prior ranker
+    // result as though a different instance or policy were identical.
+    if !opts.force
+        && ranker.is_none()
+        && store.resolver_state()? == Some((generation, scope.clone()))
+    {
         return Ok(ResolveReport {
             skipped_unchanged: true,
             ..Default::default()
@@ -440,6 +444,7 @@ pub fn resolve_workspace(
         edges: edges.into_values().collect(),
         refs,
         claims,
+        allowed_sources: opts.allowed_sources.clone(),
     };
     store.replace_resolution(&res, generation, &scope)?;
     Ok(report)
@@ -555,7 +560,10 @@ mod tests {
             resolve_workspace(&mut self.store, &ResolveOptions::default(), None).unwrap()
         }
         fn rows(&self, state: &str) -> Vec<RefRow> {
-            self.store.reference_rows(Some(state)).unwrap()
+            let allowed = self.roots.iter().map(|r| r.0.clone()).collect();
+            self.store
+                .reference_rows_scoped(Some(state), &allowed)
+                .unwrap()
         }
         fn resolver_edges(&self) -> Vec<(String, String, String)> {
             let mut st = self
@@ -904,7 +912,13 @@ mod tests {
 
     #[test]
     fn resolution_is_deterministic_and_bounded() {
-        let dump = |w: &Ws| (w.store.reference_rows(None).unwrap(), w.resolver_edges());
+        let dump = |w: &Ws| {
+            let allowed = w.roots.iter().map(|r| r.0.clone()).collect();
+            (
+                w.store.reference_rows_scoped(None, &allowed).unwrap(),
+                w.resolver_edges(),
+            )
+        };
         let mut a = cross_repo();
         a.resolve();
         let mut b = cross_repo();
@@ -926,5 +940,73 @@ mod tests {
             "partial result is reported: {r:?}"
         );
         let _ = &a.db;
+    }
+
+    #[test]
+    fn increasing_the_mention_budget_recomputes_a_partial_resolution() {
+        let mut w = cross_repo();
+        let first = resolve_workspace(
+            &mut w.store,
+            &ResolveOptions {
+                max_mentions: 1,
+                ..Default::default()
+            },
+            None,
+        )
+        .unwrap();
+        assert!(first.truncated);
+        let second = resolve_workspace(
+            &mut w.store,
+            &ResolveOptions {
+                max_mentions: 20,
+                ..Default::default()
+            },
+            None,
+        )
+        .unwrap();
+        assert!(!second.skipped_unchanged);
+        assert_eq!(second.resolved, 4);
+    }
+
+    #[test]
+    fn adding_a_ranker_recomputes_unresolved_candidates() {
+        struct Pick;
+        impl CandidateRanker for Pick {
+            fn choose(
+                &mut self,
+                _: &RankQuery<'_>,
+                candidates: &[Candidate],
+            ) -> Result<Option<String>, String> {
+                Ok(candidates.first().map(|candidate| candidate.id.clone()))
+            }
+        }
+        let mut w = Ws::new();
+        w.add(A, &[("g.md", "# G\n\nCall `invoice_totals`.\n")]);
+        w.add(
+            B,
+            &[(
+                "notes.md",
+                "# Notes\n\nInvoice totals are computed nightly.\n",
+            )],
+        );
+        assert_eq!(w.resolve().unresolved, 1);
+        let mut ranker = Pick;
+        let result =
+            resolve_workspace(&mut w.store, &ResolveOptions::default(), Some(&mut ranker)).unwrap();
+        assert!(!result.skipped_unchanged);
+        assert_eq!((result.ranker_calls, result.resolved), (1, 1));
+    }
+
+    #[test]
+    fn different_source_sets_do_not_share_a_cache_key() {
+        let first = ResolveOptions {
+            allowed_sources: Some(BTreeSet::from(["a,b".into()])),
+            ..Default::default()
+        };
+        let second = ResolveOptions {
+            allowed_sources: Some(BTreeSet::from(["a".into(), "b".into()])),
+            ..Default::default()
+        };
+        assert_ne!(scope_key(&first), scope_key(&second));
     }
 }

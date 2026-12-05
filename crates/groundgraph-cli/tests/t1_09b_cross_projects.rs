@@ -122,7 +122,16 @@ fn cross_project_resolution_preserves_ambiguity_and_workspace_isolation() {
     );
     let ws = registry.resolve_workspace("ws").unwrap();
     let store = Store::open(registry.workspace_db_path(&ws)).unwrap();
-    let rows = store.reference_rows(Some("ambiguous")).unwrap();
+    let allowed = registry
+        .list_sources("ws", None)
+        .unwrap()
+        .into_iter()
+        .filter(|s| s.enabled)
+        .map(|s| s.id)
+        .collect();
+    let rows = store
+        .reference_rows_scoped(Some("ambiguous"), &allowed)
+        .unwrap();
     assert_eq!(rows.len(), 1);
     assert!(rows[0].from_id.starts_with(&doc_source.id));
     assert!(rows[0].target_id.is_none());
@@ -153,7 +162,14 @@ fn cross_project_resolution_preserves_ambiguity_and_workspace_isolation() {
     );
     ingest(home.path(), "other", "foreign");
     let store = Store::open(registry.workspace_db_path(&ws)).unwrap();
-    let rows = store.reference_rows(None).unwrap();
+    let allowed = registry
+        .list_sources("ws", None)
+        .unwrap()
+        .into_iter()
+        .filter(|s| s.enabled)
+        .map(|s| s.id)
+        .collect();
+    let rows = store.reference_rows_scoped(None, &allowed).unwrap();
     assert_eq!(rows.len(), 1);
     assert!(rows[0].target_id.is_none());
     assert!(!rows[0].candidates_json.contains(&foreign_source.id));

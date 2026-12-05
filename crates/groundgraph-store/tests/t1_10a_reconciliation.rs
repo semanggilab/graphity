@@ -422,3 +422,13 @@ fn duplicate_support_is_idempotent_and_evidence_ids_cannot_be_reassigned() {
     assert!(store.record_claim(&c, &conflicting).is_err());
     assert_eq!(store.current_generation().unwrap(), generation);
 }
+
+#[test]
+fn public_claim_writer_rejects_reserved_resolver_provenance() {
+    let (_dir, mut store) = store();
+    let mut forged = evidence("resolver-evidence::forged", A, "a.md");
+    forged.extractor_version = "resolver-v1".into();
+    assert!(store
+        .record_claim(&claim("10", Some("seconds")), &forged)
+        .is_err());
+}

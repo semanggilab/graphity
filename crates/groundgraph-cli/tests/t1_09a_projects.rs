@@ -58,7 +58,14 @@ fn registered_cross_project_reference_excludes_disabled_source() {
     assert_eq!(disabled["references"]["unresolved"], 1);
     let ws = reg.resolve_workspace("ws").unwrap();
     let store = groundgraph_store::Store::open(reg.workspace_db_path(&ws)).unwrap();
-    let rows = store.reference_rows(None).unwrap();
+    let active = reg
+        .list_sources("ws", None)
+        .unwrap()
+        .into_iter()
+        .filter(|s| s.enabled)
+        .map(|s| s.id)
+        .collect();
+    let rows = store.reference_rows_scoped(None, &active).unwrap();
     assert!(rows
         .iter()
         .all(|r| !r.candidates_json.contains(&code_source.id)

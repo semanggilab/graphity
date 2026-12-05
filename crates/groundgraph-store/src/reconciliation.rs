@@ -217,6 +217,11 @@ impl Store {
         claim: &ClaimInput,
         evidence: &EvidenceInput,
     ) -> StoreResult<()> {
+        if evidence.extractor_version == "resolver-v1" {
+            return Err(StoreError::InvalidClaim(
+                "resolver provenance is reserved".into(),
+            ));
+        }
         let _lock = WriterLock::try_acquire(&self.path)?;
         self.record_claim_unlocked(claim, evidence, true)
     }
