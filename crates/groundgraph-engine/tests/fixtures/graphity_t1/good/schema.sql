@@ -1,0 +1,2 @@
+CREATE TABLE invoices (id INTEGER PRIMARY KEY, total REAL);
+CREATE TABLE payments (id INTEGER PRIMARY KEY, invoice_id INTEGER);

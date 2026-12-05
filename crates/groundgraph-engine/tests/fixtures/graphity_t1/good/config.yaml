@@ -1,0 +1,6 @@
+service:
+  name: billing
+  retries: 3
+features:
+  - ledger
+  - audit

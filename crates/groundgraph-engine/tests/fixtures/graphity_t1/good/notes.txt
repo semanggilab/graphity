@@ -1,0 +1,4 @@
+First paragraph about invoices.
+It spans two lines.
+
+Second paragraph about payments.

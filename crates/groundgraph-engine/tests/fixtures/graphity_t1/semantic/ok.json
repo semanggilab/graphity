@@ -1,0 +1,4 @@
+{"concepts":[
+ {"name":"Ledger","kind":"service","quote":"The Ledger service stores invoices.",
+  "relations":[{"relation":"depends_on","target":"Billing API"}]},
+ {"name":"Billing API","kind":"api","quote":"It depends on the Billing API."}]}
