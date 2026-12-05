@@ -27,6 +27,9 @@ use groundgraph_core::{
     ArtifactId, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus, Evidence,
     EvidenceKind, Node, NodeKind,
 };
+use groundgraph_store::reconciliation::{
+    ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput,
+};
 use groundgraph_store::{FulltextRow, SourceBatch};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -458,6 +461,37 @@ pub fn attach(
         edge.source_file = Some(path.clone());
         edge.indexer = Some("semantic_adapter".into());
         edge.metadata_json = Some(meta(serde_json::json!({})));
+        let file_id = format!("file::{path}");
+        let file_hash = batch
+            .nodes
+            .iter()
+            .find(|n| n.id.as_str() == file_id)
+            .and_then(|n| n.content_hash.clone())
+            .unwrap_or_default();
+        let supporting_evidence = EvidenceInput {
+            id: format!("claim-evidence::{path}#{section_anchor}::{}", slug(&c.name)),
+            source_id: batch.source_id.clone(),
+            relative_path: path.clone(),
+            artifact_id: file_id,
+            revision: None,
+            locator: format!("section:{section_anchor}"),
+            content_hash: file_hash,
+            extractor_version: format!("{provider_id}:{model}:{PROMPT_VERSION}:{SCHEMA_VERSION}"),
+            kind: EvidenceKind::DocSection,
+        };
+        batch.claims.push(ClaimContribution {
+            claim: ClaimInput {
+                subject_id: section.to_string(),
+                edge_id: Some(edge.id.to_string()),
+                predicate: "references".into(),
+                value_json: serde_json::json!(id.as_str()).to_string(),
+                scope: "workspace".into(),
+                unit: None,
+                revision: None,
+                method: ClaimMethod::Inferred,
+            },
+            evidence: supporting_evidence.clone(),
+        });
         batch.edges.push(edge);
         batch.evidence.push(Evidence {
             id: ArtifactId::new(format!(
@@ -475,14 +509,31 @@ pub fn attach(
         });
         for (rel, target) in &c.relations {
             let to = ArtifactId::new(format!("concept::{}", slug(target)));
-            let mut e =
-                EdgeAssertion::declared(id.clone(), to, EdgeKind::References, EdgeSource::Markdown);
+            let mut e = EdgeAssertion::declared(
+                id.clone(),
+                to.clone(),
+                EdgeKind::References,
+                EdgeSource::Markdown,
+            );
             e.certainty = EdgeCertainty::Candidate;
             e.status = EdgeStatus::Proposed;
             e.confidence = groundgraph_core::Confidence::new(CANDIDATE_CONFIDENCE);
             e.source_file = Some(path.clone());
             e.indexer = Some("semantic_adapter".into());
             e.metadata_json = Some(meta(serde_json::json!({"relation": rel})));
+            batch.claims.push(ClaimContribution {
+                claim: ClaimInput {
+                    subject_id: id.to_string(),
+                    edge_id: Some(e.id.to_string()),
+                    predicate: rel.clone(),
+                    value_json: serde_json::json!(to.as_str()).to_string(),
+                    scope: "workspace".into(),
+                    unit: None,
+                    revision: None,
+                    method: ClaimMethod::Inferred,
+                },
+                evidence: supporting_evidence.clone(),
+            });
             batch.edges.push(e);
         }
         let body = fts_tokens(&format!("{} {}", c.name, c.quote)).join(" ");

@@ -54,6 +54,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 9,
         sql: include_str!("./migrations_sql/009_resolution.sql"),
     },
+    Migration {
+        version: 10,
+        sql: include_str!("./migrations_sql/010_claims.sql"),
+    },
 ];
 
 pub(crate) fn apply_all(conn: &mut Connection) -> StoreResult<()> {
@@ -226,7 +230,7 @@ mod tests {
         assert_eq!(applied_versions(&conn), vec![1]);
 
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
         assert!(
             table_exists(&conn, "node_fts"),
             "003 FTS table applied on resume"
@@ -234,7 +238,53 @@ mod tests {
 
         // Idempotent third pass.
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    }
+
+    #[test]
+    fn migration_010_upgrades_v9_preserves_nodes_and_enforces_new_foreign_keys() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..9]).unwrap();
+        conn.execute("INSERT INTO nodes(id,kind) VALUES('legacy','file')", [])
+            .unwrap();
+        apply_all(&mut conn).unwrap();
+        let kept: i64 = conn
+            .query_row("SELECT count(*) FROM nodes WHERE id='legacy'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(kept, 1);
+        assert!(table_exists(&conn, "graph_claim"));
+        assert!(table_exists(&conn, "claim_review"));
+        assert!(conn
+            .execute(
+                "INSERT INTO claim_evidence(claim_id,evidence_id) VALUES('missing','missing')",
+                []
+            )
+            .is_err());
+        assert_eq!(applied_versions(&conn).last(), Some(&10));
+    }
+
+    #[test]
+    fn migration_010_failure_rolls_back_and_can_be_retried() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..9]).unwrap();
+        const FAILED_SQL: &str = concat!(
+            include_str!("./migrations_sql/010_claims.sql"),
+            "\nINSERT INTO nonexistent_table VALUES (1);"
+        );
+        let failing = [Migration {
+            version: 10,
+            sql: FAILED_SQL,
+        }];
+        assert!(apply_list(&mut conn, &failing).is_err());
+        assert!(!table_exists(&conn, "graph_claim"));
+        assert_eq!(applied_versions(&conn).last(), Some(&9));
+        apply_all(&mut conn).unwrap();
+        assert!(table_exists(&conn, "graph_claim"));
+        assert_eq!(applied_versions(&conn).last(), Some(&10));
     }
 
     /// #216: two processes migrating the *same fresh database* at once must not
@@ -287,7 +337,7 @@ mod tests {
             let conn = Connection::open(&db).unwrap();
             assert_eq!(
                 applied_versions(&conn),
-                vec![1, 2, 3, 4, 5, 6, 7, 8, 9],
+                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                 "round {round}"
             );
             assert!(table_exists(&conn, "node_fts"), "round {round}");
@@ -369,7 +419,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9],
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
             "005 must be recorded"
         );
 
@@ -412,7 +462,7 @@ mod tests {
 
         // (7) Idempotent: a second full apply is a no-op (005 already recorded).
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
         assert!(!column_exists(&conn, "nodes", "source_hash"));
         assert!(column_exists(&conn, "nodes", "source_id"));
         assert!(!table_exists(&conn, "slice_cache"));

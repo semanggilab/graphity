@@ -26,6 +26,13 @@ provide complete code-level call or import resolution. Files with declarations
 that cannot be distinguished by their extracted signatures remain stale and
 are reported as failed rather than assigning unstable identities.
 
+Resolver and semantic ingest records can also carry source-owned claim evidence.
+Removing a supporting file invalidates only its evidence; another source can
+continue to support the same claim. Conflicting comparable values are
+contradiction candidates, and an explicit review is not a passing test result.
+The reconciliation API is internal; CLI and MCP query support is not yet
+provided by this change.
+
 Most "code intelligence" tools answer *"where is this symbol?"*. GroundGraph also answers *"what is this code **for**, and what proves it?"*
 
 It indexes your repository into a SQLite graph of **nodes** (symbols, files, docs, requirements, tests, routes, DB tables…) and **edges** (calls, references, implements, verifies, persists…), where edges retain available **evidence and provenance**. On top of that graph it offers code search, impact analysis, dead-code detection, behavioral-fact extraction, and an AI **propose → human confirm** workflow for capturing business logic.

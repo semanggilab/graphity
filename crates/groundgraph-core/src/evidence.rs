@@ -13,6 +13,8 @@ pub enum EvidenceKind {
     DartGroupCall,
     Import,
     GitDiff,
+    CodeSpan,
+    StructuredValue,
 }
 
 impl EvidenceKind {
@@ -26,6 +28,8 @@ impl EvidenceKind {
         EvidenceKind::DartGroupCall,
         EvidenceKind::Import,
         EvidenceKind::GitDiff,
+        EvidenceKind::CodeSpan,
+        EvidenceKind::StructuredValue,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -36,6 +40,8 @@ impl EvidenceKind {
             EvidenceKind::DartGroupCall => "dart_group_call",
             EvidenceKind::Import => "import",
             EvidenceKind::GitDiff => "git_diff",
+            EvidenceKind::CodeSpan => "code_span",
+            EvidenceKind::StructuredValue => "structured_value",
         }
     }
 

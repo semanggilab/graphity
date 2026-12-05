@@ -214,6 +214,7 @@ impl<'a> Out<'a> {
             edges: self.edges,
             evidence: Vec::new(),
             fulltext: self.fulltext,
+            claims: Vec::new(),
         }
     }
 }

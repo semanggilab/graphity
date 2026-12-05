@@ -24,9 +24,13 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use anyhow::Result;
+use anyhow::{anyhow, Result};
+use groundgraph_core::EvidenceKind;
 use groundgraph_core::{
     ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
+};
+use groundgraph_store::reconciliation::{
+    ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput,
 };
 use groundgraph_store::{RefRow, Resolution, Store, RESOLVER_INDEXER};
 use serde::Serialize;
@@ -105,6 +109,7 @@ struct Info {
     path: String,
     label: String,
     anchor: String,
+    content_hash: String,
 }
 
 fn norm_sym(s: &str) -> String {
@@ -206,7 +211,7 @@ pub fn resolve_workspace(
             .map(serde_json::to_string)
             .transpose()?;
         let mut st = store.connection().prepare(
-            "SELECT id, source_id, kind, COALESCE(path,''), COALESCE(name,''), COALESCE(stable_key,''), metadata_json \
+            "SELECT id, source_id, kind, COALESCE(path,''), COALESCE(name,''), COALESCE(stable_key,''), metadata_json, COALESCE(content_hash,'') \
              FROM nodes WHERE source_id IS NOT NULL AND (?1 IS NULL OR source_id IN (SELECT value FROM json_each(?1))) ORDER BY id",
         )?;
         let rows = st.query_map([allowed_json], |r| {
@@ -218,6 +223,7 @@ pub fn resolve_workspace(
                     path: r.get(3)?,
                     label: r.get(4)?,
                     anchor: r.get(5)?,
+                    content_hash: r.get(7)?,
                 },
                 r.get::<_, Option<String>>(6)?,
             ))
@@ -239,9 +245,20 @@ pub fn resolve_workspace(
         }
     }
     let ix = build_index(&nodes);
+    let files: BTreeMap<(&str, &str), (&str, &str)> = nodes
+        .iter()
+        .filter(|n| n.kind == "file")
+        .map(|n| {
+            (
+                (n.source_id.as_str(), n.path.as_str()),
+                (n.id.as_str(), n.content_hash.as_str()),
+            )
+        })
+        .collect();
     let mut report = ResolveReport::default();
     let mut refs: Vec<RefRow> = Vec::new();
     let mut edges: BTreeMap<String, EdgeAssertion> = BTreeMap::new();
+    let mut claims: Vec<ClaimContribution> = Vec::new();
     let max_c = opts.max_candidates.max(1);
 
     'outer: for (from, mentions) in &mention_rows {
@@ -375,6 +392,40 @@ pub fn resolve_workspace(
                     serde_json::json!({"method": used, "mention": m.t, "verified": false})
                         .to_string(),
                 );
+                let (artifact_id, hash) =
+                    files
+                        .get(&(src.source_id.as_str(), src.path.as_str()))
+                        .ok_or_else(|| anyhow!("resolver source artifact is missing"))?;
+                let evidence_key = crate::structured_extract::content_hash(
+                    format!("{}\0{}\0{}", src.id, m.k.as_str(), m.t).as_bytes(),
+                );
+                claims.push(ClaimContribution {
+                    claim: ClaimInput {
+                        subject_id: src.id.clone(),
+                        edge_id: Some(e.id.to_string()),
+                        predicate: "references".into(),
+                        value_json: serde_json::json!(nodes[j].id).to_string(),
+                        scope: "workspace".into(),
+                        unit: None,
+                        revision: None,
+                        method: if certainty == EdgeCertainty::Candidate {
+                            ClaimMethod::Inferred
+                        } else {
+                            ClaimMethod::Explicit
+                        },
+                    },
+                    evidence: EvidenceInput {
+                        id: format!("resolver-evidence::{evidence_key}"),
+                        source_id: src.source_id.clone(),
+                        relative_path: src.path.clone(),
+                        artifact_id: (*artifact_id).into(),
+                        revision: None,
+                        locator: format!("section:{}", src.anchor),
+                        content_hash: (*hash).into(),
+                        extractor_version: "resolver-v1".into(),
+                        kind: EvidenceKind::DocSection,
+                    },
+                });
                 match edges.get(&e.id.to_string()) {
                     Some(old) if old.certainty == EdgeCertainty::Fact => {}
                     _ => {
@@ -388,6 +439,7 @@ pub fn resolve_workspace(
     let res = Resolution {
         edges: edges.into_values().collect(),
         refs,
+        claims,
     };
     store.replace_resolution(&res, generation, &scope)?;
     Ok(report)

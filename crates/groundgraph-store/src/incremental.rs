@@ -531,6 +531,7 @@ mod tests {
                 node_id: format!("file::{path}"),
                 body: content.clone(),
             }],
+            claims: vec![],
         })
     }
 

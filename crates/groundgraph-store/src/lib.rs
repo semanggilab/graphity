@@ -7,6 +7,7 @@
 
 mod incremental;
 mod migrations;
+pub mod reconciliation;
 pub mod registry;
 mod resolution;
 mod scoped;
@@ -77,6 +78,12 @@ pub enum StoreError {
     /// A source-scoped write used an invalid source id or relative path.
     #[error("invalid source scope: {0}")]
     InvalidScope(String),
+
+    #[error("invalid claim or evidence: {0}")]
+    InvalidClaim(String),
+
+    #[error("reconciliation result exceeds the limit of {limit}; narrow the scope")]
+    ReconciliationLimitExceeded { limit: usize },
 
     #[error("graph generation changed during resolution: expected {expected}, found {actual}")]
     ResolutionGenerationChanged { expected: i64, actual: i64 },
@@ -206,6 +213,8 @@ impl Store {
             path: path.clone(),
             source,
         })?;
+        conn.execute_batch("PRAGMA foreign_keys=ON;")
+            .map_err(StoreError::sqlite)?;
         // Write-ahead logging + synchronous=NORMAL: indexing upserts tens of
         // thousands of rows in autocommit mode; the SQLite default (rollback
         // journal + synchronous=FULL) fsyncs on every statement, which made a

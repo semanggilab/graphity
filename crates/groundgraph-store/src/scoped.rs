@@ -24,6 +24,8 @@ pub struct SourceBatch {
     /// Pre-tokenised FTS rows (source-local node ids), written in the same
     /// transaction as the nodes (FTS delta).
     pub fulltext: Vec<FulltextRow>,
+    /// Source-local claims and evidence committed with this file's graph rows.
+    pub claims: Vec<crate::reconciliation::ClaimContribution>,
 }
 
 /// Exclusive writer lock for one workspace graph (advisory, OS-level; released
@@ -201,6 +203,7 @@ impl Store {
                 }
             }
         }
+        self.cleanup_unreferenced_claims()?;
         Ok(removed)
     }
 
@@ -210,7 +213,13 @@ impl Store {
     /// kept. All-or-nothing.
     pub fn apply_source_batch(&mut self, batch: &SourceBatch) -> StoreResult<()> {
         let _lock = WriterLock::try_acquire(&self.path)?;
-        self.apply_source_batch_unlocked(batch)
+        self.atomic(|s| {
+            s.apply_source_batch_unlocked(batch)?;
+            if !batch.claims.is_empty() {
+                s.bump_generation()?;
+            }
+            Ok(())
+        })
     }
 
     /// Caller must hold the workspace [`WriterLock`].
@@ -269,6 +278,17 @@ impl Store {
                 contrib("evidence", "evidence", ev.id.as_str())?;
             }
             s.gc_unowned(&old)?;
+            for contribution in &batch.claims {
+                if contribution.evidence.source_id != sid || contribution.evidence.relative_path != rel {
+                    return Err(StoreError::InvalidClaim("claim evidence does not belong to batch source/path".into()));
+                }
+                let mut claim = contribution.claim.clone();
+                let mut evidence = contribution.evidence.clone();
+                claim.subject_id = scoped_id(sid, &ArtifactId::new(&claim.subject_id)).to_string();
+                claim.edge_id = claim.edge_id.as_ref().map(|id| scoped_id(sid, &ArtifactId::new(id)).to_string());
+                evidence.artifact_id = scoped_id(sid, &ArtifactId::new(&evidence.artifact_id)).to_string();
+                s.record_claim_unlocked(&claim, &evidence, false)?;
+            }
             if !batch.fulltext.is_empty() && s.fulltext_available()? {
                 for row in &batch.fulltext {
                     if row.body.trim().is_empty() {
@@ -396,6 +416,7 @@ mod tests {
             edges,
             evidence: vec![],
             fulltext: vec![],
+            claims: vec![],
         }
     }
 

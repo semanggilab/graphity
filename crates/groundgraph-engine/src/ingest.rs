@@ -144,7 +144,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     adapter.import_cache(store.cache_load(CACHE_LOAD_LIMIT)?);
     let (provider, model) = adapter.provider_info();
     let fp = format!(
-        "{EXTRACTOR_VERSION}|{:?}|sem:{PROMPT_VERSION}:{SCHEMA_VERSION}:{provider}:{model}:{context}",
+        "{EXTRACTOR_VERSION}|{:?}|sem-claims-1:{PROMPT_VERSION}:{SCHEMA_VERSION}:{provider}:{model}:{context}",
         opts.limits
     );
     let limits = opts.limits;

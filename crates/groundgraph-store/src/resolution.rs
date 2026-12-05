@@ -29,6 +29,9 @@ pub struct RefRow {
 pub struct Resolution {
     pub edges: Vec<EdgeAssertion>,
     pub refs: Vec<RefRow>,
+    /// Claims use workspace-qualified node/edge IDs; evidence IDs are local
+    /// to their owning source and are namespaced by the store.
+    pub claims: Vec<crate::reconciliation::ClaimContribution>,
 }
 
 impl Store {
@@ -62,16 +65,29 @@ impl Store {
                     actual,
                 });
             }
+            let old_evidence: Vec<String> = {
+                let mut st = s.conn.prepare("SELECT DISTINCT e.id FROM evidence e JOIN claim_evidence ce ON ce.evidence_id=e.id JOIN graph_claim c ON c.id=ce.claim_id JOIN edge_assertions g ON g.id=c.edge_id WHERE g.indexer=?1 AND json_extract(e.metadata_json,'$.extractor_version')='resolver-v1'").map_err(StoreError::sqlite)?;
+                let rows = st.query_map(params![RESOLVER_INDEXER], |r| r.get(0)).map_err(StoreError::sqlite)?;
+                rows.collect::<Result<_,_>>().map_err(StoreError::sqlite)?
+            };
             s.conn
                 .execute(
                     "DELETE FROM edge_assertions WHERE indexer=?1",
                     params![RESOLVER_INDEXER],
                 )
                 .map_err(StoreError::sqlite)?;
+            for id in old_evidence {
+                s.conn.execute("DELETE FROM contribution WHERE target_kind='evidence' AND target_id=?1 AND NOT EXISTS(SELECT 1 FROM claim_evidence WHERE evidence_id=?1)", [&id]).map_err(StoreError::sqlite)?;
+                s.conn.execute("DELETE FROM evidence WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM claim_evidence WHERE evidence_id=?1)", [&id]).map_err(StoreError::sqlite)?;
+            }
+            s.cleanup_unreferenced_claims()?;
             s.conn
                 .execute("DELETE FROM reference", [])
                 .map_err(StoreError::sqlite)?;
             s.upsert_edges_bulk(&res.edges)?;
+            for contribution in &res.claims {
+                s.record_claim_unlocked(&contribution.claim, &contribution.evidence, false)?;
+            }
             for r in &res.refs {
                 s.conn
                     .execute(
