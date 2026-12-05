@@ -340,7 +340,32 @@ fn sections_from_headings(out: &mut Out<'_>, headings: &[Heading], lines: &[&str
             .get(i + 1)
             .map_or(total, |n| n.line - 1)
             .max(h.line);
-        let own = lines[(h.line as usize - 1)..(own_end as usize).min(lines.len())].join("\n");
+        let mut own = lines[(h.line as usize - 1)..(own_end as usize).min(lines.len())].join("\n");
+        // An ID at the start of a heading defines that section; it is not a
+        // reference to another section with the same ID. Keep any independent
+        // mentions in the rest of the heading and body.
+        if let Some(id) = h
+            .title
+            .split_whitespace()
+            .next()
+            .map(|s| s.trim_matches(|c: char| ",.;:()".contains(c)))
+            .filter(|s| crate::refs::is_id(s))
+        {
+            let (start, end) = if format == "html" {
+                let start = own.find('>').map_or(0, |n| n + 1);
+                let end = own
+                    .to_ascii_lowercase()
+                    .find(&format!("</h{}>", h.level))
+                    .unwrap_or(own.len());
+                (start.min(end), end)
+            } else {
+                (0, own.find('\n').unwrap_or(own.len()))
+            };
+            if let Some(offset) = own[start..end].find(id) {
+                let pos = start + offset;
+                own.replace_range(pos..pos + id.len(), "");
+            }
+        }
         let mut meta =
             serde_json::json!({"format": format, "level": h.level, "heading_path": heading_path});
         let mentions = crate::refs::scan(&own);
@@ -963,6 +988,39 @@ mod tests {
                 ("guide/install-now".into(), Some(6))
             ]
         );
+    }
+
+    #[test]
+    fn defining_heading_id_is_excluded_but_body_references_remain() {
+        for (path, text) in [
+            (
+                "r.md",
+                "# R09 discusses R10\n\nExplicitly references R09.\n",
+            ),
+            (
+                "r.html",
+                "<h1> R09 discusses R10 </h1>\nExplicitly references R09.\n",
+            ),
+        ] {
+            let batch = run(path, text);
+            let section = batch
+                .nodes
+                .iter()
+                .find(|n| n.kind == NodeKind::DocSection)
+                .unwrap();
+            let meta: serde_json::Value =
+                serde_json::from_str(section.metadata_json.as_deref().unwrap()).unwrap();
+            let mentions: Vec<crate::refs::Mention> =
+                serde_json::from_value(meta["mentions"].clone()).unwrap();
+            assert!(
+                mentions.iter().any(|m| m.t == "R09"),
+                "body reference lost in {path}"
+            );
+            assert!(
+                mentions.iter().any(|m| m.t == "R10"),
+                "heading reference lost in {path}"
+            );
+        }
     }
 
     #[test]
