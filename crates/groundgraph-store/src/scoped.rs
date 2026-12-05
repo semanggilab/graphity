@@ -36,7 +36,10 @@ pub struct WriterLock {
 
 impl WriterLock {
     /// Try to take the lock for the graph database at `db_path`
-    /// (`<db_path>.writer.lock`); fails fast with [`StoreError::WriterBusy`].
+    /// (`<db_path>.writer.lock`). Contention is retried for a short bounded
+    /// time (2 s) because a child process forked by another thread briefly
+    /// holds an inherited copy of the descriptor until it execs; a genuinely
+    /// busy writer still fails with [`StoreError::WriterBusy`].
     pub fn try_acquire(db_path: &Path) -> StoreResult<Self> {
         let mut name = db_path
             .file_name()
@@ -61,11 +64,19 @@ impl WriterLock {
                 path: path.clone(),
                 source,
             })?;
-        match file.try_lock() {
-            Ok(()) => Ok(Self { _file: file, path }),
-            Err(std::fs::TryLockError::WouldBlock) => Err(StoreError::WriterBusy(path)),
-            Err(std::fs::TryLockError::Error(source)) => {
-                Err(StoreError::CreateDir { path, source })
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            match file.try_lock() {
+                Ok(()) => return Ok(Self { _file: file, path }),
+                Err(std::fs::TryLockError::WouldBlock) => {
+                    if std::time::Instant::now() >= deadline {
+                        return Err(StoreError::WriterBusy(path));
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                Err(std::fs::TryLockError::Error(source)) => {
+                    return Err(StoreError::CreateDir { path, source })
+                }
             }
         }
     }
@@ -287,7 +298,39 @@ impl Store {
         relative_path: &str,
     ) -> StoreResult<usize> {
         let _lock = WriterLock::try_acquire(&self.path)?;
-        self.remove_source_file_unlocked(source_id, relative_path)
+        validate_scope(source_id, relative_path)?;
+        self.atomic(|s| {
+            let n = s.remove_source_file_unlocked(source_id, relative_path)?;
+            s.forget_manifest(source_id, Some(relative_path))?;
+            s.bump_generation()?;
+            Ok(n)
+        })
+    }
+
+    /// Drop manifest/dependency/dirty rows of a removed file (or whole source)
+    /// so the files are re-extracted if they ever come back.
+    fn forget_manifest(&mut self, source_id: &str, path: Option<&str>) -> StoreResult<()> {
+        for sql in [
+            "DELETE FROM manifest WHERE source_id=?1 AND (?2 IS NULL OR relative_path=?2)",
+            "DELETE FROM dependency WHERE source_id=?1 AND (?2 IS NULL OR dependent_path=?2)",
+            "DELETE FROM dirty_journal WHERE source_id=?1 AND (?2 IS NULL OR relative_path=?2)",
+        ] {
+            self.conn
+                .execute(sql, rusqlite::params![source_id, path])
+                .map_err(StoreError::sqlite)?;
+        }
+        Ok(())
+    }
+
+    /// A committed change set publishes exactly one new graph generation.
+    fn bump_generation(&mut self) -> StoreResult<()> {
+        self.conn
+            .execute(
+                "UPDATE graph_state SET generation=generation+1 WHERE id=1",
+                [],
+            )
+            .map_err(StoreError::sqlite)?;
+        Ok(())
     }
 
     /// Caller must hold the workspace [`WriterLock`].
@@ -309,7 +352,10 @@ impl Store {
         validate_scope(source_id, "x")?;
         self.atomic(|s| {
             let old = s.take_contributions(source_id, None)?;
-            s.gc_unowned(&old)
+            let n = s.gc_unowned(&old)?;
+            s.forget_manifest(source_id, None)?;
+            s.bump_generation()?;
+            Ok(n)
         })
     }
 }

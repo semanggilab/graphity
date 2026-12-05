@@ -8,8 +8,10 @@
 mod incremental;
 mod migrations;
 pub mod registry;
+mod resolution;
 mod scoped;
 pub use incremental::{Delta, FileStat, IndexReport, ScannedFile, StatHint};
+pub use resolution::{RefRow, Resolution, RESOLVER_INDEXER};
 pub use scoped::{SourceBatch, WriterLock};
 mod repositories;
 

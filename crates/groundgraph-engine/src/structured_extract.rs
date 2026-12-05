@@ -144,8 +144,19 @@ impl<'a> Out<'a> {
         parent: Option<&ArtifactId>,
         lines: Option<(u32, u32)>,
         text: &str,
-        meta: Value,
+        mut meta: Value,
     ) -> Option<ArtifactId> {
+        // Explicit mentions (ids, paths, symbols, API calls) feed the resolver.
+        // Heading sections compute their own-body mentions in the caller so a
+        // parent does not repeat its children's references.
+        if let Some(obj) = meta.as_object_mut() {
+            if !obj.contains_key("heading_path") && !obj.contains_key("mentions") {
+                let m = crate::refs::scan(text);
+                if !m.is_empty() {
+                    obj.insert("mentions".into(), serde_json::json!(m));
+                }
+            }
+        }
         if self.nodes.len() >= self.limits.max_nodes {
             self.truncated = true;
             return None;
@@ -324,13 +335,25 @@ fn sections_from_headings(out: &mut Out<'_>, headings: &[Heading], lines: &[&str
             .map(|(_, s, _)| s.clone())
             .chain([this_slug.clone()])
             .collect();
+        // own body only: up to the next heading of any level
+        let own_end = headings
+            .get(i + 1)
+            .map_or(total, |n| n.line - 1)
+            .max(h.line);
+        let own = lines[(h.line as usize - 1)..(own_end as usize).min(lines.len())].join("\n");
+        let mut meta =
+            serde_json::json!({"format": format, "level": h.level, "heading_path": heading_path});
+        let mentions = crate::refs::scan(&own);
+        if !mentions.is_empty() {
+            meta["mentions"] = serde_json::json!(mentions);
+        }
         let id = out.add(
             &anchor,
             &h.title,
             stack.last().map(|(_, _, id)| id),
             Some((h.line, end)),
             &normalized,
-            serde_json::json!({"format": format, "level": h.level, "heading_path": heading_path}),
+            meta,
         );
         match id {
             Some(id) => stack.push((h.level, this_slug, id)),

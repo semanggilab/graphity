@@ -861,4 +861,41 @@ mod tests {
         s.migrate().unwrap();
         assert_eq!(s.cache_get("k").unwrap().as_deref(), Some("{\"v\":2}"));
     }
+
+    fn count(s: &Store, table: &str) -> i64 {
+        s.connection()
+            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn removing_a_source_clears_its_manifest_and_publishes_a_generation() {
+        let (_d, mut s) = store();
+        let f = files(&[("a.md", "alpha")]);
+        s.index_incremental(A, &scan(&f), FP, &mut |p| extract_from(&f, p))
+            .unwrap();
+        let g = s.current_generation().unwrap();
+        s.remove_source(A).unwrap();
+        assert_eq!(
+            count(&s, "manifest"),
+            0,
+            "manifest rows must not outlive the source"
+        );
+        assert_eq!(count(&s, "nodes"), 0);
+        assert_eq!(
+            s.current_generation().unwrap(),
+            g + 1,
+            "removal is a published change"
+        );
+        // re-registering the same source id re-populates (not seen as unchanged)
+        let mut calls = vec![];
+        let r = run(&mut s, &f, &mut calls);
+        assert_eq!(r.extracted, ["a.md"]);
+        assert!(count(&s, "nodes") > 0);
+        // same for a single deleted file removed through the public API
+        let g = s.current_generation().unwrap();
+        s.remove_source_file(A, "a.md").unwrap();
+        assert_eq!(count(&s, "manifest"), 0);
+        assert_eq!(s.current_generation().unwrap(), g + 1);
+    }
 }

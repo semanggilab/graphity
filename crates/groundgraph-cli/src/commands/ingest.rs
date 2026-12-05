@@ -88,10 +88,16 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             ingest_semantic(&mut store, &source.id, &source.root_path, &opts, &mut controller, &ctx)?
         }
     };
+    let rr = groundgraph_engine::resolver::resolve_workspace(
+        &mut store,
+        &groundgraph_engine::resolver::ResolveOptions::default(),
+        None,
+    )?;
     if args.json {
         println!(
             "{}",
             serde_json::json!({
+                "references": {"resolved": rr.resolved, "ambiguous": rr.ambiguous, "unresolved": rr.unresolved, "skipped_unchanged": rr.skipped_unchanged},
                 "workspace": ws.slug, "source": source.slug,
                 "generation": report.index.generation,
                 "scanned": report.scanned, "hashed": report.hashed, "reused": report.reused,
@@ -110,6 +116,10 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             ws.slug, source.slug, report.index.generation, report.index.extracted.len(),
             report.index.removed.len(), report.index.unchanged, report.index.failed.len(),
             report.skipped.len(), report.model_calls, report.deferred_sections
+        );
+        println!(
+            "references: {} resolved · {} ambiguous · {} unresolved",
+            rr.resolved, rr.ambiguous, rr.unresolved
         );
         for (p, why) in &report.index.failed {
             eprintln!("  stale (will retry): {p}: {why}");

@@ -19,7 +19,7 @@ use crate::semantic_adapter::{SectionAnalyzer, PROMPT_VERSION, SCHEMA_VERSION};
 use crate::source_scan::{scan_source, ScanOptions};
 use crate::structured_extract::{content_hash, extract, Limits};
 
-const EXTRACTOR_VERSION: &str = "structured-1";
+const EXTRACTOR_VERSION: &str = "structured-2";
 const CACHE_LOAD_LIMIT: usize = 5000;
 
 #[derive(Debug, Clone, Default)]
