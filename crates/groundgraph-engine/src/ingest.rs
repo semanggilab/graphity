@@ -39,6 +39,9 @@ pub struct IngestReport {
     pub rejected: usize,
     /// Sections the routing policy kept away from any model.
     pub skipped_sections: usize,
+    /// Changed or new sections routed to a model; unchanged, moved, split,
+    /// merged and policy-skipped sections are not counted.
+    pub analyzed_sections: usize,
     /// Sections left for a later run because a budget ran out (the file stays
     /// stale in the dirty journal: the result is partial, never "complete").
     pub deferred_sections: usize,
@@ -98,6 +101,7 @@ fn run(
         model_calls: 0,
         rejected: 0,
         skipped_sections: 0,
+        analyzed_sections: 0,
         deferred_sections: 0,
     })
 }
@@ -141,6 +145,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     let before = adapter.calls();
     let mut rejected = 0usize;
     let mut skipped = 0usize;
+    let mut analyzed = 0usize;
     let mut deferred = 0usize;
     let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
         let (batch, r) = sections
@@ -148,6 +153,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
             .map_err(|e| e.to_string())?;
         rejected += r.rejected;
         skipped += r.skipped.len();
+        analyzed += r.reextracted.len();
         if !r.deferred.is_empty() {
             deferred += r.deferred.len();
             return Err(format!(
@@ -175,6 +181,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     report.model_calls = adapter.calls() - before;
     report.rejected = rejected;
     report.skipped_sections = skipped;
+    report.analyzed_sections = analyzed;
     report.deferred_sections = deferred;
     Ok(report)
 }
