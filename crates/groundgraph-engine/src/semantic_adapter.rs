@@ -98,6 +98,10 @@ pub enum SemanticError {
     Provider(#[from] ProviderError),
     #[error("malformed provider output: {0}")]
     Malformed(String),
+    /// The routing policy chose not to send this section to a model (not a
+    /// failure: the section simply has no semantic claims).
+    #[error("not routed to a model: {0}")]
+    Skipped(String),
 }
 
 #[derive(Debug, Clone)]
@@ -147,6 +151,35 @@ struct RawConcept {
 struct RawRelation {
     relation: String,
     target: String,
+}
+
+/// What section-level extraction and ingest need from a semantic backend: the
+/// bare [`SemanticAdapter`] or a routing controller wrapped around it.
+pub trait SectionAnalyzer {
+    fn analyze(&mut self, req: &SemanticRequest<'_>) -> Result<Analysis, SemanticError>;
+    /// Provider calls made so far (cache hits excluded).
+    fn calls(&self) -> usize;
+    fn provider_info(&self) -> (String, String);
+    fn import_cache(&mut self, entries: Vec<(String, String)>);
+    fn take_new_cache_entries(&mut self) -> Vec<(String, String)>;
+}
+
+impl<P: SemanticProvider> SectionAnalyzer for SemanticAdapter<P> {
+    fn analyze(&mut self, req: &SemanticRequest<'_>) -> Result<Analysis, SemanticError> {
+        SemanticAdapter::analyze(self, req)
+    }
+    fn calls(&self) -> usize {
+        SemanticAdapter::calls(self)
+    }
+    fn provider_info(&self) -> (String, String) {
+        SemanticAdapter::provider_info(self)
+    }
+    fn import_cache(&mut self, entries: Vec<(String, String)>) {
+        SemanticAdapter::import_cache(self, entries);
+    }
+    fn take_new_cache_entries(&mut self) -> Vec<(String, String)> {
+        SemanticAdapter::take_new_cache_entries(self)
+    }
 }
 
 pub struct SemanticAdapter<P: SemanticProvider> {
@@ -200,6 +233,11 @@ impl<P: SemanticProvider> SemanticAdapter<P> {
             fresh: Vec::new(),
             calls: 0,
         }
+    }
+
+    /// True if a validated result for `req` is already cached (no call needed).
+    pub fn has_cached(&self, req: &SemanticRequest<'_>) -> bool {
+        self.cache.contains_key(&self.cache_key(req))
     }
 
     /// Load previously persisted entries (`key -> payload JSON`). Entries that

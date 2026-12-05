@@ -162,6 +162,14 @@ changes extracts nothing and publishes no new generation. Symlinks are not
 followed, oversized files are skipped, and a file that changes between scan and
 extraction stays stale and is retried.
 
+`--mode structural|semantic|adaptive|deep` (default `adaptive`) controls model
+use: `structural` never calls a model; `adaptive` sends only prose-like sections;
+`deep` runs two independent passes and keeps what both confirm. `--max-calls N`
+is the per-run model budget: when it runs out the remaining sections are
+reported as `deferred`, the file stays stale and the run exits non-zero
+(`"partial": true` with `--json`); the next run does only the remaining work.
+Transient worker failures are retried with exponential backoff (3 attempts).
+
 Optional semantic extraction: `--semantic-worker /abs/path --worker-arg ...`
 runs a local worker (prompt on stdin, JSON on stdout; empty environment, hard
 timeout, output cap). Results are grounded `Concept` candidates, never facts.

@@ -392,6 +392,13 @@ struct IngestArgs {
     /// Model label recorded in provenance and cache keys.
     #[arg(long, default_value = "worker")]
     model: String,
+    /// structural | semantic | adaptive (default) | deep.
+    #[arg(long, default_value = "adaptive")]
+    mode: String,
+    /// Model-call budget for this run (deep mode multiplies it); exhaustion
+    /// leaves the remaining sections stale for the next run.
+    #[arg(long, default_value_t = 100)]
+    max_calls: usize,
     /// Declare that the worker sends content off-machine.
     #[arg(long)]
     worker_external: bool,
@@ -1731,6 +1738,8 @@ fn dispatch(cli: Cli) -> Result<u8> {
             semantic_worker: args.semantic_worker.clone(),
             worker_args: args.worker_args.clone(),
             model: args.model.clone(),
+            mode: args.mode.clone(),
+            max_calls: args.max_calls,
             worker_external: args.worker_external,
             allow_external: args.allow_external,
             json: args.json,

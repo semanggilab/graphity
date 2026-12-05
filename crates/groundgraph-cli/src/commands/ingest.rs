@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use anyhow::{anyhow, Context, Result};
 use groundgraph_engine::command_provider::CommandProvider;
+use groundgraph_engine::controller::{Controller, Mode, RoutePolicy};
 use groundgraph_engine::ingest::{ingest_semantic, ingest_structural, IngestOptions, IngestReport};
 use groundgraph_engine::semantic_adapter::{Policy, SemanticAdapter};
 use groundgraph_store::registry::Registry;
@@ -19,6 +20,8 @@ pub struct IngestRunArgs {
     pub semantic_worker: Option<PathBuf>,
     pub worker_args: Vec<String>,
     pub model: String,
+    pub mode: String,
+    pub max_calls: usize,
     pub worker_external: bool,
     pub allow_external: bool,
     pub json: bool,
@@ -50,8 +53,17 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     let mut store = Store::open(registry.workspace_db_path(&ws)).context("opening workspace graph")?;
     store.migrate()?;
     let opts = IngestOptions::default();
+    let mode = Mode::parse(&args.mode)
+        .ok_or_else(|| anyhow!("unknown --mode `{}` (structural|semantic|adaptive|deep)", args.mode))?;
+    if args.semantic_worker.is_none() && matches!(mode, Mode::Semantic | Mode::Deep) {
+        return Err(anyhow!("--mode {} requires --semantic-worker", args.mode));
+    }
     let report: IngestReport = match &args.semantic_worker {
+        // structural mode never reaches a model, even if a worker is configured
         None => ingest_structural(&mut store, &source.id, &source.root_path, &opts)?,
+        Some(_) if mode == Mode::Structural => {
+            ingest_structural(&mut store, &source.id, &source.root_path, &opts)?
+        }
         Some(program) => {
             let provider = CommandProvider {
                 id: "worker".into(),
@@ -63,9 +75,17 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             };
             let mut policy = Policy::new(ws.id.clone());
             policy.allow_external = args.allow_external;
-            let mut adapter = SemanticAdapter::new(provider, policy);
-            let ctx = format!("policy:{}", ws.policy_version);
-            ingest_semantic(&mut store, &source.id, &source.root_path, &opts, &mut adapter, &ctx)?
+            let adapter = SemanticAdapter::new(provider, policy);
+            let mut controller = Controller::new(
+                adapter,
+                RoutePolicy {
+                    mode,
+                    max_model_calls: args.max_calls,
+                    ..RoutePolicy::default()
+                },
+            );
+            let ctx = format!("policy:{}|mode:{}", ws.policy_version, mode.as_str());
+            ingest_semantic(&mut store, &source.id, &source.root_path, &opts, &mut controller, &ctx)?
         }
     };
     if args.json {
@@ -79,14 +99,17 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
                 "renamed": report.index.renamed, "unchanged": report.index.unchanged,
                 "failed": report.index.failed, "skipped": report.skipped,
                 "model_calls": report.model_calls, "rejected": report.rejected,
+                "skipped_sections": report.skipped_sections,
+                "deferred_sections": report.deferred_sections,
+                "partial": report.deferred_sections > 0,
             })
         );
     } else {
         println!(
-            "ingest {}/{}: generation {} · extracted {} · removed {} · unchanged {} · failed {} · skipped {} · model calls {}",
+            "ingest {}/{}: generation {} · extracted {} · removed {} · unchanged {} · failed {} · skipped {} · model calls {} · deferred sections {}",
             ws.slug, source.slug, report.index.generation, report.index.extracted.len(),
             report.index.removed.len(), report.index.unchanged, report.index.failed.len(),
-            report.skipped.len(), report.model_calls
+            report.skipped.len(), report.model_calls, report.deferred_sections
         );
         for (p, why) in &report.index.failed {
             eprintln!("  stale (will retry): {p}: {why}");

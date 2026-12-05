@@ -71,6 +71,8 @@ fn local_worker_is_called_and_external_worker_is_denied_by_default() {
     let worker = [
         "--semantic-worker",
         "/bin/sh",
+        "--mode",
+        "semantic",
         "--worker-arg=-c",
         "--worker-arg=cat >/dev/null; echo '{\"concepts\":[]}'",
     ];
@@ -90,4 +92,60 @@ fn local_worker_is_called_and_external_worker_is_denied_by_default() {
     let mut allowed = denied.clone();
     allowed.push("--allow-external");
     ingest(&home, &allowed).success();
+}
+
+#[cfg(unix)]
+#[test]
+fn modes_budget_and_invalid_options() {
+    let (home, root) = setup();
+    let marker = root
+        .path()
+        .parent()
+        .unwrap()
+        .join(format!("marker-{}", std::process::id()));
+    let script = format!(
+        "cat >/dev/null; touch {}; echo '{{\"concepts\":[]}}'",
+        marker.display()
+    );
+    let worker = |mode: &'static str| -> Vec<String> {
+        [
+            "--semantic-worker",
+            "/bin/sh",
+            "--mode",
+            mode,
+            "--worker-arg=-c",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .chain([format!("--worker-arg={script}")])
+        .collect()
+    };
+    let run = |extra: Vec<String>| {
+        let refs: Vec<&str> = extra.iter().map(String::as_str).collect();
+        ingest(&home, &refs)
+    };
+    // structural: the worker is never started
+    let v = json(&run(worker("structural")).success());
+    assert_eq!(v["model_calls"], 0);
+    assert!(
+        !marker.exists(),
+        "structural mode must not start the worker"
+    );
+    // semantic with a zero budget: partial, remaining work reported, non-zero exit
+    std::fs::write(root.path().join("a.md"), "# A\nAlpha stores invoices.\n").unwrap();
+    let mut zero = worker("semantic");
+    zero.extend(["--max-calls".into(), "0".into()]);
+    let a = run(zero).failure();
+    let out: Value = serde_json::from_slice(&a.get_output().stdout).unwrap();
+    assert_eq!(out["partial"], true);
+    assert_eq!(out["deferred_sections"], 1);
+    assert!(!marker.exists(), "no call within a zero budget");
+    // invalid combinations fail before touching the graph
+    ingest(&home, &["--mode", "turbo"]).failure();
+    ingest(&home, &["--mode", "semantic"]).failure();
+    // a normal semantic run completes the stale file
+    let ok = json(&run(worker("semantic")).success());
+    assert_eq!(ok["model_calls"], 1);
+    assert!(marker.exists());
+    let _ = std::fs::remove_file(&marker);
 }

@@ -15,7 +15,7 @@ use anyhow::{Context, Result};
 use groundgraph_store::{IndexReport, SourceBatch, Store};
 
 use crate::section_incremental::SectionExtractor;
-use crate::semantic_adapter::{SemanticAdapter, SemanticProvider, PROMPT_VERSION, SCHEMA_VERSION};
+use crate::semantic_adapter::{SectionAnalyzer, PROMPT_VERSION, SCHEMA_VERSION};
 use crate::source_scan::{scan_source, ScanOptions};
 use crate::structured_extract::{content_hash, extract, Limits};
 
@@ -37,6 +37,11 @@ pub struct IngestReport {
     pub index: IndexReport,
     pub model_calls: usize,
     pub rejected: usize,
+    /// Sections the routing policy kept away from any model.
+    pub skipped_sections: usize,
+    /// Sections left for a later run because a budget ran out (the file stays
+    /// stale in the dirty journal: the result is partial, never "complete").
+    pub deferred_sections: usize,
 }
 
 /// Turns one file's bytes into a batch (errors are per-file, never fatal).
@@ -92,6 +97,8 @@ fn run(
         index,
         model_calls: 0,
         rejected: 0,
+        skipped_sections: 0,
+        deferred_sections: 0,
     })
 }
 
@@ -111,12 +118,12 @@ pub fn ingest_structural(
 
 /// Structural + semantic ingest. Unchanged sections reuse stored concepts; the
 /// adapter cache and section state persist in the store after a successful commit.
-pub fn ingest_semantic<P: SemanticProvider>(
+pub fn ingest_semantic<A: SectionAnalyzer>(
     store: &mut Store,
     source_id: &str,
     root: &Path,
     opts: &IngestOptions,
-    adapter: &mut SemanticAdapter<P>,
+    adapter: &mut A,
     context: &str,
 ) -> Result<IngestReport> {
     let state_key = format!("state::section::{source_id}");
@@ -133,11 +140,22 @@ pub fn ingest_semantic<P: SemanticProvider>(
     let limits = opts.limits;
     let before = adapter.calls();
     let mut rejected = 0usize;
+    let mut skipped = 0usize;
+    let mut deferred = 0usize;
     let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
         let (batch, r) = sections
             .update(adapter, source_id, p, bytes, context, &limits)
             .map_err(|e| e.to_string())?;
         rejected += r.rejected;
+        skipped += r.skipped.len();
+        if !r.deferred.is_empty() {
+            deferred += r.deferred.len();
+            return Err(format!(
+                "partial: {} section(s) deferred, budget exhausted ({})",
+                r.deferred.len(),
+                r.deferred.join(", ")
+            ));
+        }
         if let Some((sec, why)) = r.failed.first() {
             // Keep the file dirty so the failed section is retried, but the
             // batch (with stale concepts) is not committed this round.
@@ -156,13 +174,15 @@ pub fn ingest_semantic<P: SemanticProvider>(
     }
     report.model_calls = adapter.calls() - before;
     report.rejected = rejected;
+    report.skipped_sections = skipped;
+    report.deferred_sections = deferred;
     Ok(report)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::semantic_adapter::{Policy, ProviderError};
+    use crate::semantic_adapter::{Policy, ProviderError, SemanticAdapter, SemanticProvider};
     use std::time::Duration;
 
     const S: &str = "11111111-1111-4111-8111-111111111111";

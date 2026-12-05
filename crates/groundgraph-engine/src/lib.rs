@@ -22,6 +22,7 @@ pub mod config;
 pub mod connect;
 pub mod constants;
 pub mod context_pack;
+pub mod controller;
 pub mod cpp_treesitter;
 pub mod csharp_treesitter;
 pub mod dart_indexer;

@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::semantic_adapter::{
-    attach, Analysis, Concept, SemanticAdapter, SemanticProvider, SemanticRequest,
+    attach, Analysis, Concept, SectionAnalyzer, SemanticError, SemanticRequest,
 };
 use crate::structured_extract::{detect_format, extract, ExtractError, Format, Limits};
 
@@ -67,6 +67,10 @@ pub struct UpdateReport {
     pub split: Vec<String>,
     pub removed: Vec<String>,
     pub failed: Vec<(String, String)>,
+    /// Sections the routing policy chose not to send to a model.
+    pub skipped: Vec<String>,
+    /// Sections left for a later run because the budget ran out (partial).
+    pub deferred: Vec<String>,
     pub rejected: usize,
 }
 
@@ -276,9 +280,9 @@ impl SectionExtractor {
         })
     }
 
-    pub fn update<P: SemanticProvider>(
+    pub fn update<A: SectionAnalyzer>(
         &mut self,
-        adapter: &mut SemanticAdapter<P>,
+        adapter: &mut A,
         source_id: &str,
         relative_path: &str,
         bytes: &[u8],
@@ -378,8 +382,17 @@ impl SectionExtractor {
                     report.rejected += a.rejected;
                     concepts[i] = Some(a.concepts);
                 }
+                Err(SemanticError::Skipped(_)) => {
+                    report.reextracted.pop();
+                    report.skipped.push(name(i));
+                    concepts[i] = Some(Vec::new());
+                }
                 Err(e) => {
-                    report.failed.push((name(i), e.to_string()));
+                    if matches!(e, SemanticError::BudgetExhausted(_)) {
+                        report.deferred.push(name(i));
+                    } else {
+                        report.failed.push((name(i), e.to_string()));
+                    }
                     if let Some(j) = old {
                         // keep the stale record so the next run retries
                         concepts[i] = Some(prev[j].concepts.clone());
@@ -423,7 +436,7 @@ impl SectionExtractor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::semantic_adapter::{Policy, ProviderError};
+    use crate::semantic_adapter::{Policy, ProviderError, SemanticAdapter, SemanticProvider};
     use std::cell::Cell;
     use std::time::Duration;
 
