@@ -18,6 +18,14 @@ GroundGraph builds an evidence-linked graph of your codebase — connecting requ
 
 ## What is GroundGraph?
 
+The Graphity workspace ingest path also scans supported source files into
+source-scoped structural symbols. Explicit references in indexed documents can
+resolve to those symbols; duplicate matches remain ambiguous. Code extraction
+uses tree-sitter and does not run the indexed code. This path does not yet
+provide complete code-level call or import resolution. Files with declarations
+that cannot be distinguished by their extracted signatures remain stale and
+are reported as failed rather than assigning unstable identities.
+
 Most "code intelligence" tools answer *"where is this symbol?"*. GroundGraph also answers *"what is this code **for**, and what proves it?"*
 
 It indexes your repository into a SQLite graph of **nodes** (symbols, files, docs, requirements, tests, routes, DB tables…) and **edges** (calls, references, implements, verifies, persists…), where edges retain available **evidence and provenance**. On top of that graph it offers code search, impact analysis, dead-code detection, behavioral-fact extraction, and an AI **propose → human confirm** workflow for capturing business logic.

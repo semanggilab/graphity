@@ -55,6 +55,13 @@ impl Store {
     ) -> StoreResult<()> {
         let _lock = WriterLock::try_acquire(&self.path)?;
         self.atomic(|s| {
+            let actual = s.current_generation()?;
+            if actual != generation {
+                return Err(StoreError::ResolutionGenerationChanged {
+                    expected: generation,
+                    actual,
+                });
+            }
             s.conn
                 .execute(
                     "DELETE FROM edge_assertions WHERE indexer=?1",
@@ -116,5 +123,33 @@ impl Store {
             })
             .map_err(StoreError::sqlite)?;
         rows.collect::<Result<_, _>>().map_err(StoreError::sqlite)
+    }
+}
+
+#[cfg(test)]
+mod generation_tests {
+    use super::*;
+
+    #[test]
+    fn stale_resolution_cannot_replace_a_newer_generation() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = Store::open(dir.path().join("graph.sqlite")).unwrap();
+        store.migrate().unwrap();
+        let generation = store.current_generation().unwrap();
+        store
+            .replace_resolution(&Resolution::default(), generation, "previous")
+            .unwrap();
+        store
+            .remove_source("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+            .unwrap();
+        assert!(store.current_generation().unwrap() > generation);
+        let error = store
+            .replace_resolution(&Resolution::default(), generation, "stale")
+            .unwrap_err();
+        assert!(error.is_retryable());
+        assert_eq!(
+            store.resolver_state().unwrap(),
+            Some((generation, "previous".into()))
+        );
     }
 }

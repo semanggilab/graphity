@@ -68,6 +68,9 @@ pub struct ScannedSymbol {
     pub name: String,
     pub qualified_name: String,
     pub parent_qualified_name: Option<String>,
+    /// Callable declaration header, excluding its body, for overload identity.
+    /// Containers do not have a callable signature.
+    pub identity_signature: Option<String>,
     pub start_line: u32,
     pub end_line: u32,
     /// Optional structured JSON published by a language's `metadata_of`
@@ -772,6 +775,7 @@ fn walk(
                             parent_qualified,
                             child,
                             metadata,
+                            None,
                         );
                     }
                 }
@@ -845,6 +849,7 @@ fn walk(
                                 eff_parent.as_deref(),
                                 span,
                                 metadata,
+                                Some(callable_signature(child, source, spec)),
                             );
                         }
                     }
@@ -993,6 +998,7 @@ fn push_symbol(
     parent_qualified: Option<&str>,
     node: tree_sitter::Node<'_>,
     metadata: Option<String>,
+    identity_signature: Option<String>,
 ) {
     if name.is_empty() {
         return;
@@ -1002,10 +1008,22 @@ fn push_symbol(
         name: name.to_string(),
         qualified_name: qualified.to_string(),
         parent_qualified_name: parent_qualified.map(str::to_string),
+        identity_signature,
         start_line: line_no(node.start_position().row),
         end_line: line_no(node.end_position().row),
         metadata,
     });
+}
+
+fn callable_signature(node: tree_sitter::Node<'_>, source: &[u8], spec: &LangSpec) -> String {
+    let end = (spec.body_of)(node)
+        .map(|body| body.start_byte())
+        .unwrap_or_else(|| node.end_byte());
+    source
+        .get(node.start_byte()..end)
+        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        .map(|header| header.split_whitespace().collect::<Vec<_>>().join(" "))
+        .unwrap_or_default()
 }
 
 fn push_test(

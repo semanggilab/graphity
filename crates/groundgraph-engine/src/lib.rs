@@ -16,6 +16,7 @@ pub mod business_doc;
 pub mod business_pack;
 pub mod c_treesitter;
 pub mod checks;
+mod code_extract;
 pub mod command_provider;
 pub mod confidence_view;
 pub mod config;

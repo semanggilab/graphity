@@ -78,6 +78,9 @@ pub enum StoreError {
     #[error("invalid source scope: {0}")]
     InvalidScope(String),
 
+    #[error("graph generation changed during resolution: expected {expected}, found {actual}")]
+    ResolutionGenerationChanged { expected: i64, actual: i64 },
+
     /// A caller handed the store a node that violates its invariants
     /// (`start_line > end_line`, #168). Rejected before any write.
     #[error("invalid node: {0}")]
@@ -145,7 +148,10 @@ impl StoreError {
     /// (contended lock) is transient; corruption, permissions and a full disk
     /// all need operator action first (#215).
     pub fn is_retryable(&self) -> bool {
-        matches!(self, Self::Busy(_) | Self::WriterBusy(_))
+        matches!(
+            self,
+            Self::Busy(_) | Self::WriterBusy(_) | Self::ResolutionGenerationChanged { .. }
+        )
     }
 }
 

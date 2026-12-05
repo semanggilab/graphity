@@ -5,7 +5,8 @@
 //! *any* authorized source in the workspace, with these rules:
 //!
 //! * **Exact first.** A mention with exactly one matching target becomes a
-//!   `Fact`/`Proposed` reference edge (unreviewed, method `exact` or `api`).
+//!   proposed edge. Name-only symbol matches and path suffix matches remain
+//!   candidates because they do not establish identity.
 //! * **Ambiguity is preserved.** Several matching targets (for example the same
 //!   path in two repositories) produce *no* edge: the mention is recorded as
 //!   `ambiguous` with all candidates. No proximity or recency tie-break.
@@ -199,11 +200,16 @@ pub fn resolve_workspace(
     let mut nodes: Vec<Info> = Vec::new();
     let mut mention_rows: Vec<(usize, Vec<Mention>)> = Vec::new();
     {
+        let allowed_json = opts
+            .allowed_sources
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()?;
         let mut st = store.connection().prepare(
             "SELECT id, source_id, kind, COALESCE(path,''), COALESCE(name,''), COALESCE(stable_key,''), metadata_json \
-             FROM nodes WHERE source_id IS NOT NULL ORDER BY id",
+             FROM nodes WHERE source_id IS NOT NULL AND (?1 IS NULL OR source_id IN (SELECT value FROM json_each(?1))) ORDER BY id",
         )?;
-        let rows = st.query_map([], |r| {
+        let rows = st.query_map([allowed_json], |r| {
             Ok((
                 Info {
                     id: r.get(0)?,
@@ -218,11 +224,6 @@ pub fn resolve_workspace(
         })?;
         for row in rows {
             let (info, meta) = row?;
-            if let Some(allowed) = &opts.allowed_sources {
-                if !allowed.contains(&info.source_id) {
-                    continue;
-                }
-            }
             let idx = nodes.len();
             if let Some(m) = meta.and_then(|m| serde_json::from_str::<serde_json::Value>(&m).ok()) {
                 if let Some(ms) = m
@@ -289,8 +290,18 @@ pub fn resolve_workspace(
                 };
             let (mut state, mut used, mut target, mut cands) = (state, used, target, cands);
             let mut certainty = EdgeCertainty::Fact;
+            if m.k == MentionKind::Symbol
+                || (m.k == MentionKind::Path
+                    && target.is_some_and(|j| {
+                        !nodes[j]
+                            .path
+                            .eq_ignore_ascii_case(m.t.trim_start_matches("./"))
+                    }))
+            {
+                certainty = EdgeCertainty::Candidate;
+            }
             if state == "unresolved" && m.k == MentionKind::Symbol {
-                let fts = fts_candidates(store, &m.t, &ix, &nodes, *from, max_c);
+                let fts = fts_candidates(store, &m.t, &ix, &nodes, *from, max_c)?;
                 if !fts.is_empty() {
                     cands = fts;
                     used = "fts";
@@ -391,28 +402,30 @@ fn fts_candidates(
     nodes: &[Info],
     from: usize,
     max: usize,
-) -> Vec<usize> {
+) -> Result<Vec<usize>> {
     let toks = fts_tokens(mention);
     if toks.is_empty() {
-        return vec![];
+        return Ok(vec![]);
     }
     let q = toks
         .iter()
         .map(|t| format!("\"{}\"", t.replace('"', "")))
         .collect::<Vec<_>>()
         .join(" ");
-    let Ok(mut st) = store
-        .connection()
-        .prepare("SELECT node_id FROM node_fts WHERE node_fts MATCH ?1 ORDER BY rank LIMIT 50")
-    else {
-        return vec![];
-    };
-    let Ok(rows) = st.query_map([q], |r| r.get::<_, String>(0)) else {
-        return vec![];
-    };
+    let allowed: BTreeSet<&str> = nodes.iter().map(|n| n.source_id.as_str()).collect();
+    let allowed_json = serde_json::to_string(&allowed)?;
+    let mut st = store.connection().prepare(
+        "SELECT node_fts.node_id FROM node_fts JOIN nodes ON nodes.id=node_fts.node_id \
+         WHERE node_fts MATCH ?1 AND nodes.source_id IN (SELECT value FROM json_each(?2)) \
+         ORDER BY rank LIMIT 50",
+    )?;
+    let rows = st.query_map(rusqlite::params![q, allowed_json], |r| {
+        r.get::<_, String>(0)
+    })?;
     let src = &nodes[from];
     let mut out = Vec::new();
-    for id in rows.flatten() {
+    for row in rows {
+        let id = row?;
         if let Some(&j) = ix.by_id.get(&id) {
             if j != from
                 && !(nodes[j].source_id == src.source_id && nodes[j].path == src.path)
@@ -425,7 +438,7 @@ fn fts_candidates(
             }
         }
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -528,7 +541,7 @@ mod tests {
     }
 
     #[test]
-    fn cross_repo_exact_id_api_and_symbol_links_are_resolved_as_unreviewed_facts() {
+    fn cross_repo_exact_links_and_symbol_candidates_are_unreviewed() {
         let mut w = cross_repo();
         let r = w.resolve();
         assert_eq!(
@@ -538,7 +551,8 @@ mod tests {
         );
         let e = w.resolver_edges();
         assert_eq!(e.len(), 4);
-        assert!(e.iter().all(|x| x.2 == "fact"));
+        assert_eq!(e.iter().filter(|x| x.2 == "fact").count(), 3);
+        assert_eq!(e.iter().filter(|x| x.2 == "candidate").count(), 1);
         let to = |s: &str| {
             e.iter()
                 .any(|x| x.0.starts_with(A) && x.1 == format!("{B}::{s}"))
@@ -760,6 +774,36 @@ mod tests {
         )
         .unwrap();
         assert_eq!(never.1, 0);
+    }
+
+    #[test]
+    fn excluded_sources_cannot_consume_the_fts_candidate_limit() {
+        let mut w = Ws::new();
+        w.add(A, &[("guide.md", "# Guide\n\nSee `invoice_totals`.\n")]);
+        let noise = (0..80)
+            .map(|i| format!("# Noise {i}\n\ninvoice totals\n\n"))
+            .collect::<String>();
+        w.add(C, &[("noise.md", &noise)]);
+        w.add(
+            B,
+            &[(
+                "notes.md",
+                "# Notes\n\nInvoice totals are computed nightly by the batch job.\n",
+            )],
+        );
+        let opts = ResolveOptions {
+            allowed_sources: Some(BTreeSet::from([A.into(), B.into()])),
+            ..Default::default()
+        };
+        resolve_workspace(&mut w.store, &opts, None).unwrap();
+        let rows = w.rows("unresolved");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            rows[0].method, "fts",
+            "excluded hits must not crowd out authorized candidates"
+        );
+        assert!(rows[0].candidates_json.contains(B));
+        assert!(!rows[0].candidates_json.contains(C));
     }
 
     #[test]

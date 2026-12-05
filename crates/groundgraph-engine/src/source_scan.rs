@@ -2,7 +2,7 @@
 //!
 //! * Never follows symlinks (they are reported as skipped), never leaves the
 //!   registered root, skips VCS/runtime dirs, enforces per-file and file-count
-//!   limits, and only returns files with a supported format.
+//!   limits, and only returns files with a supported document or code format.
 //! * Reuses the manifest's content hash when `(size, mtime)` match **and** the
 //!   mtime is older than the previous scan by a safety margin (racy-timestamp
 //!   guard), so unchanged files are not re-read. Git is never invoked and its
@@ -18,7 +18,32 @@ use walkdir::WalkDir;
 
 use crate::structured_extract::{content_hash, detect_format};
 
-const SKIP_DIRS: [&str; 4] = [".git", ".graphity", ".groundgraph", "node_modules"];
+const SKIP_DIRS: &[&str] = &[
+    ".git",
+    ".graphity",
+    ".groundgraph",
+    "node_modules",
+    "target",
+    "build",
+    "dist",
+    "vendor",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".dart_tool",
+    ".next",
+    "coverage",
+];
+
+fn sensitive_filename(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name == ".env"
+        || name.starts_with(".env.")
+        || matches!(
+            name.as_str(),
+            "secrets.json" | "credentials.json" | ".npmrc" | ".pypirc" | ".netrc"
+        )
+}
 
 #[derive(Debug, Clone)]
 pub struct ScanOptions {
@@ -96,7 +121,12 @@ pub fn scan_source(
             out.skipped.push((rel_str, "symlink not followed".into()));
             continue;
         }
-        if !ft.is_file() || detect_format(&rel_str).is_none() {
+        if ft.is_file() && entry.file_name().to_str().is_some_and(sensitive_filename) {
+            continue;
+        }
+        if !ft.is_file()
+            || (detect_format(&rel_str).is_none() && !crate::code_extract::supports(&rel_str))
+        {
             continue;
         }
         if out.files.len() >= opts.max_files {

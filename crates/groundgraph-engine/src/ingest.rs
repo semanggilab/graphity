@@ -6,7 +6,8 @@
 //! since the scan fails (dirty journal, retried) instead of committing a
 //! mismatched hash; section state and semantic cache are persisted only after
 //! the store commit succeeded; one writer per workspace via the store lock.
-//! Legacy language indexers are NOT part of this path.
+//! Source files use the existing tree-sitter scanners through file-scoped batches;
+//! the legacy repository-wide indexers are not part of this path.
 
 use std::io::Read;
 use std::path::Path;
@@ -19,7 +20,7 @@ use crate::semantic_adapter::{SectionAnalyzer, PROMPT_VERSION, SCHEMA_VERSION};
 use crate::source_scan::{scan_source, ScanOptions};
 use crate::structured_extract::{content_hash, extract, Limits};
 
-const EXTRACTOR_VERSION: &str = "structured-2";
+const EXTRACTOR_VERSION: &str = "structured-3-code-1";
 const CACHE_LOAD_LIMIT: usize = 5000;
 
 #[derive(Debug, Clone, Default)]
@@ -116,7 +117,12 @@ pub fn ingest_structural(
     let fp = format!("{EXTRACTOR_VERSION}|{:?}", opts.limits);
     let limits = opts.limits;
     run(store, source_id, root, opts, &fp, &mut |p, bytes| {
-        extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
+        if crate::code_extract::supports(p) {
+            crate::code_extract::extract(source_id, p, bytes, &limits)
+        } else {
+            extract(source_id, p, bytes, &limits)
+        }
+        .map_err(|e| e.to_string())
     })
 }
 
@@ -148,6 +154,10 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     let mut analyzed = 0usize;
     let mut deferred = 0usize;
     let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
+        if crate::code_extract::supports(p) {
+            return crate::code_extract::extract(source_id, p, bytes, &limits)
+                .map_err(|e| e.to_string());
+        }
         let (batch, r) = sections
             .update(adapter, source_id, p, bytes, context, &limits)
             .map_err(|e| e.to_string())?;

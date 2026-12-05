@@ -88,9 +88,16 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             ingest_semantic(&mut store, &source.id, &source.root_path, &opts, &mut controller, &ctx)?
         }
     };
+    let allowed_sources = registry.list_sources(&ws.id, None)?.into_iter()
+        .filter(|s| s.enabled)
+        .map(|s| s.id)
+        .collect();
     let rr = groundgraph_engine::resolver::resolve_workspace(
         &mut store,
-        &groundgraph_engine::resolver::ResolveOptions::default(),
+        &groundgraph_engine::resolver::ResolveOptions {
+            allowed_sources: Some(allowed_sources),
+            ..Default::default()
+        },
         None,
     )?;
     if args.json {
