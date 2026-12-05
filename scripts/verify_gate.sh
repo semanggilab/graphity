@@ -98,6 +98,11 @@ run() { # run <name> <cmd...>; record exit status; never abort the gate early
 }
 
 # --- 2. section 7 quality checks ---------------------------------------------
+# The Dart analyzer integration tests execute the sidecar from this clean
+# archive. Its generated package configuration is intentionally not tracked.
+# Resolve only the locked, pre-cached packages; missing prerequisites fail the
+# gate instead of silently skipping the integration tests.
+run dart-setup bash -c 'cd tool/groundgraph_dart_analyzer && dart pub get --offline --enforce-lockfile'
 run fmt     cargo fmt --all -- --check
 run check   cargo check --workspace --locked
 run clippy  cargo clippy --workspace --all-targets --locked -- -D warnings
