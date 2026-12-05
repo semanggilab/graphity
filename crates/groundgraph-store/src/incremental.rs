@@ -241,6 +241,8 @@ impl Store {
         scanned: &[ScannedFile],
         fingerprint: &str,
     ) -> StoreResult<Delta> {
+        // Fail closed on a malformed source id even when nothing was scanned.
+        crate::scoped::validate_scope(source_id, "x")?;
         let mut now: BTreeMap<&str, &str> = BTreeMap::new();
         for f in scanned {
             crate::scoped::validate_scope(source_id, &f.relative_path)?;
