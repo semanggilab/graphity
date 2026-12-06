@@ -22,8 +22,9 @@ Omit `--project` when adding a source to share it within the workspace.
 ## Ingest
 
 `ingest --workspace <ws> --source <source> [--json]` incrementally indexes text
-and structured documents (Markdown, text, HTML, JSON, YAML, TOML, XML, SQL) and
-supported code files into source-scoped structural symbols. Code extraction uses
+and structured documents (Markdown, text, HTML, JSON, YAML, TOML, XML, SQL),
+PDF/DOCX/PPTX/XLSX files (see [graphity-office-media.md](graphity-office-media.md))
+and supported code files into source-scoped structural symbols. Code extraction uses
 tree-sitter and never runs the indexed code; complete call/import resolution is
 not provided yet.
 

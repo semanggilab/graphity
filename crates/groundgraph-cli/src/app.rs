@@ -411,6 +411,32 @@ struct IngestArgs {
     /// leaves the remaining sections stale for the next run.
     #[arg(long, default_value_t = 100)]
     max_calls: usize,
+    /// Opt in to OCR for PDF pages without a text layer: absolute path of a worker
+    /// (stdin JSON request -> stdout JSON `{"text": ...}`). Off by default.
+    #[arg(long, value_name = "ABS_PATH")]
+    ocr_worker: Option<PathBuf>,
+    /// Argument passed to the OCR worker (repeatable).
+    #[arg(long = "ocr-worker-arg")]
+    ocr_worker_args: Vec<String>,
+    /// Declare that the OCR worker sends content off-machine.
+    #[arg(long)]
+    ocr_external: bool,
+    /// Image/audio/video analysis worker (vision and transcription): absolute path
+    /// (stdin JSON request -> stdout JSON). Needs --media-consent and a non-structural --mode.
+    #[arg(long, value_name = "ABS_PATH")]
+    media_worker: Option<PathBuf>,
+    /// Argument passed to the media worker (repeatable).
+    #[arg(long = "media-worker-arg")]
+    media_worker_args: Vec<String>,
+    /// Explicit consent to send image/audio/video content to the media worker.
+    #[arg(long)]
+    media_consent: bool,
+    /// Declare that the media worker sends content off-machine.
+    #[arg(long)]
+    media_external: bool,
+    /// Max media files sent to the media worker in one run (rest stay stale).
+    #[arg(long, default_value_t = 20)]
+    max_media_calls: usize,
     /// Declare that the worker sends content off-machine.
     #[arg(long)]
     worker_external: bool,
@@ -1841,6 +1867,14 @@ fn dispatch(cli: Cli) -> Result<u8> {
             max_calls: args.max_calls,
             worker_external: args.worker_external,
             allow_external: args.allow_external,
+            ocr_worker: args.ocr_worker.clone(),
+            ocr_worker_args: args.ocr_worker_args.clone(),
+            ocr_external: args.ocr_external,
+            media_worker: args.media_worker.clone(),
+            media_worker_args: args.media_worker_args.clone(),
+            media_consent: args.media_consent,
+            media_external: args.media_external,
+            max_media_calls: args.max_media_calls,
             json: args.json,
         })
         .map(|()| exit_code::EXIT_SUCCESS),

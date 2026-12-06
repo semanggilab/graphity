@@ -20,13 +20,35 @@ use crate::semantic_adapter::{SectionAnalyzer, PROMPT_VERSION, SCHEMA_VERSION};
 use crate::source_scan::{scan_source, ScanOptions};
 use crate::structured_extract::{content_hash, extract, Limits};
 
-const EXTRACTOR_VERSION: &str = "structured-4-code-1";
+const EXTRACTOR_VERSION: &str = "structured-4-code-1-office-1-media-1";
 const CACHE_LOAD_LIMIT: usize = 5000;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct IngestOptions {
     pub scan: ScanOptions,
     pub limits: Limits,
+    pub office: crate::office_extract::OfficeLimits,
+    /// Opt-in OCR for PDF pages without a text layer (off by default).
+    pub ocr: crate::office_extract::OcrHandle,
+    pub media: crate::media_extract::MediaLimits,
+    /// Vision/transcription worker and the explicit consent to use it.
+    pub media_policy: crate::media_extract::MediaPolicy,
+    /// Max media files sent to the worker per run; the rest stay stale.
+    pub max_media_calls: usize,
+}
+
+impl Default for IngestOptions {
+    fn default() -> Self {
+        Self {
+            scan: ScanOptions::default(),
+            limits: Limits::default(),
+            office: crate::office_extract::OfficeLimits::default(),
+            ocr: crate::office_extract::OcrHandle::default(),
+            media: crate::media_extract::MediaLimits::default(),
+            media_policy: crate::media_extract::MediaPolicy::default(),
+            max_media_calls: 20,
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -46,6 +68,8 @@ pub struct IngestReport {
     /// Sections left for a later run because a budget ran out (the file stays
     /// stale in the dirty journal: the result is partial, never "complete").
     pub deferred_sections: usize,
+    /// Media files sent to the vision/transcription worker in this run.
+    pub media_calls: usize,
 }
 
 /// Turns one file's bytes into a batch (errors are per-file, never fatal).
@@ -88,10 +112,10 @@ fn run(
         .iter()
         .map(|f| (f.relative_path.clone(), f.content_hash.clone()))
         .collect();
-    let max = opts.scan.max_file_bytes;
+    let scan_opts = &opts.scan;
     let mut index = store.index_incremental(source_id, &scan.files, fingerprint, &mut |p| {
         let expected = hashes.get(p).ok_or("path not in scan")?;
-        let bytes = read_checked(&canon, p, max, expected)?;
+        let bytes = read_checked(&canon, p, scan_opts.limit_for(p), expected)?;
         build(p, &bytes)
     })?;
     let revision_after = crate::source_revision::observe(root);
@@ -115,7 +139,39 @@ fn run(
         skipped_sections: 0,
         analyzed_sections: 0,
         deferred_sections: 0,
+        media_calls: 0,
     })
+}
+
+/// Builds a media file's batch, enforcing the per-run worker-call budget: when
+/// it is exhausted the file fails (stays stale, retried next run) instead of
+/// silently dropping the analysis.
+fn media_batch(
+    source_id: &str,
+    p: &str,
+    bytes: &[u8],
+    opts: &IngestOptions,
+    calls: &mut usize,
+) -> Result<SourceBatch, String> {
+    let analysing = opts.media_policy.worker.is_some() && opts.media_policy.consent;
+    if analysing {
+        if *calls >= opts.max_media_calls {
+            return Err(format!(
+                "partial: media-call budget ({}) exhausted; file stays stale",
+                opts.max_media_calls
+            ));
+        }
+        *calls += 1;
+    }
+    crate::media_extract::extract(
+        source_id,
+        p,
+        bytes,
+        &opts.limits,
+        &opts.media,
+        &opts.media_policy,
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// Structural-only ingest (no model calls, ever).
@@ -125,16 +181,31 @@ pub fn ingest_structural(
     root: &Path,
     opts: &IngestOptions,
 ) -> Result<IngestReport> {
-    let fp = format!("{EXTRACTOR_VERSION}|{:?}", opts.limits);
+    let fp = format!(
+        "{EXTRACTOR_VERSION}|{:?}|{:?}|{}|{:?}|{}",
+        opts.limits,
+        opts.office,
+        opts.ocr.fingerprint(),
+        opts.media,
+        opts.media_policy.fingerprint()
+    );
     let limits = opts.limits;
-    run(store, source_id, root, opts, &fp, &mut |p, bytes| {
-        if crate::code_extract::supports(p) {
-            crate::code_extract::extract(source_id, p, bytes, &limits)
+    let (office, ocr) = (opts.office, opts.ocr.clone());
+    let mut media_calls = 0usize;
+    let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
+        if crate::media_extract::supports(p) {
+            media_batch(source_id, p, bytes, opts, &mut media_calls)
+        } else if crate::office_extract::supports(p) {
+            crate::office_extract::extract(source_id, p, bytes, &limits, &office, ocr.0.as_deref())
+                .map_err(|e| e.to_string())
+        } else if crate::code_extract::supports(p) {
+            crate::code_extract::extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
         } else {
-            extract(source_id, p, bytes, &limits)
+            extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
         }
-        .map_err(|e| e.to_string())
-    })
+    })?;
+    report.media_calls = media_calls;
+    Ok(report)
 }
 
 /// Structural + semantic ingest. Unchanged sections reuse stored concepts; the
@@ -155,16 +226,38 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     adapter.import_cache(store.cache_load(CACHE_LOAD_LIMIT)?);
     let (provider, model) = adapter.provider_info();
     let fp = format!(
-        "{EXTRACTOR_VERSION}|{:?}|sem-claims-1:{PROMPT_VERSION}:{SCHEMA_VERSION}:{provider}:{model}:{context}",
-        opts.limits
+        "{EXTRACTOR_VERSION}|{:?}|{:?}|{}|{:?}|{}|sem-claims-1:{PROMPT_VERSION}:{SCHEMA_VERSION}:{provider}:{model}:{context}",
+        opts.limits,
+        opts.office,
+        opts.ocr.fingerprint(),
+        opts.media,
+        opts.media_policy.fingerprint()
     );
     let limits = opts.limits;
+    let (office, ocr) = (opts.office, opts.ocr.clone());
+    let mut media_calls = 0usize;
     let before = adapter.calls();
     let mut rejected = 0usize;
     let mut skipped = 0usize;
     let mut analyzed = 0usize;
     let mut deferred = 0usize;
     let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
+        if crate::media_extract::supports(p) {
+            return media_batch(source_id, p, bytes, opts, &mut media_calls);
+        }
+        if crate::office_extract::supports(p) {
+            // PDF/Office containers are structural-only: no section text is sent
+            // to a model in this release (see docs/graphity-office-media.md).
+            return crate::office_extract::extract(
+                source_id,
+                p,
+                bytes,
+                &limits,
+                &office,
+                ocr.0.as_deref(),
+            )
+            .map_err(|e| e.to_string());
+        }
         if crate::code_extract::supports(p) {
             return crate::code_extract::extract(source_id, p, bytes, &limits)
                 .map_err(|e| e.to_string());
@@ -199,6 +292,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     for (k, v) in adapter.take_new_cache_entries() {
         store.cache_put(&k, &v)?;
     }
+    report.media_calls = media_calls;
     report.model_calls = adapter.calls() - before;
     report.rejected = rejected;
     report.skipped_sections = skipped;

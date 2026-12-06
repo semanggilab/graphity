@@ -104,7 +104,7 @@ fn ln(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
-struct Out<'a> {
+pub(crate) struct Out<'a> {
     source_id: &'a str,
     path: &'a str,
     limits: Limits,
@@ -112,12 +112,17 @@ struct Out<'a> {
     nodes: Vec<Node>,
     edges: Vec<EdgeAssertion>,
     fulltext: Vec<FulltextRow>,
-    truncated: bool,
+    pub(crate) truncated: bool,
     edge_source: EdgeSource,
 }
 
 impl<'a> Out<'a> {
-    fn new(source_id: &'a str, path: &'a str, limits: Limits, edge_source: EdgeSource) -> Self {
+    pub(crate) fn new(
+        source_id: &'a str,
+        path: &'a str,
+        limits: Limits,
+        edge_source: EdgeSource,
+    ) -> Self {
         Self {
             source_id,
             path,
@@ -137,7 +142,7 @@ impl<'a> Out<'a> {
 
     /// Add one anchored section/key node under `parent` (None = the file).
     #[allow(clippy::too_many_arguments)]
-    fn add(
+    pub(crate) fn add(
         &mut self,
         anchor: &str,
         title: &str,
@@ -193,6 +198,33 @@ impl<'a> Out<'a> {
             });
         }
         Some(id)
+    }
+
+    /// Finish a batch for a binary container (PDF/Office/media): the file
+    /// node is hashed over the original bytes and carries `meta` (format,
+    /// coverage and any truncation flag) instead of decoded text.
+    pub(crate) fn finish_binary(self, bytes: &[u8], mut meta: Value) -> SourceBatch {
+        let mut file = Node::new(self.file.clone(), NodeKind::File);
+        file.path = Some(self.path.to_string());
+        file.name = self.path.rsplit('/').next().map(str::to_string);
+        file.content_hash = Some(content_hash(bytes));
+        file.source_file = Some(self.path.to_string());
+        file.indexer = Some("structured_extract".into());
+        if let Some(obj) = meta.as_object_mut() {
+            obj.insert("truncated".into(), Value::Bool(self.truncated));
+        }
+        file.metadata_json = Some(meta.to_string());
+        let mut nodes = vec![file];
+        nodes.extend(self.nodes);
+        SourceBatch {
+            source_id: self.source_id.to_string(),
+            relative_path: self.path.to_string(),
+            nodes,
+            edges: self.edges,
+            evidence: Vec::new(),
+            fulltext: self.fulltext,
+            claims: Vec::new(),
+        }
     }
 
     fn finish(self, format: Format, whole: &str) -> SourceBatch {
@@ -265,7 +297,7 @@ pub fn extract(
     Ok(out.finish(format, text))
 }
 
-fn slug(s: &str) -> String {
+pub(crate) fn slug(s: &str) -> String {
     let mut out = String::new();
     let mut dash = false;
     for c in s.chars() {
@@ -281,7 +313,10 @@ fn slug(s: &str) -> String {
 }
 
 /// Unique anchor for `path`: repeated identical heading paths get `-2`, `-3`...
-fn unique_anchor(seen: &mut std::collections::BTreeMap<String, u32>, base: &str) -> String {
+pub(crate) fn unique_anchor(
+    seen: &mut std::collections::BTreeMap<String, u32>,
+    base: &str,
+) -> String {
     let n = seen.entry(base.to_string()).or_insert(0);
     *n += 1;
     if *n == 1 {

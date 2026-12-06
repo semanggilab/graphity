@@ -8,6 +8,8 @@ use anyhow::{anyhow, Context, Result};
 use groundgraph_engine::command_provider::CommandProvider;
 use groundgraph_engine::controller::{Controller, Mode, RoutePolicy};
 use groundgraph_engine::ingest::{ingest_semantic, ingest_structural, IngestOptions, IngestReport};
+use groundgraph_engine::media_extract::{CommandMediaWorker, MediaPolicy};
+use groundgraph_engine::office_extract::{CommandOcr, OcrHandle};
 use groundgraph_engine::semantic_adapter::{Policy, SemanticAdapter};
 use groundgraph_store::registry::Registry;
 use groundgraph_store::Store;
@@ -24,6 +26,14 @@ pub struct IngestRunArgs {
     pub max_calls: usize,
     pub worker_external: bool,
     pub allow_external: bool,
+    pub ocr_worker: Option<PathBuf>,
+    pub ocr_worker_args: Vec<String>,
+    pub ocr_external: bool,
+    pub media_worker: Option<PathBuf>,
+    pub media_worker_args: Vec<String>,
+    pub media_consent: bool,
+    pub media_external: bool,
+    pub max_media_calls: usize,
     pub json: bool,
 }
 
@@ -53,13 +63,73 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     let mut store =
         Store::open(registry.workspace_db_path_checked(&ws)?).context("opening workspace graph")?;
     store.migrate()?;
-    let opts = IngestOptions::default();
+    let mut opts = IngestOptions::default();
+    if let Some(program) = &args.ocr_worker {
+        if args.ocr_external && !args.allow_external {
+            return Err(anyhow!(
+                "--ocr-external sends document content off-machine; pass --allow-external to confirm workspace policy permits it"
+            ));
+        }
+        let worker = CommandProvider {
+            id: "ocr-worker".into(),
+            model: "ocr".into(),
+            program: program.clone(),
+            args: args.ocr_worker_args.clone(),
+            external: args.ocr_external,
+            max_output_bytes: 1024 * 1024,
+        };
+        let name = program
+            .file_name()
+            .map_or_else(|| "ocr-worker".to_string(), |n| n.to_string_lossy().into_owned());
+        opts.ocr = OcrHandle(Some(std::sync::Arc::new(CommandOcr {
+            name,
+            worker,
+            timeout: std::time::Duration::from_secs(120),
+        })));
+    }
     let mode = Mode::parse(&args.mode).ok_or_else(|| {
         anyhow!(
             "unknown --mode `{}` (structural|semantic|adaptive|deep)",
             args.mode
         )
     })?;
+    if let Some(program) = &args.media_worker {
+        if mode == Mode::Structural {
+            return Err(anyhow!(
+                "--media-worker calls a model; --mode structural never does (use adaptive, semantic or deep)"
+            ));
+        }
+        if !args.media_consent {
+            return Err(anyhow!(
+                "--media-worker sends image/audio/video content to a worker; pass --media-consent to confirm"
+            ));
+        }
+        if args.media_external && !args.allow_external {
+            return Err(anyhow!(
+                "--media-external sends media off-machine; pass --allow-external to confirm workspace policy permits it"
+            ));
+        }
+        let worker = CommandProvider {
+            id: "media-worker".into(),
+            model: "media".into(),
+            program: program.clone(),
+            args: args.media_worker_args.clone(),
+            external: args.media_external,
+            max_output_bytes: 1024 * 1024,
+        };
+        let name = program
+            .file_name()
+            .map_or_else(|| "media-worker".to_string(), |n| n.to_string_lossy().into_owned());
+        opts.media_policy = MediaPolicy {
+            worker: Some(std::sync::Arc::new(CommandMediaWorker {
+                name,
+                worker,
+                timeout: std::time::Duration::from_secs(600),
+            })),
+            consent: true,
+        };
+        opts.max_media_calls = args.max_media_calls;
+    }
     if args.semantic_worker.is_none() && matches!(mode, Mode::Semantic | Mode::Deep) {
         return Err(anyhow!("--mode {} requires --semantic-worker", args.mode));
     }
@@ -125,7 +195,7 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
                 "extracted": report.index.extracted, "removed": report.index.removed,
                 "renamed": report.index.renamed, "unchanged": report.index.unchanged,
                 "failed": report.index.failed, "skipped": report.skipped,
-                "model_calls": report.model_calls, "rejected": report.rejected,
+                "model_calls": report.model_calls, "media_calls": report.media_calls, "rejected": report.rejected,
                 "skipped_sections": report.skipped_sections,
                 "deferred_sections": report.deferred_sections,
                 "partial": report.deferred_sections > 0,

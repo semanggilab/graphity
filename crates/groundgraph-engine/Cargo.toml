@@ -52,6 +52,9 @@ tree-sitter-kotlin-ng = "1.1.0"
 prost = "0.14"
 rayon = "1.12.0"
 tempfile = { workspace = true }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+quick-xml = "0.42.0"
+lopdf = { version = "0.48", default-features = false }
 
 [build-dependencies]
 # issues.md #229 — generate the SCIP types from `proto/scip.proto`. protoc-bin-

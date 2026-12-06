@@ -48,6 +48,10 @@ pub(crate) fn sensitive_filename(name: &str) -> bool {
 #[derive(Debug, Clone)]
 pub struct ScanOptions {
     pub max_file_bytes: u64,
+    /// Larger cap for PDF/Office containers (binary formats are bigger than text).
+    pub max_office_bytes: u64,
+    /// Cap for image/audio/video files.
+    pub max_media_bytes: u64,
     pub max_files: usize,
     /// A stat match is trusted only if `mtime + margin <= previous scan time`.
     pub racy_margin_ns: i64,
@@ -57,8 +61,23 @@ impl Default for ScanOptions {
     fn default() -> Self {
         Self {
             max_file_bytes: 2 * 1024 * 1024,
+            max_office_bytes: 32 * 1024 * 1024,
+            max_media_bytes: 64 * 1024 * 1024,
             max_files: 50_000,
             racy_margin_ns: 2_000_000_000,
+        }
+    }
+}
+
+impl ScanOptions {
+    /// Byte cap for one file: Office/PDF containers get the larger cap.
+    pub fn limit_for(&self, relative_path: &str) -> u64 {
+        if crate::office_extract::supports(relative_path) {
+            self.max_office_bytes.max(self.max_file_bytes)
+        } else if crate::media_extract::supports(relative_path) {
+            self.max_media_bytes.max(self.max_file_bytes)
+        } else {
+            self.max_file_bytes
         }
     }
 }
@@ -125,7 +144,10 @@ pub fn scan_source(
             continue;
         }
         if !ft.is_file()
-            || (detect_format(&rel_str).is_none() && !crate::code_extract::supports(&rel_str))
+            || (detect_format(&rel_str).is_none()
+                && !crate::code_extract::supports(&rel_str)
+                && !crate::office_extract::supports(&rel_str)
+                && !crate::media_extract::supports(&rel_str))
         {
             continue;
         }
@@ -137,7 +159,8 @@ pub fn scan_source(
             out.skipped.push((rel_str, "cannot stat".into()));
             continue;
         };
-        if meta.len() > opts.max_file_bytes {
+        let limit = opts.limit_for(&rel_str);
+        if meta.len() > limit {
             out.skipped.push((rel_str, "file too large".into()));
             continue;
         }
@@ -158,8 +181,8 @@ pub fn scan_source(
             continue;
         }
         let mut buf = Vec::new();
-        let read = std::fs::File::open(entry.path())
-            .and_then(|f| f.take(opts.max_file_bytes + 1).read_to_end(&mut buf));
+        let read =
+            std::fs::File::open(entry.path()).and_then(|f| f.take(limit + 1).read_to_end(&mut buf));
         if read.is_err() {
             out.skipped.push((rel_str, "cannot read".into()));
             continue;

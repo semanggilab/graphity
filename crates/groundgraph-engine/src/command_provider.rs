@@ -106,15 +106,17 @@ impl SemanticProvider for CommandProvider {
                 "worker timed out and was killed".into(),
             ));
         }
-        let ok = status.is_some_and(|s| s.success());
-        if !ok {
-            let msg: String = String::from_utf8_lossy(&err).chars().take(200).collect();
-            return Err(ProviderError::Failed(format!("worker failed: {msg}")));
-        }
+        // Oversize first: the reader stops at cap+1, so the worker may die of
+        // SIGPIPE and exit non-zero; that must still be reported as the cap error.
         if out.len() > cap {
             return Err(ProviderError::Failed(
                 "worker output exceeded the cap".into(),
             ));
+        }
+        let ok = status.is_some_and(|s| s.success());
+        if !ok {
+            let msg: String = String::from_utf8_lossy(&err).chars().take(200).collect();
+            return Err(ProviderError::Failed(format!("worker failed: {msg}")));
         }
         String::from_utf8(out)
             .map_err(|_| ProviderError::Failed("worker output is not UTF-8".into()))

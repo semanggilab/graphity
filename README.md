@@ -264,7 +264,10 @@ TOML, XML, SQL) of a source registered in the Graphity registry
 `~/.graphity/`, never inside the indexed repository). A second run with no
 changes extracts nothing and publishes no new generation. Symlinks are not
 followed, oversized files are skipped, and a file that changes between scan and
-extraction stays stale and is retried.
+extraction stays stale and is retried. PDF, DOCX, PPTX and XLSX files are
+indexed with page/slide/sheet/table anchors; images, audio and video record header
+facts, and content analysis needs an explicit worker and `--media-consent`
+(see [docs/graphity-office-media.md](docs/graphity-office-media.md)).
 
 `--mode structural|semantic|adaptive|deep` (default `adaptive`) controls model
 use: `structural` never calls a model; `adaptive` sends only prose-like sections;
