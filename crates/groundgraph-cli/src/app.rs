@@ -413,6 +413,9 @@ struct IngestArgs {
 
 #[derive(Debug, clap::Args)]
 struct QueryArgs {
+    /// Check bounded source file hashes before reporting freshness.
+    #[arg(long)]
+    verify_freshness: bool,
     #[arg(long)]
     workspace: String,
     #[arg(long)]
@@ -1774,6 +1777,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
             request.limit = args.limit;
             request.max_depth = args.max_depth;
             request.cursor = args.cursor;
+            request.verify_freshness = args.verify_freshness;
             commands::query::run(&request, args.registry)
         },
         Commands::SchemaIndex(args) => {

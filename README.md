@@ -194,14 +194,22 @@ use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
 only generic command workers are supported.
 
 `groundgraph query --workspace <ws> [--project <project>] [--source <source>]
-[--limit N] [--max-depth N] [--cursor <cursor>] <query>` searches the registered
+[--limit N] [--max-depth N] [--cursor <cursor>] [--verify-freshness] <query>` searches the registered
 workspace and emits JSON. Project and source filters intersect; shared sources
 are included with a project unless a source filter excludes them. Results and
 traversal are bounded, evidence IDs are scope-filtered, and cursors are tied to
 the query scope and graph generation. The same service is available through the
 MCP `query_graph` tool when running `groundgraph-mcp --graphity`; that mode
-excludes legacy repository-scoped tools. Freshness and coverage checks are incomplete: responses
-report `unknown` or `stale`, set `partial: true`, and the CLI exits 4.
+excludes legacy repository-scoped tools. By default freshness is `unknown` (or
+`stale` when a known change is detected), results are partial, and the CLI exits
+4. Opt in with `--verify-freshness` or MCP `verify_freshness: true` to compare
+source file hashes with the indexed manifest. The check reads at most 1,000
+files, 16 MiB total, 2 MiB per file, and 10,000 directory entries across at
+most eight sources; it does not extract or call a model. Unsupported files,
+symlinks, errors, incomplete indexing, and exceeded limits leave coverage
+unknown and results partial. Policy-excluded sensitive files and build/VCS
+directories are not checked. A `current` result describes file content at the
+time observed, not semantic completeness or proof of any claim or test.
 For ordinary repositories with an in-root `.git` directory, ingest records the
 observed Git revision and branch; query reports `stale` if they change. Git
 metadata checks are bounded to eight sources per query; other layouts remain

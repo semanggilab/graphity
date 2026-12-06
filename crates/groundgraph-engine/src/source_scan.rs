@@ -18,7 +18,7 @@ use walkdir::WalkDir;
 
 use crate::structured_extract::{content_hash, detect_format};
 
-const SKIP_DIRS: &[&str] = &[
+pub(crate) const SKIP_DIRS: &[&str] = &[
     ".git",
     ".graphity",
     ".groundgraph",
@@ -35,7 +35,7 @@ const SKIP_DIRS: &[&str] = &[
     "coverage",
 ];
 
-fn sensitive_filename(name: &str) -> bool {
+pub(crate) fn sensitive_filename(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     name == ".env"
         || name.starts_with(".env.")

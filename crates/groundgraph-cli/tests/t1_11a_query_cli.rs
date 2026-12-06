@@ -46,6 +46,21 @@ fn query_reports_indexed_results_and_unknown_freshness_as_partial() {
     assert_eq!(value["freshness"], "unknown");
     assert_eq!(value["partial"], true);
     assert_eq!(value["results"][0]["source_id"], source.id);
+    let verified = Command::cargo_bin("groundgraph")
+        .unwrap()
+        .env("GRAPHITY_HOME", home.path())
+        .args([
+            "query",
+            "--workspace",
+            "primary",
+            "--verify-freshness",
+            "quartz sentinel",
+        ])
+        .assert()
+        .success();
+    let value: serde_json::Value = serde_json::from_slice(&verified.get_output().stdout).unwrap();
+    assert_eq!(value["freshness"], "current");
+    assert_eq!(value["coverage"]["checked_files"], 1);
     Command::cargo_bin("groundgraph")
         .unwrap()
         .env("GRAPHITY_HOME", home.path())

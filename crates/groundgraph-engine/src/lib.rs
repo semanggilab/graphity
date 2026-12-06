@@ -270,6 +270,7 @@ pub mod prelude {
     };
 }
 
+mod freshness;
 pub mod workspace_query;
 
 mod source_revision;

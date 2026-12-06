@@ -23,6 +23,7 @@ pub struct QueryRequest {
     pub limit: usize,
     pub max_depth: usize,
     pub cursor: Option<String>,
+    pub verify_freshness: bool,
 }
 
 impl QueryRequest {
@@ -35,6 +36,7 @@ impl QueryRequest {
             limit: 30,
             max_depth: 3,
             cursor: None,
+            verify_freshness: false,
         }
     }
 }
@@ -58,6 +60,7 @@ pub struct QueryResponse {
     pub generation: i64,
     pub freshness: &'static str,
     pub partial: bool,
+    pub coverage: crate::freshness::Coverage,
     pub truncated: bool,
     pub warnings: Vec<String>,
     pub results: Vec<QueryResult>,
@@ -476,6 +479,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         &request.query,
         request.limit,
         request.max_depth,
+        request.verify_freshness,
     ))?;
     let scope_hash = format!("{:x}", Sha256::digest(cursor_key));
     let offset = match &request.cursor {
@@ -590,8 +594,26 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
             edge.evidence_ids = ids;
         }
     }
+    let coverage = if request.verify_freshness
+        && sources.iter().all(|s| {
+            state.revisions.get(&s.id).is_none_or(|recorded| {
+                crate::source_revision::observe(&s.root_path).as_ref() == Some(recorded)
+            })
+        }) {
+        crate::freshness::verify(&tx, &sources)?
+    } else {
+        crate::freshness::Coverage::unknown()
+    };
     tx.commit()?;
     let mut warnings = state_warnings(&state);
+    if coverage.state == "verified" {
+        warnings.retain(|w| w != "source freshness and coverage have not been checked");
+        warnings.push(
+            "File hashes were checked at query time; semantic coverage is not assessed.".into(),
+        );
+    } else if request.verify_freshness {
+        warnings.push("File freshness verification is incomplete or found changes.".into());
+    }
     if truncated {
         warnings.push("result limit reached; additional matches omitted".into());
     }
@@ -604,12 +626,20 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
     Ok(QueryResponse {
         workspace_id: ws.id,
         generation,
-        freshness: if state.stale || state.branch_stale {
+        freshness: if state.stale || state.branch_stale || coverage.state == "stale" {
             "stale"
+        } else if coverage.state == "verified" {
+            "current"
         } else {
             "unknown"
         },
-        partial: true,
+        partial: state.stale
+            || state.branch_stale
+            || coverage.state != "verified"
+            || truncated
+            || traversal_truncated
+            || evidence_truncated,
+        coverage,
         truncated: truncated || traversal_truncated || evidence_truncated,
         warnings,
         results: rows,

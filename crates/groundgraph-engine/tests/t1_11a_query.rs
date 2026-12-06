@@ -444,3 +444,56 @@ fn status_of_a_new_workspace_reports_no_index_without_creating_one() {
     assert!(status.partial);
     assert!(!registry.workspace_db_path(&ws).exists());
 }
+
+#[test]
+fn explicit_bounded_freshness_check_distinguishes_current_and_changed_files() {
+    let home = tempfile::tempdir().unwrap();
+    let docs = tempfile::tempdir().unwrap();
+    std::fs::write(docs.path().join("guide.md"), "# Guide\n\nquartz verify\n").unwrap();
+    let mut registry = Registry::open(home.path().join("registry.sqlite")).unwrap();
+    let ws = registry.create_workspace("check", "Check").unwrap();
+    let source = registry
+        .add_source(&ws.id, None, "docs", docs.path(), SourceKind::Documentation)
+        .unwrap();
+    let mut graph = Store::open(registry.workspace_db_path_checked(&ws).unwrap()).unwrap();
+    graph.migrate().unwrap();
+    ingest_structural(
+        &mut graph,
+        &source.id,
+        &source.root_path,
+        &IngestOptions::default(),
+    )
+    .unwrap();
+    let mut request = QueryRequest::new("check", "quartz");
+    let unverified = query_workspace(&registry, &request).unwrap();
+    assert_eq!(unverified.freshness, "unknown");
+    assert!(unverified.partial);
+    request.verify_freshness = true;
+    let verified = query_workspace(&registry, &request).unwrap();
+    assert_eq!(verified.freshness, "current");
+    assert!(!verified.partial);
+    assert_eq!(verified.coverage.checked_files, 1);
+    std::fs::write(docs.path().join("guide.md"), "# Guide\n\nquartz changed\n").unwrap();
+    let stale = query_workspace(&registry, &request).unwrap();
+    assert_eq!(stale.freshness, "stale");
+    assert!(stale.partial);
+    std::fs::write(docs.path().join("guide.md"), "# Guide\n\nquartz verify\n").unwrap();
+    std::fs::write(docs.path().join("new.md"), "new content").unwrap();
+    assert_eq!(
+        query_workspace(&registry, &request).unwrap().freshness,
+        "stale"
+    );
+    std::fs::remove_file(docs.path().join("new.md")).unwrap();
+    std::fs::write(docs.path().join("unsupported.bin"), b"unsupported").unwrap();
+    let incomplete = query_workspace(&registry, &request).unwrap();
+    assert_eq!(incomplete.freshness, "unknown");
+    assert!(incomplete.partial);
+    std::fs::remove_file(docs.path().join("unsupported.bin")).unwrap();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("/etc/passwd", docs.path().join("outside.md")).unwrap();
+        let incomplete = query_workspace(&registry, &request).unwrap();
+        assert_eq!(incomplete.freshness, "unknown");
+        assert!(incomplete.partial);
+    }
+}

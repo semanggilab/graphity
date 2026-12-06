@@ -18,7 +18,8 @@ pub fn descriptor() -> ToolDescriptor {
             "source": {"type": "string", "minLength": 1},
             "limit": {"type": "integer", "minimum": 1, "maximum": 100},
             "max_depth": {"type": "integer", "minimum": 0, "maximum": 3},
-            "cursor": {"type": "string", "maxLength": 512}
+            "cursor": {"type": "string", "maxLength": 512},
+            "verify_freshness": {"type": "boolean"}
         }), &["workspace", "query"]),
     }
 }
@@ -46,6 +47,11 @@ pub fn call(args: &Value) -> Result<Value> {
         .get("cursor")
         .and_then(Value::as_str)
         .map(str::to_owned);
+    if let Some(value) = args.get("verify_freshness") {
+        request.verify_freshness = value
+            .as_bool()
+            .ok_or_else(|| anyhow!("verify_freshness must be a boolean"))?;
+    }
     if let Some(limit) = args.get("limit") {
         request.limit = super::bounded_integer(limit, 100)?;
     }
