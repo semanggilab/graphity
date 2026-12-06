@@ -212,6 +212,11 @@ impl<'a> Out<'a> {
         file.indexer = Some("structured_extract".into());
         if let Some(obj) = meta.as_object_mut() {
             obj.insert("truncated".into(), Value::Bool(self.truncated));
+            if self.truncated {
+                if let Some(c) = obj.get_mut("coverage").and_then(Value::as_object_mut) {
+                    c.insert("partial".into(), Value::Bool(true));
+                }
+            }
         }
         file.metadata_json = Some(meta.to_string());
         let mut nodes = vec![file];

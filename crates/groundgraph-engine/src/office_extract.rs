@@ -1083,6 +1083,11 @@ fn read_sheet(
                     cur = attr(a, "r")
                         .and_then(parse_ref)
                         .map(|p| (p, attr(a, "t").unwrap_or("n").to_string()));
+                    if cur.is_none() {
+                        // `r` is optional in SpreadsheetML; without an address we
+                        // cannot anchor the cell, so report the sheet as partial.
+                        truncated = true;
+                    }
                     val.clear();
                 }
                 "v" if cur.is_some() => in_v = true,

@@ -152,8 +152,16 @@ fn media_batch(
     bytes: &[u8],
     opts: &IngestOptions,
     calls: &mut usize,
+    allow_worker: bool,
 ) -> Result<SourceBatch, String> {
-    let analysing = opts.media_policy.worker.is_some() && opts.media_policy.consent;
+    // Structural ingest never calls a model/worker, whatever the options carry.
+    let none = crate::media_extract::MediaPolicy::default();
+    let policy = if allow_worker {
+        &opts.media_policy
+    } else {
+        &none
+    };
+    let analysing = policy.worker.is_some() && policy.consent;
     if analysing {
         if *calls >= opts.max_media_calls {
             return Err(format!(
@@ -163,38 +171,61 @@ fn media_batch(
         }
         *calls += 1;
     }
-    crate::media_extract::extract(
-        source_id,
-        p,
-        bytes,
-        &opts.limits,
-        &opts.media,
-        &opts.media_policy,
-    )
-    .map_err(|e| e.to_string())
+    crate::media_extract::extract(source_id, p, bytes, &opts.limits, &opts.media, policy)
+        .map_err(|e| e.to_string())
 }
 
-/// Structural-only ingest (no model calls, ever).
+/// Structural-only ingest (no model calls, ever). A configured media worker is
+/// ignored here by design; see [`ingest_structural_media`].
 pub fn ingest_structural(
     store: &mut Store,
     source_id: &str,
     root: &Path,
     opts: &IngestOptions,
 ) -> Result<IngestReport> {
+    structural_impl(store, source_id, root, opts, false)
+}
+
+/// Structural ingest that additionally runs the consented, opt-in media
+/// vision/transcription worker (`opts.media_policy`). Callers must only use it
+/// for non-structural modes; text sections still never reach a model.
+pub fn ingest_structural_media(
+    store: &mut Store,
+    source_id: &str,
+    root: &Path,
+    opts: &IngestOptions,
+) -> Result<IngestReport> {
+    structural_impl(store, source_id, root, opts, true)
+}
+
+fn structural_impl(
+    store: &mut Store,
+    source_id: &str,
+    root: &Path,
+    opts: &IngestOptions,
+    allow_worker: bool,
+) -> Result<IngestReport> {
+    let none = crate::media_extract::MediaPolicy::default();
+    let policy_fp = if allow_worker {
+        &opts.media_policy
+    } else {
+        &none
+    }
+    .fingerprint();
     let fp = format!(
         "{EXTRACTOR_VERSION}|{:?}|{:?}|{}|{:?}|{}",
         opts.limits,
         opts.office,
         opts.ocr.fingerprint(),
         opts.media,
-        opts.media_policy.fingerprint()
+        policy_fp
     );
     let limits = opts.limits;
     let (office, ocr) = (opts.office, opts.ocr.clone());
     let mut media_calls = 0usize;
     let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
         if crate::media_extract::supports(p) {
-            media_batch(source_id, p, bytes, opts, &mut media_calls)
+            media_batch(source_id, p, bytes, opts, &mut media_calls, allow_worker)
         } else if crate::office_extract::supports(p) {
             crate::office_extract::extract(source_id, p, bytes, &limits, &office, ocr.0.as_deref())
                 .map_err(|e| e.to_string())
@@ -243,7 +274,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     let mut deferred = 0usize;
     let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
         if crate::media_extract::supports(p) {
-            return media_batch(source_id, p, bytes, opts, &mut media_calls);
+            return media_batch(source_id, p, bytes, opts, &mut media_calls, true);
         }
         if crate::office_extract::supports(p) {
             // PDF/Office containers are structural-only: no section text is sent

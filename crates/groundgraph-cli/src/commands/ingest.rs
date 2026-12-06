@@ -7,7 +7,9 @@ use std::path::PathBuf;
 use anyhow::{anyhow, Context, Result};
 use groundgraph_engine::command_provider::CommandProvider;
 use groundgraph_engine::controller::{Controller, Mode, RoutePolicy};
-use groundgraph_engine::ingest::{ingest_semantic, ingest_structural, IngestOptions, IngestReport};
+use groundgraph_engine::ingest::{
+    ingest_semantic, ingest_structural, ingest_structural_media, IngestOptions, IngestReport,
+};
 use groundgraph_engine::media_extract::{CommandMediaWorker, MediaPolicy};
 use groundgraph_engine::office_extract::{CommandOcr, OcrHandle};
 use groundgraph_engine::semantic_adapter::{Policy, SemanticAdapter};
@@ -135,7 +137,9 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     }
     let report: IngestReport = match &args.semantic_worker {
         // structural mode never reaches a model, even if a worker is configured
-        None => ingest_structural(&mut store, &source.id, &source.root_path, &opts)?,
+        // (a consented media worker is allowed in non-structural modes only; the
+        // flag validation above already rejected it for `--mode structural`)
+        None => ingest_structural_media(&mut store, &source.id, &source.root_path, &opts)?,
         Some(_) if mode == Mode::Structural => {
             ingest_structural(&mut store, &source.id, &source.root_path, &opts)?
         }

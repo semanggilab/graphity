@@ -361,7 +361,7 @@ fn probe_isobmff(b: &[u8], ext: &str) -> Option<MediaInfo> {
         } else {
             (8, size)
         };
-        if size < hdr || i + size > end {
+        if size < hdr || i.checked_add(size).is_none_or(|e| e > end) {
             break;
         }
         match ty {
@@ -481,8 +481,11 @@ fn parse_regions(
         let ok = bbox.as_ref().and_then(|b| {
             let (x, y, w, h) = (b[0], b[1], b[2], b[3]);
             let (iw, ih) = (u64::from(info.width?), u64::from(info.height?));
-            (w > 0 && h > 0 && x + w <= iw && y + h <= ih)
-                .then(|| [x, y, w, h].map(|n| u32::try_from(n).unwrap_or(u32::MAX)))
+            (w > 0
+                && h > 0
+                && x.checked_add(w).is_some_and(|r| r <= iw)
+                && y.checked_add(h).is_some_and(|b| b <= ih))
+            .then(|| [x, y, w, h].map(|n| u32::try_from(n).unwrap_or(u32::MAX)))
         });
         let Some(bbox) = ok else {
             rejected += 1;
