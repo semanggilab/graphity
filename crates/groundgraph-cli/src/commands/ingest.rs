@@ -174,16 +174,24 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             )?
         }
     };
-    let allowed_sources = registry
-        .list_sources(&ws.id, None)?
-        .into_iter()
-        .filter(|s| s.enabled)
-        .map(|s| s.id)
-        .collect();
+    // T2.03: revision views are resolved in isolation. The ordinary partition
+    // never contains a view, and a view only ever resolves against itself, so
+    // conflicting copies of the same code cannot link to each other.
+    let view_ids = registry.view_source_ids(&ws.id)?;
+    let partition: std::collections::BTreeSet<String> = if view_ids.contains(&source.id) {
+        std::collections::BTreeSet::from([source.id.clone()])
+    } else {
+        registry
+            .list_sources(&ws.id, None)?
+            .into_iter()
+            .filter(|s| s.enabled && !view_ids.contains(&s.id))
+            .map(|s| s.id)
+            .collect()
+    };
     let rr = groundgraph_engine::resolver::resolve_workspace(
         &mut store,
         &groundgraph_engine::resolver::ResolveOptions {
-            allowed_sources: Some(allowed_sources),
+            allowed_sources: Some(partition),
             ..Default::default()
         },
         None,

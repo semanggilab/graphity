@@ -458,7 +458,17 @@ enum ProjectAction { Add { #[arg(long)] workspace: String, slug: String, #[arg(l
 #[derive(Debug, clap::Args)]
 struct SourceArgs { #[command(subcommand)] action: SourceAction }
 #[derive(Debug, clap::Subcommand)]
-enum SourceAction { Add { #[arg(long)] workspace: String, #[arg(long)] project: Option<String>, #[arg(long)] name: String, #[arg(long)] path: PathBuf, #[arg(long, default_value = "mixed")] kind: String, #[arg(long)] registry: Option<PathBuf> } }
+enum SourceAction {
+    Add { #[arg(long)] workspace: String, #[arg(long)] project: Option<String>, #[arg(long)] name: String, #[arg(long)] path: PathBuf, #[arg(long, default_value = "mixed")] kind: String, #[arg(long)] registry: Option<PathBuf> },
+    /// Register a branch/worktree/checkout of an existing source as an isolated revision view (T2.03).
+    AddView { #[arg(long)] workspace: String, #[arg(long)] base: String, #[arg(long)] name: String, #[arg(long)] path: PathBuf, #[arg(long)] label: String, #[arg(long)] registry: Option<PathBuf> },
+    /// List revision views (optionally of one base source).
+    Views { #[arg(long)] workspace: String, #[arg(long)] base: Option<String>, #[arg(long)] registry: Option<PathBuf> },
+    /// Record that a view now tracks another branch/revision; re-run `ingest` to reconcile.
+    SwitchView { #[arg(long)] workspace: String, #[arg(long)] view: String, #[arg(long)] label: String, #[arg(long)] registry: Option<PathBuf> },
+    /// Remove a view and its graph contributions (never touches the files). Requires --yes.
+    RemoveView { #[arg(long)] workspace: String, #[arg(long)] view: String, #[arg(long)] yes: bool, #[arg(long)] registry: Option<PathBuf> },
+}
 
 #[derive(Debug, clap::Args)]
 struct BackupArgs {
@@ -1910,6 +1920,46 @@ fn dispatch(cli: Cli) -> Result<u8> {
                 }
                 let source = registry.add_source(&workspace, project.as_deref(), &name, &path, kind)?;
                 println!("{}", source.id);
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+            SourceAction::AddView { workspace, base, name, path, label, registry } => {
+                let mut registry = open_onboarding_registry(registry)?;
+                let view_root = path.canonicalize()?;
+                let registry_dir = registry.path().parent().ok_or_else(|| exit_code::UserError("invalid registry path".into()))?.canonicalize()?;
+                if registry_dir.starts_with(&view_root) {
+                    return Err(exit_code::UserError("registry must be outside the source root".into()).into());
+                }
+                let (source, view) = registry.add_view(&workspace, &base, &name, &path, &label)?;
+                println!("{}", serde_json::json!({"source_id": source.id, "slug": source.slug, "base_source_id": view.base_source_id, "label": view.label, "kind": view.kind.as_str()}));
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+            SourceAction::Views { workspace, base, registry } => {
+                let registry = open_onboarding_registry(registry)?;
+                let rows: Vec<_> = registry.list_views(&workspace, base.as_deref())?.into_iter().map(|(s, v)| serde_json::json!({"source_id": s.id, "slug": s.slug, "root": s.root_path, "base_source_id": v.base_source_id, "label": v.label, "kind": v.kind.as_str(), "enabled": s.enabled})).collect();
+                println!("{}", serde_json::Value::Array(rows));
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+            SourceAction::SwitchView { workspace, view, label, registry } => {
+                let mut registry = open_onboarding_registry(registry)?;
+                let v = registry.relabel_view(&workspace, &view, &label)?;
+                println!("{}", serde_json::json!({"source_id": v.source_id, "label": v.label, "note": "run `ingest` for this view to reconcile the graph with the new revision"}));
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+            SourceAction::RemoveView { workspace, view, yes, registry } => {
+                if !yes {
+                    return Err(exit_code::UserError("remove-view deletes the view's graph data; pass --yes to confirm".into()).into());
+                }
+                let mut registry = open_onboarding_registry(registry)?;
+                let ws = registry.resolve_workspace(&workspace)?;
+                let src = registry.resolve_source(&ws.id, &view)?;
+                if registry.view_of(&src.id)?.is_none() {
+                    return Err(exit_code::UserError("source is not a revision view".into()).into());
+                }
+                let mut store = groundgraph_store::Store::open(registry.workspace_db_path_checked(&ws)?)?;
+                store.migrate()?;
+                let removed = store.remove_source(&src.id)?;
+                registry.remove_view(&ws.id, &src.id, true)?;
+                println!("{}", serde_json::json!({"removed_source_id": src.id, "graph_rows_removed": removed}));
                 Ok(exit_code::EXIT_SUCCESS)
             }
         },

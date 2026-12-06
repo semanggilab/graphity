@@ -68,8 +68,16 @@ pub fn call(name: &str, args: &Value) -> Result<Value> {
             let mut rows = registry.list_sources_bounded(&ws.id, project)?;
             let truncated = rows.len() > 1000;
             rows.truncate(1000);
+            let views: std::collections::HashMap<_, _> = registry
+                .list_views(&ws.id, None)?
+                .into_iter()
+                .map(|(_, v)| (v.source_id.clone(), v))
+                .collect();
             Ok(
-                json!({"workspace_id":ws.id,"sources":rows.into_iter().map(|s| json!({"id":s.id,"slug":s.slug,"project_id":s.project_id,"kind":s.kind.as_str(),"enabled":s.enabled})).collect::<Vec<_>>(),"truncated":truncated}),
+                json!({"workspace_id":ws.id,"sources":rows.into_iter().map(|s| {
+                    let view = views.get(&s.id).map(|v| json!({"base_source_id":v.base_source_id,"label":v.label,"kind":v.kind.as_str()}));
+                    json!({"id":s.id,"slug":s.slug,"project_id":s.project_id,"kind":s.kind.as_str(),"enabled":s.enabled,"view":view})
+                }).collect::<Vec<_>>(),"truncated":truncated}),
             )
         }
         _ => Err(anyhow!("unknown registry tool")),

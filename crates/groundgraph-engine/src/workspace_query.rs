@@ -110,9 +110,14 @@ fn resolve_scope(
     if registered_sources.len() > 1000 {
         return Err(InvalidQuery("too many sources in query scope").into());
     }
+    // Revision views (T2.03: branch/worktree checkouts of a base source) are
+    // excluded from default scope so conflicting copies of the same code never
+    // mix; they are queried only by selecting the view as the source.
+    let views = registry.view_source_ids(&ws.id)?;
     let sources: Vec<_> = registered_sources
         .into_iter()
         .filter(|s| s.enabled)
+        .filter(|s| !views.contains(&s.id) || source.as_ref().is_some_and(|sel| sel.id == s.id))
         .filter(|s| {
             project
                 .as_ref()

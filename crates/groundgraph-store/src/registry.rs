@@ -12,10 +12,16 @@ use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use crate::migrations::{apply_list, Migration};
 use crate::StoreError;
 
-const REGISTRY_MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: include_str!("./registry_sql/001_registry.sql"),
-}];
+const REGISTRY_MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: include_str!("./registry_sql/001_registry.sql"),
+    },
+    Migration {
+        version: 2,
+        sql: include_str!("./registry_sql/002_source_view.sql"),
+    },
+];
 
 #[derive(Debug, thiserror::Error)]
 pub enum RegistryError {
@@ -108,6 +114,40 @@ pub struct Source {
     pub root_path: PathBuf,
     pub kind: SourceKind,
     pub enabled: bool,
+}
+
+/// How a revision view relates to its base source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewKind {
+    /// A Git linked worktree whose gitdir was verified to belong to the base repo.
+    GitWorktree,
+    /// Any other separate checkout (clone, copy, export); no Git relation is claimed.
+    Checkout,
+}
+
+impl ViewKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::GitWorktree => "git-worktree",
+            Self::Checkout => "checkout",
+        }
+    }
+    fn parse(s: &str) -> Option<Self> {
+        match s {
+            "git-worktree" => Some(Self::GitWorktree),
+            "checkout" => Some(Self::Checkout),
+            _ => None,
+        }
+    }
+}
+
+/// A source that is a revision view (branch/worktree/checkout) of `base_source_id`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceView {
+    pub source_id: String,
+    pub base_source_id: String,
+    pub label: String,
+    pub kind: ViewKind,
 }
 
 pub struct Registry {
@@ -205,6 +245,80 @@ fn row_source(r: &rusqlite::Row<'_>) -> rusqlite::Result<Source> {
     })
 }
 
+fn row_view(r: &rusqlite::Row<'_>) -> rusqlite::Result<SourceView> {
+    let kind: String = r.get(3)?;
+    Ok(SourceView {
+        source_id: r.get(0)?,
+        base_source_id: r.get(1)?,
+        label: r.get(2)?,
+        kind: ViewKind::parse(&kind).unwrap_or(ViewKind::Checkout),
+    })
+}
+
+fn validate_view_label(label: &str) -> RegistryResult<()> {
+    if label.is_empty() || label.len() > 128 || label.chars().any(char::is_control) {
+        return Err(RegistryError::Invalid {
+            what: "view label",
+            value: label.chars().take(32).collect(),
+            reason: "must be 1-128 characters without control characters".into(),
+        });
+    }
+    Ok(())
+}
+
+/// Classifies `root` relative to the base repository without running Git.
+/// A `.git` *file* (linked worktree) must point into `<base>/.git/worktrees/`
+/// and the worktree admin dir must point back at `<root>/.git`; anything that
+/// claims to be a worktree of another repository is rejected. A `.git`
+/// directory or no `.git` is a plain checkout (no Git relation is claimed).
+fn classify_checkout(base_root: &Path, root: &Path) -> RegistryResult<ViewKind> {
+    use std::io::Read;
+    let bad = |reason: &str| RegistryError::Invalid {
+        what: "view root",
+        value: root.display().to_string(),
+        reason: reason.to_string(),
+    };
+    let git = root.join(".git");
+    let Ok(meta) = std::fs::symlink_metadata(&git) else {
+        return Ok(ViewKind::Checkout);
+    };
+    if meta.file_type().is_symlink() {
+        return Err(bad(".git is a symlink"));
+    }
+    if !meta.is_file() {
+        return Ok(ViewKind::Checkout);
+    }
+    let mut text = String::new();
+    std::fs::File::open(&git)
+        .and_then(|f| f.take(4097).read_to_string(&mut text))
+        .map_err(|_| bad("cannot read .git file"))?;
+    if text.len() > 4096 {
+        return Err(bad(".git file is too large"));
+    }
+    let target = text
+        .lines()
+        .next()
+        .and_then(|l| l.strip_prefix("gitdir: "))
+        .ok_or_else(|| bad("unrecognised .git file"))?;
+    let gitdir = std::fs::canonicalize(root.join(target.trim()))
+        .map_err(|_| bad("worktree gitdir does not exist"))?;
+    let admin = std::fs::canonicalize(base_root.join(".git").join("worktrees"))
+        .map_err(|_| bad("base source has no linked worktrees"))?;
+    if gitdir.parent() != Some(admin.as_path()) {
+        return Err(bad(
+            "worktree does not belong to the base source's repository",
+        ));
+    }
+    let back = std::fs::read_to_string(gitdir.join("gitdir"))
+        .map_err(|_| bad("worktree back-link missing"))?;
+    let back =
+        std::fs::canonicalize(back.trim()).map_err(|_| bad("worktree back-link is dangling"))?;
+    if back != root.join(".git") {
+        return Err(bad("worktree back-link does not point at this root"));
+    }
+    Ok(ViewKind::GitWorktree)
+}
+
 const WS_COLS: &str = "workspace_id, slug, name, db_path, policy_version";
 const PROJECT_COLS: &str = "project_id, workspace_id, slug, name";
 const SOURCE_COLS: &str = "source_id, workspace_id, project_id, slug, root_path, kind, enabled";
@@ -235,7 +349,7 @@ impl Registry {
         let path = path.as_ref().to_path_buf();
         let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         let supported: bool = conn.query_row(
-            "SELECT COUNT(*)=1 AND MIN(version)=1 AND MAX(version)=1 FROM schema_version",
+            "SELECT COUNT(*)>=1 AND MIN(version)=1 AND MAX(version)=COUNT(*) AND MAX(version)<=2 FROM schema_version",
             [],
             |r| r.get(0),
         )?;
@@ -697,9 +811,190 @@ impl Registry {
             return Err(RegistryError::ConfirmationRequired("unregister_source"));
         }
         let s = self.resolve_source(ws, selector)?;
+        if self.has_view_table()? {
+            let views: i64 = self.conn.query_row(
+                "SELECT COUNT(*) FROM source_view WHERE base_source_id=?1",
+                params![s.id],
+                |r| r.get(0),
+            )?;
+            if views > 0 {
+                return Err(RegistryError::Invalid {
+                    what: "source",
+                    value: s.slug,
+                    reason: format!("{views} revision view(s) depend on it; remove them first"),
+                });
+            }
+        }
         self.conn
             .execute("DELETE FROM source WHERE source_id=?1", params![s.id])?;
         Ok(())
+    }
+
+    fn has_view_table(&self) -> RegistryResult<bool> {
+        Ok(self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='source_view')",
+            [],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// Register `root` as a revision view of `base` (T2.03): a Git linked
+    /// worktree of the base repository (verified from the filesystem, never by
+    /// running Git) or another separate checkout. The view is a distinct source
+    /// with its own immutable id, inherits the base's project and kind, and is
+    /// excluded from default queries. Views of views are rejected.
+    pub fn add_view(
+        &mut self,
+        ws: &str,
+        base: &str,
+        slug: &str,
+        root: &Path,
+        label: &str,
+    ) -> RegistryResult<(Source, SourceView)> {
+        validate_view_label(label)?;
+        let base = self.resolve_source(ws, base)?;
+        if self.view_of(&base.id)?.is_some() {
+            return Err(RegistryError::Invalid {
+                what: "base source",
+                value: base.slug,
+                reason: "is itself a revision view".into(),
+            });
+        }
+        let canonical = std::fs::canonicalize(root).map_err(|source| RegistryError::Io {
+            path: root.display().to_string(),
+            source,
+        })?;
+        let kind = classify_checkout(&base.root_path, &canonical)?;
+        self.conn.execute_batch("SAVEPOINT add_view")?;
+        let res = (|| {
+            let project = match &base.project_id {
+                Some(p) => Some(self.resolve_project(&base.workspace_id, p)?.slug),
+                None => None,
+            };
+            let src = self.add_source(
+                &base.workspace_id,
+                project.as_deref(),
+                slug,
+                &canonical,
+                base.kind,
+            )?;
+            self.conn.execute(
+                "INSERT INTO source_view (source_id, base_source_id, label, kind) VALUES (?1,?2,?3,?4)",
+                params![src.id, base.id, label, kind.as_str()],
+            )?;
+            let v = self
+                .view_of(&src.id)?
+                .ok_or_else(|| RegistryError::NotFound {
+                    what: "view",
+                    selector: src.id.clone(),
+                })?;
+            Ok((src, v))
+        })();
+        match res {
+            Ok(v) => {
+                self.conn.execute_batch("RELEASE add_view")?;
+                Ok(v)
+            }
+            Err(e) => {
+                self.conn
+                    .execute_batch("ROLLBACK TO add_view; RELEASE add_view")?;
+                Err(e)
+            }
+        }
+    }
+
+    /// View metadata of a source id, `None` for ordinary sources.
+    pub fn view_of(&self, source_id: &str) -> RegistryResult<Option<SourceView>> {
+        if !self.has_view_table()? {
+            return Ok(None);
+        }
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT source_id, base_source_id, label, kind FROM source_view WHERE source_id=?1",
+                params![source_id],
+                row_view,
+            )
+            .optional()?)
+    }
+
+    /// Views of a workspace, optionally only those of one base source.
+    pub fn list_views(
+        &self,
+        ws: &str,
+        base: Option<&str>,
+    ) -> RegistryResult<Vec<(Source, SourceView)>> {
+        let ws = self.resolve_workspace(ws)?;
+        let base = base.map(|b| self.resolve_source(&ws.id, b)).transpose()?;
+        if !self.has_view_table()? {
+            return Ok(Vec::new());
+        }
+        let mut st = self.conn.prepare(
+            "SELECT v.source_id, v.base_source_id, v.label, v.kind FROM source_view v \
+             JOIN source s ON s.source_id=v.source_id WHERE s.workspace_id=?1 \
+             AND (?2 IS NULL OR v.base_source_id=?2) ORDER BY s.slug LIMIT 1001",
+        )?;
+        let views: Vec<SourceView> = st
+            .query_map(params![ws.id, base.map(|b| b.id)], row_view)?
+            .collect::<Result<_, _>>()?;
+        views
+            .into_iter()
+            .map(|v| Ok((self.resolve_source(&ws.id, &v.source_id)?, v)))
+            .collect()
+    }
+
+    /// Ids of every revision view in the workspace (for default-scope exclusion).
+    pub fn view_source_ids(&self, ws: &str) -> RegistryResult<std::collections::HashSet<String>> {
+        Ok(self
+            .list_views(ws, None)?
+            .into_iter()
+            .map(|(s, _)| s.id)
+            .collect())
+    }
+
+    /// Switch a view to another branch/revision label. The caller re-ingests the
+    /// view; the incremental pipeline then reconciles adds/changes/deletes.
+    pub fn relabel_view(
+        &mut self,
+        ws: &str,
+        view: &str,
+        label: &str,
+    ) -> RegistryResult<SourceView> {
+        validate_view_label(label)?;
+        let s = self.resolve_source(ws, view)?;
+        let n = self.conn.execute(
+            "UPDATE source_view SET label=?2 WHERE source_id=?1",
+            params![s.id, label],
+        )?;
+        if n == 0 {
+            return Err(RegistryError::NotFound {
+                what: "view",
+                selector: view.into(),
+            });
+        }
+        self.view_of(&s.id)?.ok_or_else(|| RegistryError::NotFound {
+            what: "view",
+            selector: view.into(),
+        })
+    }
+
+    /// Unregister a revision view (registry metadata only; never touches files).
+    /// The caller removes the view's graph contributions. Requires `confirm`.
+    pub fn remove_view(&mut self, ws: &str, view: &str, confirm: bool) -> RegistryResult<Source> {
+        if !confirm {
+            return Err(RegistryError::ConfirmationRequired("remove_view"));
+        }
+        let s = self.resolve_source(ws, view)?;
+        if self.view_of(&s.id)?.is_none() {
+            return Err(RegistryError::Invalid {
+                what: "source",
+                value: s.slug,
+                reason: "is not a revision view".into(),
+            });
+        }
+        self.conn
+            .execute("DELETE FROM source WHERE source_id=?1", params![s.id])?;
+        Ok(s)
     }
 
     /// Roots of other sources in the same workspace nested inside `selector`
