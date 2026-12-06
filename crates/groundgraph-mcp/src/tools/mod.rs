@@ -45,11 +45,13 @@ pub fn descriptors() -> Vec<ToolDescriptor> {
         context_pack::descriptor(),
         check_drift::descriptor(),
         query_graph::descriptor(),
+        query_graph::search_descriptor(),
         registry_read::workspaces_descriptor(),
         registry_read::projects_descriptor(),
         registry_read::sources_descriptor(),
         workspace_access::relationships_descriptor(),
         workspace_access::status_descriptor(),
+        workspace_access::stats_descriptor(),
         workspace_access::evidence_descriptor(),
         workspace_access::impact_descriptor(),
         workspace_update::descriptor(),
@@ -67,6 +69,8 @@ pub fn is_known(name: &str) -> bool {
             | "context_pack"
             | "check_drift"
             | "query_graph"
+            | "search_nodes"
+            | "get_graph_stats"
             | "list_workspaces"
             | "list_projects"
             | "list_sources"
@@ -82,6 +86,8 @@ pub(crate) fn is_graphity(name: &str) -> bool {
     matches!(
         name,
         "query_graph"
+            | "search_nodes"
+            | "get_graph_stats"
             | "list_workspaces"
             | "list_projects"
             | "list_sources"
@@ -113,12 +119,14 @@ pub fn call(server: &Server, name: &str, args: &Value) -> Result<Value> {
         "dead_code" => dead_code::call(server, args),
         "context_pack" => context_pack::call(server, args),
         "check_drift" => check_drift::call(server, args),
-        "query_graph" => query_graph::call(args),
+        "query_graph" | "search_nodes" => query_graph::call(args),
         "update_graph" => workspace_update::call(args),
         "list_workspaces" | "list_projects" | "list_sources" => registry_read::call(name, args),
-        "get_relationships" | "get_index_status" | "get_source_evidence" | "impact_analysis" => {
-            workspace_access::call(name, args)
-        }
+        "get_relationships"
+        | "get_index_status"
+        | "get_graph_stats"
+        | "get_source_evidence"
+        | "impact_analysis" => workspace_access::call(name, args),
         other => Err(anyhow!("unknown tool `{other}`")),
     }
 }

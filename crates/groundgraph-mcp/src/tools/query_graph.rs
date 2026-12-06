@@ -24,6 +24,14 @@ pub fn descriptor() -> ToolDescriptor {
     }
 }
 
+pub fn search_descriptor() -> ToolDescriptor {
+    let mut descriptor = descriptor();
+    descriptor.name = "search_nodes";
+    descriptor.description =
+        "Search scoped graph nodes with the same bounded query contract as query_graph.";
+    descriptor
+}
+
 pub fn call(args: &Value) -> Result<Value> {
     let workspace = args
         .get("workspace")

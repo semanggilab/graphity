@@ -1,7 +1,8 @@
 //! Scoped Graphity status and relationship access.
 use anyhow::{anyhow, Result};
 use groundgraph_engine::workspace_query::{
-    get_source_evidence, impact_analysis, query_workspace, workspace_status, QueryRequest,
+    get_source_evidence, impact_analysis, query_workspace, workspace_stats, workspace_status,
+    QueryRequest,
 };
 use serde_json::{json, Value};
 
@@ -26,6 +27,20 @@ pub fn status_descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "get_index_status",
         description: "Get generation, freshness, and coverage warnings for one workspace scope.",
+        input_schema: object_schema(
+            json!({
+                "workspace": {"type":"string", "minLength":1}, "project": {"type":"string", "minLength":1},
+                "source": {"type":"string", "minLength":1}
+            }),
+            &["workspace"],
+        ),
+    }
+}
+pub fn stats_descriptor() -> ToolDescriptor {
+    ToolDescriptor {
+        name: "get_graph_stats",
+        description:
+            "Count nodes, scoped relationships, and evidence in one authorized workspace scope.",
         input_schema: object_schema(
             json!({
                 "workspace": {"type":"string", "minLength":1}, "project": {"type":"string", "minLength":1},
@@ -93,6 +108,9 @@ pub fn call(name: &str, args: &Value) -> Result<Value> {
                 &registry, workspace, project, source, id,
             )?)?)
         }
+        "get_graph_stats" => Ok(serde_json::to_value(workspace_stats(
+            &registry, workspace, project, source,
+        )?)?),
         "get_index_status" => Ok(serde_json::to_value(workspace_status(
             &registry, workspace, project, source,
         )?)?),

@@ -14,6 +14,8 @@ fn graphity_mode_excludes_unscoped_legacy_tools() {
     .unwrap();
     let tools = list["result"]["tools"].as_array().unwrap();
     assert!(tools.iter().any(|tool| tool["name"] == "query_graph"));
+    assert!(tools.iter().any(|tool| tool["name"] == "search_nodes"));
+    assert!(tools.iter().any(|tool| tool["name"] == "get_graph_stats"));
     assert!(!tools.iter().any(|tool| tool["name"] == "search_graph"));
     let request = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"secret","repo_root":"/"}}});
     let response: Value =
@@ -143,12 +145,16 @@ fn mcp_query_returns_only_the_requested_workspace() {
     let visible = json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_source_evidence","arguments":{"workspace":"one","evidence_id":evidence_id}}});
     let forbidden = json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"get_source_evidence","arguments":{"workspace":"two","evidence_id":evidence_id}}});
     let impact = json!({"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"impact_analysis","arguments":{"workspace":"one","paths":["a.md"]}}});
+    let search = json!({"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"search_nodes","arguments":{"workspace":"one","query":"quartz sentinel","max_depth":0}}});
+    let stats_one = json!({"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"workspace":"one"}}});
+    let stats_two = json!({"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"workspace":"two"}}});
+    let stats_foreign = json!({"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"workspace":"two","source":source_id}}});
     let result = Command::cargo_bin("groundgraph-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
         .write_stdin(format!(
-            "{relationship}\n{status}\n{visible}\n{forbidden}\n{impact}\n"
+            "{relationship}\n{status}\n{visible}\n{forbidden}\n{impact}\n{search}\n{stats_one}\n{stats_two}\n{stats_foreign}\n"
         ))
         .assert()
         .success();
@@ -196,6 +202,25 @@ fn mcp_query_returns_only_the_requested_workspace() {
     assert_eq!(impact["workspace_id"], one.id);
     assert_eq!(impact["partial"], true);
     assert!(!impact["candidates"].as_array().unwrap().is_empty());
+    let decode = |i: usize| -> Value {
+        serde_json::from_str(
+            responses[i]["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let search = decode(5);
+    assert_eq!(search["results"][0]["name"], "Alpha");
+    let stats_one = decode(6);
+    let stats_two = decode(7);
+    assert_eq!(stats_one["workspace_id"], one.id);
+    assert_eq!(stats_two["workspace_id"], two.id);
+    assert_eq!(stats_one["evidence_count"], 1);
+    assert_eq!(stats_two["evidence_count"], 0);
+    assert!(stats_one["node_count"].as_i64().unwrap() > 0);
+    assert!(stats_one["partial"].as_bool().unwrap());
+    assert_eq!(responses[8]["result"]["isError"], true);
     assert!(impact["candidates"]
         .as_array()
         .unwrap()

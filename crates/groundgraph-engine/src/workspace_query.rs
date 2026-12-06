@@ -443,6 +443,74 @@ pub fn workspace_status(
     })
 }
 
+/// Workspace and source-scoped graph counts; freshness is conservative.
+#[derive(Debug, Serialize)]
+pub struct GraphStats {
+    pub workspace_id: String,
+    pub indexed: bool,
+    pub generation: Option<i64>,
+    pub freshness: &'static str,
+    pub partial: bool,
+    pub node_count: i64,
+    pub edge_count: i64,
+    pub evidence_count: i64,
+    pub warnings: Vec<String>,
+}
+
+pub fn workspace_stats(
+    registry: &Registry,
+    workspace: &str,
+    project: Option<&str>,
+    source: Option<&str>,
+) -> Result<GraphStats> {
+    let (ws, sources, allowed) = resolve_scope(registry, workspace, project, source)?;
+    let path = registry.workspace_db_path_checked(&ws)?;
+    if !path.is_file() {
+        return Ok(GraphStats {
+            workspace_id: ws.id,
+            indexed: false,
+            generation: None,
+            freshness: "unknown",
+            partial: true,
+            node_count: 0,
+            edge_count: 0,
+            evidence_count: 0,
+            warnings: vec!["workspace has not been indexed".into()],
+        });
+    }
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let tx = conn.unchecked_transaction()?;
+    let scope = serde_json::to_string(&allowed.keys().collect::<Vec<_>>())?;
+    let state = index_state(&tx, &scope, &sources)?;
+    let node_count = tx.query_row(
+        "SELECT COUNT(*) FROM nodes WHERE source_id IN (SELECT value FROM json_each(?1))",
+        [&scope],
+        |r| r.get(0),
+    )?;
+    let edge_count = tx.query_row("SELECT COUNT(*) FROM edge_assertions e JOIN nodes a ON a.id=e.from_id JOIN nodes b ON b.id=e.to_id WHERE a.source_id IN (SELECT value FROM json_each(?1)) AND b.source_id IN (SELECT value FROM json_each(?1)) AND (e.source_id IN (SELECT value FROM json_each(?1)) OR EXISTS(SELECT 1 FROM contribution c WHERE c.target_kind='edge' AND c.target_id=e.id AND c.source_id IN (SELECT value FROM json_each(?1))) OR EXISTS(SELECT 1 FROM graph_claim c JOIN claim_evidence ce ON ce.claim_id=c.id JOIN evidence ev ON ev.id=ce.evidence_id WHERE c.edge_id=e.id AND ev.source_id IN (SELECT value FROM json_each(?1))))", [&scope], |r| r.get(0))?;
+    let evidence_count = tx.query_row(
+        "SELECT COUNT(*) FROM evidence WHERE source_id IN (SELECT value FROM json_each(?1))",
+        [&scope],
+        |r| r.get(0),
+    )?;
+    tx.commit()?;
+    Ok(GraphStats {
+        workspace_id: ws.id,
+        indexed: true,
+        generation: Some(state.generation),
+        freshness: if state.stale || state.branch_stale {
+            "stale"
+        } else {
+            "unknown"
+        },
+        partial: true,
+        node_count,
+        edge_count,
+        evidence_count,
+        warnings: state_warnings(&state),
+    })
+}
+
 /// Search an existing workspace without opening or indexing source files.
 pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<QueryResponse> {
     if request.query.trim().is_empty()
