@@ -29,6 +29,14 @@ is documented under `groundgraph --help`'s `-v` flag instead.
 | `GROUNDGRAPH_DART_ANALYZER_TIMEOUT_SECS` | `600` (s) | Wall-clock budget for the Dart analyzer sidecar; prevents a wedged analyzer from stalling the index. |
 | `GROUNDGRAPH_LOUVAIN_RESOLUTION` | unset (γ=1.0 + recursive refinement) | Single resolution γ escape hatch for business-module community detection; setting it skips the recursive cap and runs exactly one pass at the given γ. |
 
+## Graphity workspace
+
+| Variable | Default | Description |
+|---|---|---|
+| `GRAPHITY_HOME` | `~/.graphity` | Directory holding `registry.sqlite` and per-workspace graphs. Must be private to the current user and is never inside an indexed repository. Also selects the home for `restore` targets. |
+| `GRAPHITY_MCP_ALLOW_WRITE` | unset (updates disabled) | Set to `1` to let `groundgraph-mcp --graphity` run `update_graph`. |
+| `GRAPHITY_MCP_WRITE_WORKSPACES` | unset | Comma-separated workspace UUIDs `update_graph` may modify; required with `GRAPHITY_MCP_ALLOW_WRITE`. |
+
 ## Subprocess retry
 
 Shared by every spawned tool (sourcekit-lsp, scip-*, dart analyzer). Used to

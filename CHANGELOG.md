@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Documentation and packaging
+
+- Added `docs/graphity-overview.md`, `docs/graphity-workspace.md` and ADR-0002; documented `GRAPHITY_*` variables and the query partial exit code `4`.
+- Added `.graphity/requirements/` (T1–T3 requirement statements, R01–R28) and removed the legacy `.groundgraph/requirements/` dogfood files.
+- Replaced `skills/groundgraph` with `skills/graphity` (release scripts, package validation and the MCP contract test follow); rebranded `packaging/macos` docs and the webui visible text.
+
 ## [0.1.0] - 2026-12-06
 
 First Graphity release (T1 stage; modules T1.01–T1.12, milestones M1.1–M1.4, all

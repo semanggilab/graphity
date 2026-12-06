@@ -7,6 +7,7 @@
 | ------ | ---------- | ------------------------------------------------------------------------ |
 | `0`    | 成功       | 命令正常完成（含 `check` 0 findings、`candidate show` 命中）。           |
 | `2`    | 用户错误   | 参数非法（clap 解析错误，含 `--format` 取值不合法；以及 runner 运行时参数校验：缺参数 / 互斥参数（如 `search --code` 与 `--file`）/ 非法 `--kind`·`--purity`·字面量类型 / `search --file` 缺 `--line` / `install` 读到非 object 的 JSON config——统一经 `bail_user!` 抛出）、无 `.groundgraph` 工作区（先 `groundgraph init`）、请求的符号/文件未索引、配置不可解析、`check` 发现 error、`doctor` 发现 ✗、`index` 部分失败（某 indexer 缺工具）。用户改变调用或环境即可纠正。 |
+| `4`    | 部分结果（Graphity `query`） | workspace 查询的覆盖不完整：新鲜度为 `unknown`/`stale`，或检查被限额截断。结果仍可用，但不能当作完整答案。`ingest` 预算耗尽等部分运行同样以非零退出。 |
 | `70`   | 内部错误   | 不可预期的失败（`EX_SOFTWARE`，源自 sysexits.h）：SQLite 层损坏、IO 故障、子进程崩溃、未分类的 anyhow 路径。用户改参数无法解决，应作为 bug 上报。 |
 
 ## 设计要点

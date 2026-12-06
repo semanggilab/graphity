@@ -1,4 +1,4 @@
-# GroundGraph 代码证据工作台
+# Graphity 代码证据工作台
 
 围绕一个符号检查上下游、关系证据和迁移去向。使用原生 DOM / SVG，无运行时 npm 依赖、CDN、WebGL 或 `eval`。
 

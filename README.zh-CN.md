@@ -1,33 +1,118 @@
 <div align="center">
 
-# GroundGraph
+# Graphity
 
-**面向 AI 编程的非侵入式「意图层」。**
+**Semanggi 出品的本地优先统一知识图谱引擎。**
 
-GroundGraph 为代码库构建一张**带证据**的图——把需求、文档、测试与代码连起来——让 AI（和人）拿到**有依据**的上下文，而不是靠猜。它从不改动你的源码：所有状态都只写在 GroundGraph 工作区目录 `.groundgraph/` 下。
+Graphity 把源代码、文档、需求、概念、架构与测试连接成一张带证据的图，让 AI 智能体和人拿到**有依据、可追溯**的上下文，而不是靠猜。它绝不修改被索引的源文件。
 
-[![CI](https://github.com/kyanosq/groundgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/kyanosq/groundgraph/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#许可证)
 [![Rust](https://img.shields.io/badge/rust-1.96-orange.svg)](rust-toolchain.toml)
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [Bahasa Indonesia](README.id-ID.md)
+
+> **状态：T1 阶段，已打标签 v0.1.0；此处不提供预编译二进制。** Graphity 基于 GroundGraph 构建（见[致谢](#致谢与上游)）。在计划中的 `graphity-*` 重命名完成前，crate、CLI 二进制（`groundgraph`、`groundgraph-mcp`）、配置文件与 `.groundgraph/` 缓存目录仍沿用上游名称；下文命令示例使用当前实际存在的名称。
 
 </div>
 
 ---
 
-## GroundGraph 是什么？
+---
 
-大多数「代码智能」工具回答的是*「这个符号在哪」*。GroundGraph 还回答*「这段代码是**为了什么**、有什么能证明它」*。
+## Graphity 是什么？
+
+多数工具只索引代码，或只索引文档。Graphity 为项目的所有组成部分构建**同一张**知识图谱，回答*「这是为了什么、有什么证明、结论有多新」*。
+
+### 核心概念
+
+- **工作区（Workspace）** —— 强制隔离边界。每个工作区一个逻辑图数据库，不存在隐式的跨工作区检索。运行时数据位于 `~/.graphity/`（`$GRAPHITY_HOME`），绝不放进被索引的仓库。
+- **项目与数据源** —— 工作区包含项目；项目包含数据源（代码仓库、文档目录、混合）。数据源可在整个工作区共享。省略 `--project` 时检索所有已授权项目与共享数据源；项目与数据源过滤条件取交集。
+- **节点与边构成的图** —— 文件、章节、符号、需求、概念、测试等（节点），由调用、引用、实现、验证、文档说明等关系（边）相连，存储于 SQLite，并提供 FTS5 全文检索。
+- **来源与证据** —— 每条结论都保留来源、版本、新鲜度与覆盖范围。确定性、声明式、推断式结论相互区分；推断出的链接或已关联的测试，绝不当作「已验证实现」或「测试通过」。
+- **天然增量** —— 按文件和章节跟踪变化。无变化的更新不会调用任何抽取器或模型；过期或不完整的结果会明确标示。
+- **先结构，必要时再语义** —— 始终先做结构抽取（如 tree-sitter、文档解析器）。可选的模型辅助抽取在预算与策略约束下只产出有依据的*候选*，而非事实；不可信内容只当数据，不当指令。
+- **本地优先、非侵入** —— 默认使用精确匹配、FTS/BM25 与图检索，不依赖向量嵌入/RAG。Graphity 不修改被索引的源文件或 Git 状态。
+
+### 架构
+
+```mermaid
+flowchart TD
+  subgraph IF["接口层"]
+    CLI["CLI"]
+    MCP["MCP (stdio)"]
+    API["REST / SDK (T3，规划中)"]:::planned
+  end
+  CLI --> SVC
+  MCP --> SVC
+  API -.-> SVC
+  SVC["服务层<br/>工作区范围 + 授权"] --> REG[("registry.sqlite<br/>工作区、项目、数据源")]
+  SVC --> Q["查询服务<br/>精确 + FTS/BM25 + 图"]
+  SVC --> J["摄取协调器<br/>增量检测、预算"]
+  J --> S["结构抽取器<br/>文档、tree-sitter"]
+  J -.-> W["可选语义 worker<br/>有界、经校验"]
+  S --> N["规范化<br/>规范标识、模式校验"]
+  W -.-> N
+  N --> R["解析器<br/>证据、矛盾检测"]
+  R --> D["增量写入器<br/>单写者、原子提交"]
+  D --> DB[("graph.sqlite + FTS5<br/>每个工作区一个")]
+  Q --> DB
+  classDef planned stroke-dasharray: 5 5
+```
+
+阅读说明（实线表示当前已有；虚线表示可选或规划中）：
+
+- **接口层** —— CLI 与 stdio MCP 服务调用同一个服务层。REST 与公开 SDK 规划于 T3。
+- **注册表** —— 一个小型 SQLite 文件，记录工作区、项目和数据源，只存元数据。每个请求在任何检索之前先绑定到某一个工作区。
+- **摄取路径** —— 协调器检测文件/章节增量，先运行结构抽取器；可选的有界语义 worker 只产生*候选*。抽取器只返回类型化批次，绝不直接写图。
+- **规范化 → 解析 → 写入** —— 标识规范化，关系与证据对账（矛盾会标出而不是合并），每个工作区由单一写入者原子提交并同步更新 FTS。只有提交成功后才发布新的 generation。
+- **查询** —— 只读取已提交的快照，先应用范围限制，返回带新鲜度与证据的有界结果。
+
+### GroundGraph 与 Graphify 的结合
+
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity 以 GroundGraph 做结构抽取，并借鉴 Graphify 的语义抽取概念。" width="420"></p>
+
+Graphity 把两种思路合并为一个引擎：
+
+- **来自 GroundGraph** —— 原生 Rust 的结构抽取（tree-sitter、文档扫描器）、带证据的 SQLite 图、检索与影响分析。这是 Graphity 所构建的代码基础。
+- **来自 Graphify** —— *语义抽取*的概念：用模型从偏叙述性的内容中提取概念与关系。Graphity 以提供方适配器的形式采用这一概念；模型输出始终只是有依据的*候选*，不是事实，并受预算和策略约束。
+
+随后由统一的关系解析器连接代码、文档、需求与测试，增量 delta 引擎只持久化发生变化的部分。目前尚未集成也未审计任何 Graphify 代码或 API；现在只支持通用的本地命令 worker。
+
+### 分层
+
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity：位于 GroundGraph 基础之上的扩展层，目标是 GroundGraph 的原位替换。" width="420"></p>
+
+Graphity 构建于 GroundGraph 基础之上，目标是成为 **GroundGraph 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。在 crate 与二进制重命名完成之前仍沿用上游名称；原位兼容是目标，尚未经过验证。
+
+- **Graphity 扩展层** —— 工作区与项目管理、增量 delta 控制器、跨项目关系解析、查询范围与访问控制，以及（规划于 T2）分支/worktree 管理器。
+- **GroundGraph 基础** —— 核心模型与证据、代码与文档抽取、分析与检索、需求追踪、测试与影响分析。
+- **存储** —— 每个工作区一个 SQLite 知识图谱，带 FTS5 与证据。
+
+接口：CLI 与 MCP 已有；REST 与 SDK 规划于 T3。第一张图把存储写作「SQLite / LadybugDB」；按目前计划，SQLite + FTS5 是唯一权威存储，并未承诺替代图存储。
+
+### 路线图
+
+| 阶段 | 目标 | 范围 |
+|---|---|---|
+| T1 | v0.1.0 | 工作区/项目/数据源模型、SQLite + FTS5、文本与结构化文档、代码结构、语义抽取、文件与章节增量、对账、CLI 与 MCP、备份/恢复 |
+| T2 | v0.2.0 | PDF/Office/多媒体、被索引项目的并发分支/worktree 视图、历史、更深的工程智能 |
+| T3 | v1.0.0 | 提供方生态、生产级安全、可观测性、按需可视化、安装器、REST 与公开 SDK |
+
+目前只实现了 T1 的一部分；下文描述的是现在可用的能力。
+
+### 继承自上游的代码智能能力
+
+
+大多数「代码智能」工具回答的是*「这个符号在哪」*。Graphity 还回答*「这段代码是**为了什么**、有什么能证明它」*。
 
 它把仓库索引成一张 SQLite 图：**节点**（符号、文件、文档、需求、测试、路由、数据库表……）和**边**（调用、引用、实现、验证、持久化……），且每条边都带**证据**。在这张图之上，提供代码检索、影响分析、死代码检测、行为事实抽取，以及一套「AI 提候选 → 人确认」的业务逻辑沉淀流程。
 
-- **非侵入（零写回）。** GroundGraph 绝不编辑、注解或提交你的代码。索引缓存位于配置的工作目录；人工声明和迁移工作包应独立保存、版本管理，不能当缓存删除。
+- **非侵入（零写回）。** Graphity 绝不编辑、注解或提交你的代码。索引缓存位于配置的工作目录；人工声明和迁移工作包应独立保存、版本管理，不能当缓存删除。
 - **区分证据与候选。** 启发式调用以 candidate/proposed 保存；导出保留来源和置信度。未知调用尚未完整收录，不能把没有连线当作不存在。
 - **AI 提候选，人确认。** 业务逻辑候选由代码/文档/测试事实生成，必须经人工审阅后才成为权威。
 - **分层、多语言。** 进程内 tree-sitter 后端覆盖广度（Rust、TypeScript、Python、Go、Java、C、C++、Swift、C#、Ruby、PHP、Kotlin）外加 Dart 分析器 sidecar；**可选**的 SCIP/LSP 叠加层在你需要的地方补上精确的调用/引用边。
 
-> GroundGraph **不是**更快的 grep。它是检索之上的一层：意图对齐、可追溯、文档/代码漂移。它能自举——GroundGraph 索引自己的 Rust 源码。
+> Graphity **不是**更快的 grep。它是检索之上的一层：意图对齐、可追溯、文档/代码漂移。它能自举——Graphity 索引自己的 Rust 源码。
 
 新版 [代码证据工作台](webui/README.md) 支持局部依赖、原始断言和迁移核对；[本轮设计审查](docs/design-review-2026-09-26.md) 列出了已修复问题与仍缺的语义能力。
 
@@ -52,32 +137,15 @@ Spring Data JPA 继承 CRUD 现在可投影候选表副作用：须有编译器�
 
 ## 安装
 
-### 预编译二进制（推荐）
-
-从 [GitHub Releases](https://github.com/kyanosq/groundgraph/releases) 下载，无需 Rust 工具链。每个包都同时包含 `groundgraph` CLI 与 `groundgraph-mcp` 服务。
-
-**macOS / Linux** —— 解压到任意目录，将其 `bin/` 加入 `PATH`：
-
-```bash
-curl -L https://github.com/kyanosq/groundgraph/releases/latest/download/groundgraph-<版本号>-macos-universal.tar.gz | tar -xz
-```
-
-**Windows**（PowerShell）：
-
-```powershell
-Invoke-WebRequest https://github.com/kyanosq/groundgraph/releases/latest/download/groundgraph-<版本号>-windows-x86_64.zip -OutFile groundgraph.zip
-Expand-Archive groundgraph.zip
-```
-
-把 `<版本号>` 换成实际版本（例如 `0.2.0`）；Linux 选择 `…-linux-x86_64.tar.gz` 或 `…-linux-aarch64.tar.gz`。
+Graphity 目前没有已发布的二进制版本，请从源码构建。（上游 GroundGraph 的发布包是另一个产品，不是 Graphity。）
 
 ### 从源码构建
 
-GroundGraph 是一个 Rust workspace（`rust-toolchain.toml` 已钉死工具链版本）：
+Graphity 是一个 Rust workspace（`rust-toolchain.toml` 已钉死工具链版本）：
 
 ```bash
-git clone https://github.com/kyanosq/groundgraph.git
-cd groundgraph
+git clone git@github.com:semanggilab/graphity.git
+cd graphity
 
 # 安装 CLI（`groundgraph`）与 MCP 服务（`groundgraph-mcp`）。
 # `--locked` 会遵循已提交的 Cargo.lock，使构建可复现。
@@ -103,11 +171,11 @@ groundgraph propose                   # AI 业务逻辑证据包（+ 中文提�
 groundgraph dashboard                 # 单文件离线 HTML 管理面板
 ```
 
-GroundGraph 的所有产物都只写在 `.groundgraph/` 下。删掉该目录即可从头开始——你的源码永不被改动。
+Graphity 的所有产物都只写在 `.groundgraph/` 下。删掉该目录即可从头开始——你的源码永不被改动。
 
 ## 作为 Rust 库使用
 
-GroundGraph 也可以作为 Rust 库嵌入到你的应用里。外部应用建议依赖
+Graphity 也可以作为 Rust 库嵌入到你的应用里。外部应用建议依赖
 `groundgraph-engine` 并导入整理过的 `prelude`；底层模块仍然公开，供高级集成使用，
 但 `0.x` 阶段推荐把 `prelude` 作为主要外部 API。
 
@@ -115,11 +183,8 @@ GroundGraph 也可以作为 Rust 库嵌入到你的应用里。外部应用建�
 [dependencies]
 anyhow = "1"
 
-# crates.io 首发前可先用 git 依赖：
-groundgraph-engine = { git = "https://github.com/kyanosq/groundgraph", package = "groundgraph-engine" }
-
-# 发布到 crates.io 后：
-# groundgraph-engine = "0.2"
+# 使用 git 依赖（暂无 crates.io 发布；crate 名称待 graphity-* 重命名）：
+groundgraph-engine = { git = "https://github.com/semanggilab/graphity", package = "groundgraph-engine" }
 ```
 
 ```rust
@@ -175,7 +240,7 @@ crate 分层：
 
 ### 可选精确层（SCIP）
 
-为得到精确的 `Calls`/`References` 边，`index` 时 GroundGraph 会按语言自动调用已安装的 SCIP indexer 并摄取结果。这是**可选**的——没有它你仍得到完整的结构图。
+为得到精确的 `Calls`/`References` 边，`index` 时 Graphity 会按语言自动调用已安装的 SCIP indexer 并摄取结果。这是**可选**的——没有它你仍得到完整的结构图。
 
 | 语言 | indexer | 安装 |
 | --- | --- | --- |
@@ -212,7 +277,7 @@ groundgraph --repo-root /path/to/your/repo index
 
 服务会暴露 7 个工具：`search_graph`、`get_subgraph`、`explain_symbol`、`impact`、`dead_code`、`context_pack`、`check_drift`。agent 审查当前未提交的 tracked 改动时，调用 `impact` 并传 `worktree: true`，语义与 `groundgraph impact --worktree` 一致。
 
-更完整的客户端配置、工具选择策略和 agent 使用规则见 [GroundGraph for agents and MCP clients](docs/agent-mcp.md)。
+更完整的客户端配置、工具选择策略和 agent 使用规则见 [Graphity for agents and MCP clients](docs/agent-mcp.md)。
 
 ## 配置
 
@@ -269,9 +334,13 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 欢迎贡献——见 [CONTRIBUTING.md](CONTRIBUTING.md)。请保持零警告策略，并先写失败测试。
 
+## 致谢与上游
+
+Graphity 构建于 **[GroundGraph](https://github.com/kyanosq/groundgraph)**（The GroundGraph Authors）之上，它提供了 Rust 图基础：核心图模型、SQLite 存储、tree-sitter 索引器、检索、MCP 服务以及大部分 CLI。语义抽取的概念来自 Graphify（未包含 Graphify 代码）。Graphity 在此基础上扩展了工作区/项目/数据源模型、按数据源划分的摄取、文档与语义抽取，以及以来源为先的对账。衷心感谢 GroundGraph 作者；上游版权与许可声明均予保留（见 `LICENSE-MIT`、`LICENSE-APACHE`）。上游变更通过只读的 `upstream` 远端跟踪。Graphity 是独立项目，未获 GroundGraph 作者背书。
+
 ## 许可证
 
-采用以下任一许可（二选一）：
+采用以下任一许可（二选一，与 GroundGraph 相同）：
 
 - Apache License 2.0（[LICENSE-APACHE](LICENSE-APACHE)）
 - MIT 许可（[LICENSE-MIT](LICENSE-MIT)）

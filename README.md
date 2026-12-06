@@ -1,22 +1,107 @@
 <div align="center">
 
-# GroundGraph
+# Graphity
 
-**A non-invasive *intent layer* for AI-assisted coding.**
+**A local-first unified knowledge graph engine by Semanggi.**
 
-GroundGraph builds an evidence-linked graph of your codebase — connecting requirements, docs, tests and code — so AI agents (and humans) get *grounded* context instead of guesses. It never touches your source: index caches live in the configured GroundGraph workspace, while human declarations and migration packages are retained separately.
+Graphity connects source code, documents, requirements, concepts, architecture and tests into one evidence-linked graph, so AI agents and humans get *grounded*, traceable context instead of guesses. It never edits the sources it indexes.
 
-[![CI](https://github.com/kyanosq/groundgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/kyanosq/groundgraph/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 [![Rust](https://img.shields.io/badge/rust-1.96-orange.svg)](rust-toolchain.toml)
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Bahasa Indonesia](README.id-ID.md)
+
+> **Status: T1 stage, tagged v0.1.0; no packaged binaries are documented here.** Graphity is built on the GroundGraph foundation (see [Credits](#credits-and-upstream)). The crates, CLI binaries (`groundgraph`, `groundgraph-mcp`), config file and `.groundgraph/` cache directory still carry the upstream name until the planned rename to `graphity-*` is done; command examples below use the names that exist today.
 
 </div>
 
 ---
 
-## What is GroundGraph?
+---
+
+## What is Graphity?
+
+Most tools index only code, or only documents. Graphity builds **one** knowledge graph over everything a project is made of, and answers *"what is this for, what proves it, and how fresh is that answer?"*
+
+### Core concepts
+
+- **Workspace** — the mandatory isolation boundary. One logical graph database per workspace; there is no implicit cross-workspace retrieval. Runtime data lives under `~/.graphity/` (`$GRAPHITY_HOME`), never inside indexed repositories.
+- **Project and source** — a workspace contains projects; a project has sources (code repositories, documentation folders, mixed). A source can be shared by the whole workspace. Omitting `--project` searches all authorised projects and shared sources; project and source filters intersect.
+- **Graph of nodes and edges** — files, sections, symbols, requirements, concepts, tests and more (nodes), connected by calls, references, implements, verifies, documents and similar relationships (edges), stored in SQLite with FTS5 full-text search.
+- **Provenance and evidence** — every claim keeps its source, revision, freshness and coverage. Deterministic, declared and inferred claims are kept distinct; an inferred link or a linked test is never presented as verified implementation or a passing test.
+- **Incremental by design** — changes are tracked per file and per section. An update with no changes calls no extractor and no model; stale or partial results stay visibly stale or partial.
+- **Structural first, semantic when warranted** — structural extraction (e.g. tree-sitter, document parsers) always runs first. Optional model-assisted extraction produces grounded *candidates* under budgets and policy, never facts, and untrusted content is treated as data, not instructions.
+- **Local-first and non-invasive** — exact, FTS/BM25 and graph search are the defaults; embeddings/RAG are not required. Graphity does not edit indexed source files or Git state.
+
+### Architecture
+
+```mermaid
+flowchart TD
+  subgraph IF["Interfaces"]
+    CLI["CLI"]
+    MCP["MCP (stdio)"]
+    API["REST / SDK (T3, planned)"]:::planned
+  end
+  CLI --> SVC
+  MCP --> SVC
+  API -.-> SVC
+  SVC["Service layer<br/>workspace scope + authorization"] --> REG[("registry.sqlite<br/>workspaces, projects, sources")]
+  SVC --> Q["Query service<br/>exact + FTS/BM25 + graph"]
+  SVC --> J["Ingest coordinator<br/>delta detection, budgets"]
+  J --> S["Structural extractors<br/>documents, tree-sitter"]
+  J -.-> W["Optional semantic worker<br/>bounded, validated"]
+  S --> N["Normalizer<br/>canonical identity, schema check"]
+  W -.-> N
+  N --> R["Resolver<br/>evidence, contradictions"]
+  R --> D["Delta writer<br/>single writer, atomic"]
+  D --> DB[("graph.sqlite + FTS5<br/>one per workspace")]
+  Q --> DB
+  classDef planned stroke-dasharray: 5 5
+```
+
+How to read it (solid lines exist today; dashed lines are optional or planned):
+
+- **Interfaces** — the CLI and the stdio MCP server call the same service layer. REST and a public SDK are planned for T3.
+- **Registry** — a small SQLite file listing workspaces, projects and sources; it holds metadata only. Every request is bound to one workspace before any retrieval.
+- **Ingest path** — the coordinator detects file/section deltas, structural extractors run first, and an optional bounded semantic worker adds *candidates* only. Extractors return typed batches; they never write the graph.
+- **Normalize → resolve → write** — identities are canonicalized, relationships and evidence are reconciled (contradictions are flagged, not merged), and a single writer per workspace commits atomically with FTS updates. A generation is published only after a successful commit.
+- **Query** — reads only committed snapshots, applies scope first, and returns bounded results with freshness and evidence.
+
+### Combining GroundGraph and Graphify
+
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity builds on GroundGraph for structural extraction and adopts the semantic-extraction concept from Graphify." width="420"></p>
+
+Graphity merges two ideas into one engine:
+
+- **From GroundGraph** — structural extraction in native Rust (tree-sitter, document scanners), the evidence-linked SQLite graph, search and impact analysis. This is the code foundation Graphity is built on.
+- **From Graphify** — the concept of *semantic extraction*: using a model to pull concepts and relationships out of prose-like content. Graphity adopts the concept behind a provider adapter. Model output is always a grounded *candidate*, never a fact, and runs under budgets and policy.
+
+A unified relationship resolver then links code, documents, requirements and tests, and an incremental delta engine persists only what changed. No Graphify code or API is integrated or audited yet; today only generic local command workers are supported.
+
+### Layers
+
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: an extension layer on the GroundGraph foundation, targeted as a drop-in replacement for GroundGraph." width="420"></p>
+
+Graphity is built on the GroundGraph foundation and is targeted as a **drop-in replacement for GroundGraph**: it keeps the foundation's capabilities and adds its own extension layer on top. Until the crate and binary rename lands, the upstream names remain and drop-in compatibility is a goal, not a verified claim.
+
+- **Graphity Extension Layer** — workspace and project management, the incremental delta controller, cross-project relationship resolution, query scope and access control, and (planned, T2) a branch/worktree manager.
+- **GroundGraph Foundation** — core model and evidence, code and document extraction, analysis and search, requirement tracing, and test/impact analysis.
+- **Storage** — one SQLite knowledge graph per workspace with FTS5 and evidence.
+
+Interfaces: CLI and MCP exist today; REST and the SDK are planned for T3. The first diagram lists "SQLite / LadybugDB" as storage; SQLite + FTS5 is the only authoritative store in the current plan, and an alternative graph store is not committed.
+
+### Roadmap
+
+| Stage | Target | Scope |
+|---|---|---|
+| T1 | v0.1.0 | Workspace/project/source model, SQLite + FTS5, text and structured documents, code structure, semantic extraction, file and section deltas, reconciliation, CLI and MCP, backup/restore |
+| T2 | v0.2.0 | PDF/Office/media, concurrent branch/worktree views of indexed projects, history, deeper engineering intelligence |
+| T3 | v1.0.0 | Provider ecosystem, production security, observability, on-demand visualization, installer, REST and public SDK |
+
+Only part of T1 is implemented; the sections below describe what works today.
+
+### Current status of code and claim ingestion
+
 
 The Graphity workspace ingest path also scans supported source files into
 source-scoped structural symbols. Explicit references in indexed documents can
@@ -33,16 +118,18 @@ contradiction candidates, and an explicit review is not a passing test result.
 The reconciliation API is internal; CLI and MCP query support is not yet
 provided by this change.
 
-Most "code intelligence" tools answer *"where is this symbol?"*. GroundGraph also answers *"what is this code **for**, and what proves it?"*
+### Inherited code-intelligence capabilities
+
+Most "code intelligence" tools answer *"where is this symbol?"*. Graphity also answers *"what is this code **for**, and what proves it?"*
 
 It indexes your repository into a SQLite graph of **nodes** (symbols, files, docs, requirements, tests, routes, DB tables…) and **edges** (calls, references, implements, verifies, persists…), where edges retain available **evidence and provenance**. On top of that graph it offers code search, impact analysis, dead-code detection, behavioral-fact extraction, and an AI **propose → human confirm** workflow for capturing business logic.
 
-- **Non-invasive (zero write-back).** GroundGraph never edits, annotates, or commits to your code. Index caches use the configured workspace. Human declarations and migration work packages need separate versioned retention; they are not disposable caches.
+- **Non-invasive (zero write-back).** Graphity never edits, annotates, or commits to your code. Index caches use the configured workspace. Human declarations and migration work packages need separate versioned retention; they are not disposable caches.
 - **Evidence and candidates stay distinct.** Heuristic calls are stored as candidate/proposed with provenance and confidence. Unresolved calls are not yet exhaustively inventoried; a missing edge does not prove absence.
 - **AI proposes, humans confirm.** Business-logic candidates are generated from code/doc/test facts and only become authoritative after a human review step.
 - **Tiered, multi-language.** A fast in-process tree-sitter backend covers breadth (Rust, TypeScript, Python, Go, Java, C, C++, Swift, C#, Ruby, PHP, Kotlin) plus a Dart analyzer sidecar; an *optional* SCIP/LSP overlay adds precise call/reference edges where you want them.
 
-> GroundGraph is **not** a faster grep. It is the layer above retrieval: intent alignment, traceability, and doc/code drift. It self-hosts — GroundGraph indexes its own Rust source.
+> Graphity is **not** a faster grep. It is the layer above retrieval: intent alignment, traceability, and doc/code drift. It self-hosts — Graphity indexes its own Rust source.
 
 See the [offline evidence workspace](webui/README.md) and [design audit with remaining limits](docs/design-review-2026-09-26.md).
 
@@ -68,32 +155,15 @@ Battle-tested on large codebases across languages: Redis (C, ~200k lines) indexe
 
 ## Install
 
-### Precompiled binaries (recommended)
-
-Download a build from [GitHub Releases](https://github.com/kyanosq/groundgraph/releases) — no Rust toolchain required. Every package includes both the `groundgraph` CLI and the `groundgraph-mcp` server.
-
-**macOS / Linux** — extract anywhere and add its `bin/` to `PATH`:
-
-```bash
-curl -L https://github.com/kyanosq/groundgraph/releases/latest/download/groundgraph-<VERSION>-macos-universal.tar.gz | tar -xz
-```
-
-**Windows** (PowerShell):
-
-```powershell
-Invoke-WebRequest https://github.com/kyanosq/groundgraph/releases/latest/download/groundgraph-<VERSION>-windows-x86_64.zip -OutFile groundgraph.zip
-Expand-Archive groundgraph.zip
-```
-
-Replace `<VERSION>` with the release version (e.g. `0.2.0`); on Linux pick `…-linux-x86_64.tar.gz` or `…-linux-aarch64.tar.gz`.
+Graphity has no published binary release yet; build from source. (The upstream GroundGraph release binaries are a different product and are not Graphity.)
 
 ### Build from source
 
-GroundGraph is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain):
+Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain):
 
 ```bash
-git clone https://github.com/kyanosq/groundgraph.git
-cd groundgraph
+git clone git@github.com:semanggilab/graphity.git
+cd graphity
 
 # Install the CLI (`groundgraph`) and the MCP server (`groundgraph-mcp`).
 # `--locked` honours the committed Cargo.lock so the build is reproducible.
@@ -121,11 +191,11 @@ groundgraph propose                   # AI business-logic evidence pack (+ promp
 groundgraph dashboard                 # one-file offline HTML management panel
 ```
 
-GroundGraph's graph cache stays under `.groundgraph/`. Delete that directory to start clean. `groundgraph install` may write agent configuration files such as `.cursor/mcp.json` or `.mcp.json`, but GroundGraph never annotates or rewrites your source files.
+Graphity's graph cache stays under `.groundgraph/`. Delete that directory to start clean. `groundgraph install` may write agent configuration files such as `.cursor/mcp.json` or `.mcp.json`, but Graphity never annotates or rewrites your source files.
 
 ## Use as a Rust library
 
-GroundGraph can also be embedded from Rust. Applications should depend on the
+Graphity can also be embedded from Rust. Applications should depend on the
 engine crate and import the curated `prelude`; lower-level modules are public
 for advanced integrations, but `prelude` is the recommended external surface
 during the `0.x` series.
@@ -134,11 +204,9 @@ during the `0.x` series.
 [dependencies]
 anyhow = "1"
 
-# Git dependency before the first crates.io release:
-groundgraph-engine = { git = "https://github.com/kyanosq/groundgraph", package = "groundgraph-engine" }
+# Git dependency (no crates.io release; crate name pending the graphity-* rename):
+groundgraph-engine = { git = "https://github.com/semanggilab/graphity", package = "groundgraph-engine" }
 
-# After crates.io publication:
-# groundgraph-engine = "0.2"
 ```
 
 ```rust
@@ -210,7 +278,7 @@ Optional semantic extraction: `--semantic-worker /abs/path --worker-arg ...`
 runs a local worker (prompt on stdin, JSON on stdout; empty environment, hard
 timeout, output cap). Results are grounded `Concept` candidates, never facts.
 Workers declared `--worker-external` are refused unless `--allow-external` is
-given. The legacy GroundGraph code indexers (`index`, `schema-index`, ...) still
+given. The legacy GroundGraph-derived code indexers (`index`, `schema-index`, ...) still
 use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
 only generic command workers are supported.
 
@@ -298,7 +366,7 @@ Select languages in `.groundgraph.yaml` (the unified `languages:` selector) and 
 
 ### Optional precision overlay (SCIP)
 
-For precise `Calls`/`References` edges, GroundGraph will auto-invoke an installed SCIP indexer per language during `index` and ingest the result. This is **optional** — without it you still get the full structural graph.
+For precise `Calls`/`References` edges, Graphity will auto-invoke an installed SCIP indexer per language during `index` and ingest the result. This is **optional** — without it you still get the full structural graph.
 
 | Language | Indexer | Install |
 | --- | --- | --- |
@@ -307,7 +375,7 @@ For precise `Calls`/`References` edges, GroundGraph will auto-invoke an installe
 | TypeScript | `scip-typescript` | `npm i -g @sourcegraph/scip-typescript` |
 | Python | `scip-python` | `npm i -g @sourcegraph/scip-python` |
 
-A missing or failing indexer is a clear, non-fatal "structure-only" note — never an error. Point GroundGraph at a specific binary with `GROUNDGRAPH_SCIP_<LANG>_BIN` (e.g. `GROUNDGRAPH_SCIP_RUST_BIN`).
+A missing or failing indexer is a clear, non-fatal "structure-only" note — never an error. Point Graphity at a specific binary with `GROUNDGRAPH_SCIP_<LANG>_BIN` (e.g. `GROUNDGRAPH_SCIP_RUST_BIN`).
 
 > **Note for Rust repos with a pinned toolchain:** the `rust-analyzer` rustup proxy resolves against your repo's `rust-toolchain.toml`. If that toolchain lacks the component, run `rustup component add rust-analyzer` (for that toolchain) or set `GROUNDGRAPH_SCIP_RUST_BIN`.
 
@@ -334,7 +402,7 @@ groundgraph --repo-root /path/to/your/repo init
 groundgraph --repo-root /path/to/your/repo index
 ```
 
-Or let GroundGraph write supported agent config for you:
+Or let Graphity write supported agent config for you:
 
 ```bash
 # Project-local MCP config for Cursor and Claude Code.
@@ -348,7 +416,7 @@ Run `groundgraph --repo-root /path/to/your/repo watch` during active work to pol
 
 The server advertises seven tools: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, and `check_drift`. For agent reviews of uncommitted tracked changes, call `impact` with `worktree: true` so the MCP path matches `groundgraph impact --worktree`.
 
-See [GroundGraph for agents and MCP clients](docs/agent-mcp.md) for copyable client config, tool-selection guidance, and recommended agent policy.
+See [Graphity for agents and MCP clients](docs/agent-mcp.md) for copyable client config, tool-selection guidance, and recommended agent policy.
 
 ## Configuration
 
@@ -406,6 +474,10 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Please keep the zero-warning policy and write a failing test first.
 
+## Credits and upstream
+
+Graphity is built on **[GroundGraph](https://github.com/kyanosq/groundgraph)** by The GroundGraph Authors, which provides the Rust graph foundation: the core graph model, SQLite store, tree-sitter indexers, search, MCP server and much of the CLI. The semantic-extraction concept comes from Graphify (no Graphify code is included). Graphity extends it with the workspace/project/source model, source-scoped ingest, document and semantic extraction, and provenance-first reconciliation. We are grateful to the GroundGraph authors; upstream copyright and license notices are preserved (see `LICENSE-MIT`, `LICENSE-APACHE`). Upstream changes are tracked through a fetch-only `upstream` remote. Graphity is an independent project and is not endorsed by the GroundGraph authors.
+
 ## License
 
 Licensed under either of
@@ -413,7 +485,7 @@ Licensed under either of
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
-at your option. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+at your option — the same license as GroundGraph. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
 
 ### Migration review gate
 
