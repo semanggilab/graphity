@@ -141,6 +141,16 @@ enum Commands {
     Ingest(IngestArgs),
     /// Search the indexed graph of one registered workspace.
     Query(QueryArgs),
+    /// Create a Graphity workspace.
+    Workspace(WorkspaceArgs),
+    /// Add a project to a Graphity workspace.
+    Project(ProjectArgs),
+    /// Register a source root.
+    Source(SourceArgs),
+    /// Back up one workspace to a new private directory.
+    Backup(BackupArgs),
+    /// Restore a verified backup into a new isolated home.
+    Restore(RestoreArgs),
     /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
     /// 常量边界，给出每个符号的确定性单测清单（分支多者优先）。不会写测试。
     #[command(name = "suggest-tests")]
@@ -409,6 +419,34 @@ struct IngestArgs {
     allow_external: bool,
     #[arg(long)]
     json: bool,
+}
+
+#[derive(Debug, clap::Args)]
+struct WorkspaceArgs { #[command(subcommand)] action: WorkspaceAction }
+#[derive(Debug, clap::Subcommand)]
+enum WorkspaceAction { Create { slug: String, #[arg(long)] name: Option<String>, #[arg(long)] registry: Option<PathBuf> } }
+#[derive(Debug, clap::Args)]
+struct ProjectArgs { #[command(subcommand)] action: ProjectAction }
+#[derive(Debug, clap::Subcommand)]
+enum ProjectAction { Add { #[arg(long)] workspace: String, slug: String, #[arg(long)] name: Option<String>, #[arg(long)] registry: Option<PathBuf> } }
+#[derive(Debug, clap::Args)]
+struct SourceArgs { #[command(subcommand)] action: SourceAction }
+#[derive(Debug, clap::Subcommand)]
+enum SourceAction { Add { #[arg(long)] workspace: String, #[arg(long)] project: Option<String>, #[arg(long)] name: String, #[arg(long)] path: PathBuf, #[arg(long, default_value = "mixed")] kind: String, #[arg(long)] registry: Option<PathBuf> } }
+
+#[derive(Debug, clap::Args)]
+struct BackupArgs {
+    #[arg(long)]
+    workspace: String,
+    #[arg(long)]
+    registry: Option<PathBuf>,
+    destination: PathBuf,
+}
+
+#[derive(Debug, clap::Args)]
+struct RestoreArgs {
+    bundle: PathBuf,
+    destination: PathBuf,
 }
 
 #[derive(Debug, clap::Args)]
@@ -1333,6 +1371,7 @@ fn run() -> Result<u8> {
     let ok = matches!(&outcome, Ok(0));
     let metrics = groundgraph_engine::stats::take_metrics();
     let stat = groundgraph_engine::stats::make_stat(cmd_name, duration_ms, ok, metrics);
+    if !matches!(cmd_name, "workspace" | "project" | "source" | "ingest" | "query" | "backup" | "restore") {
     match groundgraph_engine::config::workspace_dir_for_repo(&repo_root) {
         Ok(stats_dir) => {
             if let Err(error) = groundgraph_engine::stats::append_stat(&stats_dir, &stat) {
@@ -1341,7 +1380,37 @@ fn run() -> Result<u8> {
         }
         Err(error) => tracing::warn!("command statistics skipped: {error}"),
     }
+    }
     outcome
+}
+
+fn open_onboarding_registry(path: Option<PathBuf>) -> Result<groundgraph_store::registry::Registry> {
+    let path = match path { Some(path) => path, None => commands::ingest::default_registry()? };
+    let parent = path.parent().ok_or_else(|| exit_code::UserError("registry needs a parent directory".into()))?;
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)] { use std::os::unix::fs::DirBuilderExt; builder.mode(0o700); }
+    builder.create(parent)?;
+    if std::fs::symlink_metadata(parent)?.file_type().is_symlink() {
+        return Err(exit_code::UserError("registry directory must not be a symlink".into()).into());
+    }
+    if let Ok(metadata) = std::fs::symlink_metadata(&path) {
+        if metadata.file_type().is_symlink() || !metadata.is_file() {
+            return Err(exit_code::UserError("registry path must be a regular file".into()).into());
+        }
+    }
+    #[cfg(unix)] {
+        use std::os::unix::fs::PermissionsExt;
+        if std::fs::metadata(parent)?.permissions().mode() & 0o077 != 0 {
+            return Err(exit_code::UserError("registry directory must be owner-only (mode 0700)".into()).into());
+        }
+    }
+    let registry = groundgraph_store::registry::Registry::open(&path)?;
+    #[cfg(unix)] {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(registry)
 }
 
 /// Clamp a runner's `i32` exit code into the `u8` the process returns. Negative
@@ -1393,6 +1462,11 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::SchemaIndex(_) => "schema-index",
         Commands::Ingest(_) => "ingest",
         Commands::Query(_) => "query",
+        Commands::Workspace(_) => "workspace",
+        Commands::Project(_) => "project",
+        Commands::Source(_) => "source",
+        Commands::Backup(_) => "backup",
+        Commands::Restore(_) => "restore",
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
         Commands::Stats(_) => "stats",
@@ -1770,6 +1844,53 @@ fn dispatch(cli: Cli) -> Result<u8> {
             json: args.json,
         })
         .map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Workspace(args) => match args.action {
+            WorkspaceAction::Create { slug, name, registry } => {
+                let mut registry = open_onboarding_registry(registry)?;
+                let ws = registry.create_workspace(&slug, name.as_deref().unwrap_or(&slug))?;
+                println!("{}", ws.id);
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+        },
+        Commands::Project(args) => match args.action {
+            ProjectAction::Add { workspace, slug, name, registry } => {
+                let mut registry = open_onboarding_registry(registry)?;
+                let project = registry.add_project(&workspace, &slug, name.as_deref().unwrap_or(&slug))?;
+                println!("{}", project.id);
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+        },
+        Commands::Source(args) => match args.action {
+            SourceAction::Add { workspace, project, name, path, kind, registry } => {
+                let kind = match kind.as_str() {
+                    "mixed" => groundgraph_store::registry::SourceKind::Mixed,
+                    "code" => groundgraph_store::registry::SourceKind::Code,
+                    "documentation" => groundgraph_store::registry::SourceKind::Documentation,
+                    _ => return Err(exit_code::UserError("source kind must be mixed, code, or documentation".into()).into()),
+                };
+                let mut registry = open_onboarding_registry(registry)?;
+                let source_root = path.canonicalize()?;
+                let registry_dir = registry.path().parent().ok_or_else(|| exit_code::UserError("invalid registry path".into()))?.canonicalize()?;
+                if registry_dir.starts_with(&source_root) {
+                    return Err(exit_code::UserError("registry must be outside the source root".into()).into());
+                }
+                let source = registry.add_source(&workspace, project.as_deref(), &name, &path, kind)?;
+                println!("{}", source.id);
+                Ok(exit_code::EXIT_SUCCESS)
+            }
+        },
+        Commands::Backup(args) => {
+            let registry_path = match args.registry { Some(path) => path, None => commands::ingest::default_registry()? };
+            let registry = groundgraph_store::registry::Registry::open_read_only(registry_path)?;
+            groundgraph_store::backup::backup_workspace(&registry, &args.workspace, &args.destination)?;
+            println!("Backup created at {}", args.destination.display());
+            Ok(exit_code::EXIT_SUCCESS)
+        },
+        Commands::Restore(args) => {
+            groundgraph_store::backup::restore_workspace_backup(&args.bundle, &args.destination)?;
+            println!("Restored to {}; check source freshness before use", args.destination.display());
+            Ok(exit_code::EXIT_SUCCESS)
+        },
         Commands::Query(args) => {
             let mut request = groundgraph_engine::workspace_query::QueryRequest::new(args.workspace, args.query);
             request.project = args.project;

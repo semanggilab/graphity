@@ -166,6 +166,27 @@ Crate layering:
 - `groundgraph-engine` — high-level workflows for init, index, search, checks,
   impact, context packs and analysis reports.
 
+## Graphity workspace onboarding (T1 preview)
+
+Build and run the pinned Rust workspace (`cargo build --locked -p
+groundgraph-cli`) or use an independently verified binary. Create the registry
+outside your source directory; `$GRAPHITY_HOME` defaults to `~/.graphity` and
+must be private to the current user. For example:
+
+```sh
+groundgraph workspace create my-workspace
+groundgraph project add --workspace my-workspace my-project
+groundgraph source add --workspace my-workspace --project my-project \
+  --name docs --path /absolute/path/to/docs --kind documentation
+groundgraph ingest --workspace my-workspace --source docs --mode structural
+groundgraph query --workspace my-workspace --verify-freshness "search terms"
+```
+
+Omit `--project` when adding a source to make it shared within the workspace.
+Supported source kinds are `documentation`, `code`, and `mixed` (default).
+The query reports partial coverage when a bounded freshness check cannot fully
+inspect the source. Model workers are optional and never called by this example.
+
 ## Graphity ingest (T1 preview)
 
 `groundgraph ingest --workspace <ws> --source <source> [--json]` incrementally
@@ -220,6 +241,33 @@ specific workspaces, start the server with `GRAPHITY_MCP_ALLOW_WRITE=1` and
 UUIDs. An `update_graph` call may restrict project and source; without filters it
 updates all enabled sources, up to 32 per call. It does not invoke a semantic
 worker and reports per-source failures and partial coverage.
+
+### Workspace backup and recovery
+
+With writers stopped where practical, run `groundgraph backup --workspace <ws>
+<new-bundle-directory>` to snapshot that workspace's registry metadata and graph,
+including declarations and committed WAL data. The destination must not exist;
+it is created with owner-only permissions. Backup takes SQLite writer locks and
+fails if they cannot be acquired. It excludes source files and other workspaces.
+Treat the bundle as sensitive: permissions do not encrypt it.
+
+Run `groundgraph restore <bundle-directory> <new-home-directory>` to restore to
+a separate, non-existing location. Restore validates checksums, SQLite integrity,
+foreign keys, and the workspace identity before copying. Checksums detect
+accidental changes; they do not authenticate a bundle from an untrusted source.
+Set `GRAPHITY_HOME` to the restored directory, check indexed source paths and
+freshness, and only then use it. Neither command overwrites an existing directory
+or swaps the original workspace automatically. Each SQLite file in a bundle is
+limited to 4 GiB. If a crash interrupts either command, inspect and remove only
+the incomplete destination before retrying.
+
+For a schema upgrade, first make a backup using a compatible binary, restore it
+into a separate directory, and run `ingest` there with the newer binary. Verify
+its query results and freshness before planning any manual replacement. The
+current backup/restore code accepts complete graph schemas 7 through 11; it
+rejects newer, incomplete, or older unsupported schemas. The migration test
+covers 10 to 11 and leaves the original database unchanged. Keep the verified
+backup until the upgrade is accepted.
 
 ## Command reference
 

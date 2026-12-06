@@ -5,6 +5,7 @@
 //! - [`Store::migrate`] — idempotently apply schema migrations.
 //! - [`Store::connection`] — borrow the underlying connection (read access).
 
+pub mod backup;
 mod incremental;
 mod migrations;
 pub mod reconciliation;
