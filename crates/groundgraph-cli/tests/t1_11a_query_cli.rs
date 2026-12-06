@@ -46,4 +46,16 @@ fn query_reports_indexed_results_and_unknown_freshness_as_partial() {
     assert_eq!(value["freshness"], "unknown");
     assert_eq!(value["partial"], true);
     assert_eq!(value["results"][0]["source_id"], source.id);
+    Command::cargo_bin("groundgraph")
+        .unwrap()
+        .env("GRAPHITY_HOME", home.path())
+        .args(["query", "--workspace", "missing", "quartz"])
+        .assert()
+        .code(2);
+    Command::cargo_bin("groundgraph")
+        .unwrap()
+        .env("GRAPHITY_HOME", home.path())
+        .args(["query", "--workspace", "primary", "--limit", "0", "quartz"])
+        .assert()
+        .code(2);
 }

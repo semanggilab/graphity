@@ -30,12 +30,22 @@ fn read_confined(root: &Path, relative: &Path, max: u64) -> Option<String> {
     if !canonical.starts_with(root) {
         return None;
     }
+    let file = std::fs::File::open(canonical).ok()?;
+    // Check the opened object as well as the path: a source may be changed
+    // between canonicalization and open. If the platform cannot resolve the
+    // descriptor, freshness remains unknown rather than reading it.
+    #[cfg(unix)]
+    {
+        use std::os::fd::AsRawFd;
+        let actual = std::fs::canonicalize(format!("/dev/fd/{}", file.as_raw_fd())).ok()?;
+        if !actual.starts_with(root) {
+            return None;
+        }
+    }
+    #[cfg(not(unix))]
+    return None;
     let mut bytes = Vec::new();
-    std::fs::File::open(canonical)
-        .ok()?
-        .take(max + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
+    file.take(max + 1).read_to_end(&mut bytes).ok()?;
     if u64::try_from(bytes.len()).ok()? > max {
         return None;
     }

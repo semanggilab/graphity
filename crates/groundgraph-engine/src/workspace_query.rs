@@ -2,13 +2,17 @@
 //! ranking or limiting; callers must open the authorized local registry.
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use groundgraph_store::registry::Registry;
 use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::fts_text::{fts_all_expr, fts_query_tokens};
+
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct InvalidQuery(pub &'static str);
 
 #[derive(Debug, Clone)]
 pub struct QueryRequest {
@@ -88,9 +92,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         || !(1..=100).contains(&request.limit)
         || request.max_depth > 3
     {
-        return Err(anyhow!(
-            "query must be nonempty, limit 1-100 and depth at most 3"
-        ));
+        return Err(InvalidQuery("query must be nonempty, limit 1-100 and depth at most 3").into());
     }
     let ws = registry.resolve_workspace(&request.workspace)?;
     let project = request
@@ -104,7 +106,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         .map(|s| registry.resolve_source(&ws.id, s))
         .transpose()?;
     if source.as_ref().is_some_and(|s| !s.enabled) {
-        return Err(anyhow!("source is disabled"));
+        return Err(InvalidQuery("source is disabled").into());
     }
     let sources: Vec<_> = registry
         .list_sources(&ws.id, None)?
@@ -122,17 +124,15 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         .map(|s| (s.id.clone(), s.project_id.clone()))
         .collect();
     if allowed.len() > 1000 {
-        return Err(anyhow!("too many sources in query scope"));
+        return Err(InvalidQuery("too many sources in query scope").into());
     }
     let tokens = fts_query_tokens(&request.query);
     if tokens.is_empty() {
-        return Err(anyhow!("query has no searchable tokens"));
+        return Err(InvalidQuery("query has no searchable tokens").into());
     }
     let path = registry.workspace_db_path(&ws);
     if !path.is_file() {
-        return Err(anyhow!(
-            "workspace graph does not exist; index a source first"
-        ));
+        return Err(InvalidQuery("workspace graph does not exist; index a source first").into());
     }
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let scope = serde_json::to_string(&allowed.keys().collect::<Vec<_>>())?;
@@ -173,16 +173,16 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
     let offset = match &request.cursor {
         Some(raw) if raw.len() <= 512 => {
             let cursor: Cursor =
-                serde_json::from_str(raw).map_err(|_| anyhow!("invalid query cursor"))?;
+                serde_json::from_str(raw).map_err(|_| InvalidQuery("invalid query cursor"))?;
             if cursor.generation != generation
                 || cursor.scope_hash != scope_hash
                 || cursor.offset > 10_000
             {
-                return Err(anyhow!("query cursor does not match generation or scope"));
+                return Err(InvalidQuery("query cursor does not match generation or scope").into());
             }
             cursor.offset
         }
-        Some(_) => return Err(anyhow!("query cursor too long")),
+        Some(_) => return Err(InvalidQuery("query cursor too long").into()),
         None => 0,
     };
     let fetch = i64::try_from(offset + request.limit + 1)?;
