@@ -118,6 +118,31 @@ fn table_for(kind: &str) -> &'static str {
 type Target = (String, String); // (target_kind, target_id)
 
 impl Store {
+    /// Record a source revision only after ingest observed a stable identity.
+    /// An absent identity removes the previous observation. Any change bumps
+    /// generation so pagination cannot reuse an older snapshot.
+    pub fn set_source_revision(
+        &mut self,
+        source_id: &str,
+        identity: Option<&str>,
+    ) -> StoreResult<()> {
+        validate_scope(source_id, "revision")?;
+        if identity.is_some_and(|value| {
+            value.len() > 4096 || serde_json::from_str::<serde_json::Value>(value).is_err()
+        }) {
+            return Err(StoreError::InvalidScope("invalid source revision".into()));
+        }
+        let _lock = WriterLock::try_acquire(&self.path)?;
+        self.atomic(|s| {
+            let changed = match identity {
+                Some(value) => s.conn.execute("INSERT INTO source_revision(source_id,identity_json) VALUES(?1,?2) ON CONFLICT(source_id) DO UPDATE SET identity_json=excluded.identity_json WHERE identity_json<>excluded.identity_json", params![source_id, value]),
+                None => s.conn.execute("DELETE FROM source_revision WHERE source_id=?1", params![source_id]),
+            }.map_err(StoreError::sqlite)?;
+            if changed != 0 { s.bump_generation()?; }
+            Ok(())
+        })
+    }
+
     /// Run `f` as one all-or-nothing unit; joins an already-open bulk session.
     pub(crate) fn atomic<T>(
         &mut self,
@@ -377,6 +402,12 @@ impl Store {
             let old = s.take_contributions(source_id, None)?;
             let n = s.gc_unowned(&old)?;
             s.forget_manifest(source_id, None)?;
+            s.conn
+                .execute(
+                    "DELETE FROM source_revision WHERE source_id=?1",
+                    params![source_id],
+                )
+                .map_err(StoreError::sqlite)?;
             s.bump_generation()?;
             Ok(n)
         })
@@ -390,6 +421,26 @@ mod tests {
 
     const A: &str = "11111111-1111-4111-8111-111111111111";
     const B: &str = "22222222-2222-4222-8222-222222222222";
+
+    #[test]
+    fn source_revision_is_idempotent_and_removed_with_its_source() {
+        let (_dir, mut store) = store();
+        let identity = r#"{"head":"abc","branch":"refs/heads/main"}"#;
+        store.set_source_revision(A, Some(identity)).unwrap();
+        let generation = store.current_generation().unwrap();
+        store.set_source_revision(A, Some(identity)).unwrap();
+        assert_eq!(store.current_generation().unwrap(), generation);
+        store.remove_source(A).unwrap();
+        let count: i64 = store
+            .connection()
+            .query_row(
+                "SELECT count(*) FROM source_revision WHERE source_id=?1",
+                [A],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0);
+    }
 
     fn store() -> (tempfile::TempDir, Store) {
         let dir = tempfile::tempdir().unwrap();

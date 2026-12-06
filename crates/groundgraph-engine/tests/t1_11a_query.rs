@@ -228,3 +228,79 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
     request.limit = 101;
     assert!(query_workspace(&registry, &request).is_err());
 }
+
+#[test]
+fn query_marks_registered_source_stale_when_branch_changes() {
+    let home = tempfile::tempdir().unwrap();
+    let source_dir = tempfile::tempdir().unwrap();
+    let run_git = |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .current_dir(source_dir.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    run_git(&["init", "--quiet", "--initial-branch=main"]);
+    std::fs::write(
+        source_dir.path().join("guide.md"),
+        "# Guide\n\nquartz branch fixture\n",
+    )
+    .unwrap();
+    run_git(&["add", "guide.md"]);
+    run_git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "fixture",
+    ]);
+    let mut registry = Registry::open(home.path().join("registry.sqlite")).unwrap();
+    let ws = registry.create_workspace("primary", "Primary").unwrap();
+    let source = registry
+        .add_source(
+            &ws.id,
+            None,
+            "repo",
+            source_dir.path(),
+            SourceKind::Documentation,
+        )
+        .unwrap();
+    let mut graph = Store::open(registry.workspace_db_path(&ws)).unwrap();
+    graph.migrate().unwrap();
+    ingest_structural(
+        &mut graph,
+        &source.id,
+        &source.root_path,
+        &IngestOptions::default(),
+    )
+    .unwrap();
+    let generation = graph.current_generation().unwrap();
+    ingest_structural(
+        &mut graph,
+        &source.id,
+        &source.root_path,
+        &IngestOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        graph.current_generation().unwrap(),
+        generation,
+        "unchanged revision must not publish a generation"
+    );
+    let request = QueryRequest::new("primary", "quartz");
+    let initial = query_workspace(&registry, &request).unwrap();
+    assert_eq!(initial.freshness, "unknown");
+    assert!(initial.results[0].revision.is_some());
+    run_git(&["switch", "--quiet", "-c", "new-branch"]);
+    let result = query_workspace(&registry, &request).unwrap();
+    assert_eq!(result.freshness, "stale");
+    assert!(result.partial);
+}

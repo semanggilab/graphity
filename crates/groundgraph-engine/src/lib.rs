@@ -271,3 +271,5 @@ pub mod prelude {
 }
 
 pub mod workspace_query;
+
+mod source_revision;

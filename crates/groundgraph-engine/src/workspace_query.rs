@@ -45,6 +45,7 @@ pub struct QueryResult {
     pub kind: String,
     pub start_line: Option<i64>,
     pub end_line: Option<i64>,
+    pub revision: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -105,7 +106,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
     if source.as_ref().is_some_and(|s| !s.enabled) {
         return Err(anyhow!("source is disabled"));
     }
-    let allowed: BTreeMap<String, Option<String>> = registry
+    let sources: Vec<_> = registry
         .list_sources(&ws.id, None)?
         .into_iter()
         .filter(|s| s.enabled)
@@ -115,7 +116,10 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
                 .is_none_or(|p| s.project_id.as_deref().is_none_or(|id| id == p.id))
         })
         .filter(|s| source.as_ref().is_none_or(|selected| selected.id == s.id))
-        .map(|s| (s.id, s.project_id))
+        .collect();
+    let allowed: BTreeMap<String, Option<String>> = sources
+        .iter()
+        .map(|s| (s.id.clone(), s.project_id.clone()))
         .collect();
     if allowed.len() > 1000 {
         return Err(anyhow!("too many sources in query scope"));
@@ -137,6 +141,26 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         r.get(0)
     })?;
     let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM dirty_journal WHERE source_id IN (SELECT value FROM json_each(?1)))", [&scope], |r| r.get(0))?;
+    let mut revisions = BTreeMap::new();
+    {
+        let mut stmt = tx.prepare("SELECT source_id,identity_json FROM source_revision WHERE source_id IN (SELECT value FROM json_each(?1)) ORDER BY source_id LIMIT 1001")?;
+        let records = stmt.query_map([&scope], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        for record in records {
+            let (source_id, json) = record?;
+            let revision: crate::source_revision::SourceRevision = serde_json::from_str(&json)?;
+            revisions.insert(source_id, revision);
+        }
+    }
+    let branch_stale = sources
+        .iter()
+        .filter(|source| revisions.contains_key(&source.id))
+        .take(8)
+        .any(|source| {
+            crate::source_revision::observe(&source.root_path)
+                .is_some_and(|current| revisions.get(&source.id) != Some(&current))
+        });
     let cursor_key = serde_json::to_vec(&(
         &ws.id,
         ws.policy_version,
@@ -166,6 +190,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         let source_id: String = r.get(1)?;
         Ok(QueryResult {
             project_id: allowed.get(&source_id).cloned().flatten(),
+            revision: revisions.get(&source_id).map(|v| v.head.clone()),
             node_id: r.get(0)?,
             source_id,
             path: r.get(2)?,
@@ -262,6 +287,12 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
     if stale {
         warnings.push("some scoped files are stale after an indexing failure".into());
     }
+    if branch_stale {
+        warnings.push("source Git revision or branch changed since indexing".into());
+    }
+    if revisions.len() > 8 {
+        warnings.push("Git revision checks are limited to eight sources per query".into());
+    }
     if truncated {
         warnings.push("result limit reached; additional matches omitted".into());
     }
@@ -274,7 +305,11 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
     Ok(QueryResponse {
         workspace_id: ws.id,
         generation,
-        freshness: if stale { "stale" } else { "unknown" },
+        freshness: if stale || branch_stale {
+            "stale"
+        } else {
+            "unknown"
+        },
         partial: true,
         truncated: truncated || traversal_truncated || evidence_truncated,
         warnings,

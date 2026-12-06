@@ -58,6 +58,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 10,
         sql: include_str!("./migrations_sql/010_claims.sql"),
     },
+    Migration {
+        version: 11,
+        sql: include_str!("./migrations_sql/011_source_revision.sql"),
+    },
 ];
 
 pub(crate) fn apply_all(conn: &mut Connection) -> StoreResult<()> {
@@ -230,7 +234,10 @@ mod tests {
         assert_eq!(applied_versions(&conn), vec![1]);
 
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        assert_eq!(
+            applied_versions(&conn),
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        );
         assert!(
             table_exists(&conn, "node_fts"),
             "003 FTS table applied on resume"
@@ -238,7 +245,51 @@ mod tests {
 
         // Idempotent third pass.
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        assert_eq!(
+            applied_versions(&conn),
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        );
+    }
+
+    #[test]
+    fn migration_011_upgrades_v10_and_preserves_existing_state() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..10]).unwrap();
+        conn.execute("INSERT INTO nodes(id,kind) VALUES('legacy-011','file')", [])
+            .unwrap();
+        apply_all(&mut conn).unwrap();
+        assert!(table_exists(&conn, "source_revision"));
+        let count: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM nodes WHERE id='legacy-011'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+        assert_eq!(applied_versions(&conn).last(), Some(&11));
+    }
+
+    #[test]
+    fn migration_011_failure_rolls_back_and_can_be_retried() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..10]).unwrap();
+        const FAIL: &str = concat!(
+            include_str!("./migrations_sql/011_source_revision.sql"),
+            "\nINSERT INTO nonexistent_table VALUES(1);"
+        );
+        assert!(apply_list(
+            &mut conn,
+            &[Migration {
+                version: 11,
+                sql: FAIL
+            }]
+        )
+        .is_err());
+        assert!(!table_exists(&conn, "source_revision"));
+        assert_eq!(applied_versions(&conn).last(), Some(&10));
+        apply_all(&mut conn).unwrap();
+        assert!(table_exists(&conn, "source_revision"));
     }
 
     #[test]
@@ -248,7 +299,7 @@ mod tests {
         apply_list(&mut conn, &MIGRATIONS[..9]).unwrap();
         conn.execute("INSERT INTO nodes(id,kind) VALUES('legacy','file')", [])
             .unwrap();
-        apply_all(&mut conn).unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..10]).unwrap();
         let kept: i64 = conn
             .query_row("SELECT count(*) FROM nodes WHERE id='legacy'", [], |r| {
                 r.get(0)
@@ -282,7 +333,7 @@ mod tests {
         assert!(apply_list(&mut conn, &failing).is_err());
         assert!(!table_exists(&conn, "graph_claim"));
         assert_eq!(applied_versions(&conn).last(), Some(&9));
-        apply_all(&mut conn).unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..10]).unwrap();
         assert!(table_exists(&conn, "graph_claim"));
         assert_eq!(applied_versions(&conn).last(), Some(&10));
     }
@@ -337,7 +388,7 @@ mod tests {
             let conn = Connection::open(&db).unwrap();
             assert_eq!(
                 applied_versions(&conn),
-                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
                 "round {round}"
             );
             assert!(table_exists(&conn, "node_fts"), "round {round}");
@@ -419,7 +470,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
             "005 must be recorded"
         );
 
@@ -462,7 +513,10 @@ mod tests {
 
         // (7) Idempotent: a second full apply is a no-op (005 already recorded).
         apply_list(&mut conn, MIGRATIONS).unwrap();
-        assert_eq!(applied_versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        assert_eq!(
+            applied_versions(&conn),
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        );
         assert!(!column_exists(&conn, "nodes", "source_hash"));
         assert!(column_exists(&conn, "nodes", "source_id"));
         assert!(!table_exists(&conn, "slice_cache"));

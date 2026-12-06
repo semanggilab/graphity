@@ -201,6 +201,10 @@ traversal are bounded, evidence IDs are scope-filtered, and cursors are tied to
 the query scope and graph generation. The same service is available through the
 MCP `query_graph` tool. Freshness and coverage checks are incomplete: responses
 report `unknown` or `stale`, set `partial: true`, and the CLI exits 4.
+For ordinary repositories with an in-root `.git` directory, ingest records the
+observed Git revision and branch; query reports `stale` if they change. Git
+metadata checks are bounded to eight sources per query; other layouts remain
+unknown and the warning remains present.
 
 ## Command reference
 

@@ -78,6 +78,7 @@ fn run(
     fingerprint: &str,
     build: &mut Builder<'_>,
 ) -> Result<IngestReport> {
+    let revision_before = crate::source_revision::observe(root);
     let hints = store.stat_hints(source_id)?;
     let scan = scan_source(root, fingerprint, &hints, &opts.scan)
         .with_context(|| format!("scanning {}", root.display()))?;
@@ -88,11 +89,21 @@ fn run(
         .map(|f| (f.relative_path.clone(), f.content_hash.clone()))
         .collect();
     let max = opts.scan.max_file_bytes;
-    let index = store.index_incremental(source_id, &scan.files, fingerprint, &mut |p| {
+    let mut index = store.index_incremental(source_id, &scan.files, fingerprint, &mut |p| {
         let expected = hashes.get(p).ok_or("path not in scan")?;
         let bytes = read_checked(&canon, p, max, expected)?;
         build(p, &bytes)
     })?;
+    let revision_after = crate::source_revision::observe(root);
+    let stable_revision = if revision_before == revision_after && index.failed.is_empty() {
+        revision_after
+            .map(|revision| serde_json::to_string(&revision))
+            .transpose()?
+    } else {
+        None
+    };
+    store.set_source_revision(source_id, stable_revision.as_deref())?;
+    index.generation = store.current_generation()?;
     Ok(IngestReport {
         scanned: scan.files.len(),
         hashed: scan.hashed,
