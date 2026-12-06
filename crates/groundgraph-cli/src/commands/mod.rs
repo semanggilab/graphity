@@ -28,6 +28,7 @@ pub mod output;
 pub mod port_coverage;
 pub mod propose;
 pub mod questions;
+pub mod query;
 pub mod route_coverage;
 pub mod schema_index;
 pub mod search;

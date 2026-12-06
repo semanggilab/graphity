@@ -198,7 +198,7 @@ Or point any stdio-capable MCP client (Cursor, Claude Desktop, …) at that comm
 }
 ```
 
-It advertises these tools, each with a JSON-Schema `inputSchema`: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, `check_drift`. Business-logic candidates are exposed through `context_pack` / `explain_symbol` (there are no separate candidate tools), matching the CLI's evidence-then-confirm model.
+It advertises these tools, each with a JSON-Schema `inputSchema`: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, `check_drift`, `query_graph`. `query_graph` searches one registered Graphity workspace and reports freshness and coverage warnings. Business-logic candidates are exposed through `context_pack` / `explain_symbol` (there are no separate candidate tools), matching the CLI's evidence-then-confirm model.
 
 Agent policy:
 

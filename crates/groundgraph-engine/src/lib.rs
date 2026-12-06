@@ -269,3 +269,5 @@ pub mod prelude {
         TestSuggestionsOptions, TestSuggestionsReport, TreeSitterLangResult,
     };
 }
+
+pub mod workspace_query;

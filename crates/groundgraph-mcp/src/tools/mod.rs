@@ -24,6 +24,7 @@ mod dead_code;
 mod explain_symbol;
 mod get_subgraph;
 mod impact_tool;
+mod query_graph;
 mod search_graph;
 mod validate;
 
@@ -40,6 +41,7 @@ pub fn descriptors() -> Vec<ToolDescriptor> {
         dead_code::descriptor(),
         context_pack::descriptor(),
         check_drift::descriptor(),
+        query_graph::descriptor(),
     ]
 }
 
@@ -53,6 +55,7 @@ pub fn is_known(name: &str) -> bool {
             | "dead_code"
             | "context_pack"
             | "check_drift"
+            | "query_graph"
     )
 }
 
@@ -76,6 +79,7 @@ pub fn call(server: &Server, name: &str, args: &Value) -> Result<Value> {
         "dead_code" => dead_code::call(server, args),
         "context_pack" => context_pack::call(server, args),
         "check_drift" => check_drift::call(server, args),
+        "query_graph" => query_graph::call(args),
         other => Err(anyhow!("unknown tool `{other}`")),
     }
 }

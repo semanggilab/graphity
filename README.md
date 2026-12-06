@@ -193,6 +193,15 @@ given. The legacy GroundGraph code indexers (`index`, `schema-index`, ...) still
 use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
 only generic command workers are supported.
 
+`groundgraph query --workspace <ws> [--project <project>] [--source <source>]
+[--limit N] [--max-depth N] [--cursor <cursor>] <query>` searches the registered
+workspace and emits JSON. Project and source filters intersect; shared sources
+are included with a project unless a source filter excludes them. Results and
+traversal are bounded, evidence IDs are scope-filtered, and cursors are tied to
+the query scope and graph generation. The same service is available through the
+MCP `query_graph` tool. Freshness and coverage checks are incomplete: responses
+report `unknown` or `stale`, set `partial: true`, and the CLI exits 4.
+
 ## Command reference
 
 Run `groundgraph --help` (or `groundgraph <command> --help`) for the full, authoritative list. The most-used commands:

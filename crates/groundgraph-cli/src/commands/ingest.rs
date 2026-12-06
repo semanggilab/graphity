@@ -28,7 +28,7 @@ pub struct IngestRunArgs {
 }
 
 /// `$GRAPHITY_HOME` or `~/.graphity` (ADR-011): never inside an indexed repo.
-fn default_registry() -> Result<PathBuf> {
+pub(crate) fn default_registry() -> Result<PathBuf> {
     let home = match std::env::var_os("GRAPHITY_HOME") {
         Some(h) => PathBuf::from(h),
         None => PathBuf::from(

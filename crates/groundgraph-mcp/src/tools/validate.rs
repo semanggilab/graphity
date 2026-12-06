@@ -58,7 +58,7 @@ pub(crate) fn validate_arguments(schema: &Value, args: &Value) -> Result<(), Str
 }
 
 /// Validate one value against a (sub-)schema: `type`, `enum`, `minimum`, and
-/// `items` for arrays. `path` names the offending field for error messages.
+/// `maximum`, string length and `items` for arrays. `path` names the offending field for error messages.
 fn validate_value(schema: &Value, value: &Value, path: &str) -> Result<(), String> {
     if let Some(ty) = schema.get("type").and_then(|t| t.as_str()) {
         if !type_matches(ty, value) {
@@ -82,6 +82,30 @@ fn validate_value(schema: &Value, value: &Value, path: &str) -> Result<(), Strin
             if n < min {
                 return Err(format!("argument `{path}` must be >= {min}, got {n}"));
             }
+        }
+    }
+    if let Some(max) = schema.get("maximum").and_then(|m| m.as_f64()) {
+        if let Some(n) = value.as_f64() {
+            if n > max {
+                return Err(format!("argument `{path}` must be <= {max}, got {n}"));
+            }
+        }
+    }
+    if let Some(s) = value.as_str() {
+        let len = s.chars().count();
+        if schema
+            .get("minLength")
+            .and_then(Value::as_u64)
+            .is_some_and(|min| (len as u64) < min)
+        {
+            return Err(format!("argument `{path}` is too short"));
+        }
+        if schema
+            .get("maxLength")
+            .and_then(Value::as_u64)
+            .is_some_and(|max| (len as u64) > max)
+        {
+            return Err(format!("argument `{path}` is too long"));
         }
     }
     if let Some(items) = schema.get("items") {

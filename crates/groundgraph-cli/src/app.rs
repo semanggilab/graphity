@@ -139,6 +139,8 @@ enum Commands {
     /// semantic worker; external workers are denied unless explicitly allowed).
     #[command(name = "ingest")]
     Ingest(IngestArgs),
+    /// Search the indexed graph of one registered workspace.
+    Query(QueryArgs),
     /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
     /// 常量边界，给出每个符号的确定性单测清单（分支多者优先）。不会写测试。
     #[command(name = "suggest-tests")]
@@ -407,6 +409,25 @@ struct IngestArgs {
     allow_external: bool,
     #[arg(long)]
     json: bool,
+}
+
+#[derive(Debug, clap::Args)]
+struct QueryArgs {
+    #[arg(long)]
+    workspace: String,
+    #[arg(long)]
+    project: Option<String>,
+    #[arg(long)]
+    source: Option<String>,
+    #[arg(long, default_value_t = 30)]
+    limit: usize,
+    #[arg(long, default_value_t = 3)]
+    max_depth: usize,
+    #[arg(long)]
+    cursor: Option<String>,
+    #[arg(long)]
+    registry: Option<PathBuf>,
+    query: String,
 }
 
 #[derive(Debug, clap::Args)]
@@ -1368,6 +1389,7 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::GraphEquiv(_) => "graph-equiv",
         Commands::SchemaIndex(_) => "schema-index",
         Commands::Ingest(_) => "ingest",
+        Commands::Query(_) => "query",
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
         Commands::Stats(_) => "stats",
@@ -1745,6 +1767,15 @@ fn dispatch(cli: Cli) -> Result<u8> {
             json: args.json,
         })
         .map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Query(args) => {
+            let mut request = groundgraph_engine::workspace_query::QueryRequest::new(args.workspace, args.query);
+            request.project = args.project;
+            request.source = args.source;
+            request.limit = args.limit;
+            request.max_depth = args.max_depth;
+            request.cursor = args.cursor;
+            commands::query::run(&request, args.registry)
+        },
         Commands::SchemaIndex(args) => {
             commands::schema_index::run(commands::schema_index::SchemaIndexRunArgs {
                 repo_root: cli.repo_root.clone(),
