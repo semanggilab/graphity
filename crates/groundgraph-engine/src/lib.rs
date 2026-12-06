@@ -66,6 +66,7 @@ pub mod lsp_probe;
 pub mod media_extract;
 pub mod network;
 pub mod office_extract;
+pub mod orchestration;
 pub mod path_class;
 pub mod php_treesitter;
 pub mod port_coverage;

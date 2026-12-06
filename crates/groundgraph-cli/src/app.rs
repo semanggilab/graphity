@@ -153,6 +153,14 @@ enum Commands {
     Snapshot(commands::snapshot::SnapshotArgs),
     /// Traceability coverage, drift, conservative test selection, architecture and security checks (T2.05).
     Intel(commands::intel::IntelArgs),
+    /// Orchestrator status event for a workspace (poll with --since-generation).
+    Events(commands::orchestrate::EventsArgs),
+    /// Verification controller: gate a task's requirements and select checks (never runs tests).
+    VerifyPlan(commands::orchestrate::VerifyPlanArgs),
+    /// Brownfield onboarding: inspect a repository read-only and propose (or --apply) source registration.
+    Onboard(commands::orchestrate::OnboardArgs),
+    /// Release integration: gate, pin an immutable snapshot and emit a release evidence manifest.
+    Release(commands::orchestrate::ReleaseArgs),
     /// Restore a verified backup into a new isolated home.
     Restore(RestoreArgs),
     /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
@@ -1508,6 +1516,10 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::Backup(_) => "backup",
         Commands::Snapshot(_) => "snapshot",
         Commands::Intel(_) => "intel",
+        Commands::Events(_) => "events",
+        Commands::VerifyPlan(_) => "verify-plan",
+        Commands::Onboard(_) => "onboard",
+        Commands::Release(_) => "release",
         Commands::Restore(_) => "restore",
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
@@ -1969,6 +1981,10 @@ fn dispatch(cli: Cli) -> Result<u8> {
                 Ok(exit_code::EXIT_SUCCESS)
             }
         },
+        Commands::Events(args) => commands::orchestrate::events(args).map(|()| exit_code::EXIT_SUCCESS),
+        Commands::VerifyPlan(args) => commands::orchestrate::verify_plan(args).map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Onboard(args) => commands::orchestrate::onboard(args).map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Release(args) => commands::orchestrate::release(args).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Intel(args) => commands::intel::run(args).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Snapshot(args) => commands::snapshot::run(args.action).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Backup(args) => {

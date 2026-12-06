@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 use crate::protocol::ToolDescriptor;
 use crate::server::Server;
 
+mod agent_workflow;
 mod check_drift;
 mod context_pack;
 mod dead_code;
@@ -56,6 +57,9 @@ pub fn descriptors() -> Vec<ToolDescriptor> {
         workspace_access::impact_descriptor(),
         workspace_update::descriptor(),
     ]
+    .into_iter()
+    .chain(agent_workflow::descriptors())
+    .collect()
 }
 
 pub fn is_known(name: &str) -> bool {
@@ -79,7 +83,7 @@ pub fn is_known(name: &str) -> bool {
             | "get_source_evidence"
             | "impact_analysis"
             | "update_graph"
-    )
+    ) || agent_workflow::NAMES.contains(&name)
 }
 
 pub(crate) fn is_graphity(name: &str) -> bool {
@@ -96,7 +100,7 @@ pub(crate) fn is_graphity(name: &str) -> bool {
             | "get_source_evidence"
             | "impact_analysis"
             | "update_graph"
-    )
+    ) || agent_workflow::NAMES.contains(&name)
 }
 
 /// Validate `args` against the named tool's advertised `inputSchema` (#89).
@@ -121,6 +125,7 @@ pub fn call(server: &Server, name: &str, args: &Value) -> Result<Value> {
         "check_drift" => check_drift::call(server, args),
         "query_graph" | "search_nodes" => query_graph::call(args),
         "update_graph" => workspace_update::call(args),
+        n if agent_workflow::NAMES.contains(&n) => agent_workflow::call(n, args),
         "list_workspaces" | "list_projects" | "list_sources" => registry_read::call(name, args),
         "get_relationships"
         | "get_index_status"

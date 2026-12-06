@@ -201,6 +201,17 @@ const _: fn() = || {
 };
 
 impl Store {
+    /// Open an existing graph database strictly read-only (no creation, no
+    /// migration, no writes). Read APIs such as snapshots work; any write fails.
+    pub fn open_read_only(path: impl AsRef<Path>) -> StoreResult<Self> {
+        let path = path.as_ref().to_path_buf();
+        let conn = Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(StoreError::sqlite)?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .map_err(StoreError::sqlite)?;
+        Ok(Self { conn, path })
+    }
+
     /// Open (or create) the SQLite database at `path`.
     pub fn open(path: impl AsRef<Path>) -> StoreResult<Self> {
         let path = path.as_ref().to_path_buf();
