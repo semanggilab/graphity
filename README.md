@@ -98,7 +98,7 @@ Interfaces: CLI and MCP exist today; REST and the SDK are planned for T3. The fi
 | T2 | v0.2.0 | PDF/Office/media, concurrent branch/worktree views of indexed projects, history, deeper engineering intelligence |
 | T3 | v1.0.0 | Provider ecosystem, production security, observability, on-demand visualization, installer, REST and public SDK |
 
-Only part of T1 is implemented; the sections below describe what works today.
+T1 and the T2 modules T2.01–T2.06 are implemented (T2 verification gates are tracked in the task ledger); the sections below describe what works today. T2 guides: [office/media](docs/graphity-office-media.md), [revision views](docs/graphity-revision-views.md), [history](docs/graphity-history.md), [intelligence](docs/graphity-intelligence.md), [integration](docs/graphity-integration.md).
 
 ### Current status of code and claim ingestion
 

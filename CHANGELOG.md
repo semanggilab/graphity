@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Graphity T2 scope (implemented; scripted verification gate pending)
+
+- **T2.01/T2.02** PDF/DOCX/PPTX/XLSX extraction with page/slide/cell anchors, opt-in OCR, and consented vision/transcription workers with explicit coverage (`docs/graphity-office-media.md`).
+- **T2.03** isolated branch/worktree revision views: `source add-view|views|switch-view|remove-view`, registry schema v2, ADR-0003 (`docs/graphity-revision-views.md`).
+- **T2.04** content-addressed snapshots, historical query, diff, retention and GC: `snapshot ...`, graph schema v12, ADR-0004 (`docs/graphity-history.md`).
+- **T2.05** `intel`: traceability coverage, drift, conservative test selection, architecture and security checks (`docs/graphity-intelligence.md`).
+- **T2.06** `events`, `verify-plan`, `onboard`, `release` and read-only MCP tools for agent workflows (`docs/graphity-integration.md`).
+- Fixed: flaky `command_provider` oversize check (SIGPIPE race).
+
 ### Documentation and packaging
 
 - Added `docs/graphity-overview.md`, `docs/graphity-workspace.md` and ADR-0002; documented `GRAPHITY_*` variables and the query partial exit code `4`.
