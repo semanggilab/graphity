@@ -1084,7 +1084,7 @@ mod tests {
         let writer = super::Registry::open(&path).unwrap();
         writer
             .conn
-            .execute("INSERT INTO schema_version(version) VALUES(2)", [])
+            .execute("INSERT INTO schema_version(version) VALUES(3)", [])
             .unwrap();
         drop(writer);
         assert!(super::Registry::open_read_only(&path).is_err());

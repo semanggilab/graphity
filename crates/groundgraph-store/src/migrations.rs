@@ -271,7 +271,10 @@ mod tests {
             )
             .unwrap();
         assert_eq!(count, 1);
-        assert_eq!(applied_versions(&conn).last(), Some(&11));
+        assert_eq!(
+            applied_versions(&conn).last(),
+            Some(&i32::try_from(MIGRATIONS.len()).unwrap())
+        );
     }
 
     #[test]
