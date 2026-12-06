@@ -54,11 +54,23 @@ pub struct Server {
     /// explicit `repo_root` argument. Resolved at startup so each tool
     /// handler does not have to know about CLI flags / env vars.
     pub default_repo_root: PathBuf,
+    graphity_only: bool,
 }
 
 impl Server {
     pub fn new(default_repo_root: PathBuf) -> Self {
-        Self { default_repo_root }
+        Self {
+            default_repo_root,
+            graphity_only: false,
+        }
+    }
+
+    /// Graphity mode requires workspace selectors and excludes legacy repo tools.
+    pub fn new_graphity(default_repo_root: PathBuf) -> Self {
+        Self {
+            default_repo_root,
+            graphity_only: true,
+        }
     }
 
     /// Pump messages between the given reader and writer. Returns when
@@ -200,7 +212,7 @@ impl Server {
                     "listChanged": false,
                 }
             },
-            "instructions": AGENT_INSTRUCTIONS,
+            "instructions": if self.graphity_only { "Graphity tools require a registered workspace. Query results report freshness and coverage warnings." } else { AGENT_INSTRUCTIONS },
         })
     }
 
@@ -208,6 +220,7 @@ impl Server {
     fn tool_entries(&self) -> Vec<Value> {
         tools::descriptors()
             .iter()
+            .filter(|d| tools::is_graphity(d.name) == self.graphity_only)
             .map(|d| {
                 json!({
                     "name": d.name,
@@ -254,7 +267,7 @@ impl Server {
             .get("arguments")
             .cloned()
             .unwrap_or_else(|| json!({}));
-        if !tools::is_known(&name) {
+        if !tools::is_known(&name) || tools::is_graphity(&name) != self.graphity_only {
             return Response::error(
                 id,
                 INVALID_PARAMS,

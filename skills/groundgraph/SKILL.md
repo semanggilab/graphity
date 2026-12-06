@@ -198,7 +198,7 @@ Or point any stdio-capable MCP client (Cursor, Claude Desktop, …) at that comm
 }
 ```
 
-It advertises these tools, each with a JSON-Schema `inputSchema`: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, `check_drift`, `query_graph`. `query_graph` searches one registered Graphity workspace and reports freshness and coverage warnings. Business-logic candidates are exposed through `context_pack` / `explain_symbol` (there are no separate candidate tools), matching the CLI's evidence-then-confirm model.
+It advertises these tools, each with a JSON-Schema `inputSchema`: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, `check_drift`, `query_graph`, `list_workspaces`, `list_projects`, `list_sources`, `get_relationships`, `get_index_status`, `get_source_evidence`, `impact_analysis`, `update_graph`. Graphity tools require `groundgraph-mcp --graphity`; `update_graph` additionally requires server-side `GRAPHITY_MCP_ALLOW_WRITE=1` and the workspace UUID in `GRAPHITY_MCP_WRITE_WORKSPACES`. `query_graph` searches one registered Graphity workspace and reports freshness and coverage warnings. Business-logic candidates are exposed through `context_pack` / `explain_symbol` (there are no separate candidate tools), matching the CLI's evidence-then-confirm model.
 
 Agent policy:
 

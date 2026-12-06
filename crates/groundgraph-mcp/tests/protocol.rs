@@ -150,7 +150,6 @@ fn dispatcher_tools_list_advertises_tools_with_input_schemas() {
         "dead_code",
         "context_pack",
         "check_drift",
-        "query_graph",
     ];
     assert_eq!(names, expected, "tools list must match the canonical order");
     for tool in tools {

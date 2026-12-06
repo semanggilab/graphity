@@ -1,10 +1,7 @@
 //! Workspace-bound Graphity search; the registry is selected by server process
 //! configuration, never by an untrusted tool argument.
-use std::path::PathBuf;
-
 use anyhow::{anyhow, Result};
 use groundgraph_engine::workspace_query::{query_workspace, QueryRequest};
-use groundgraph_store::registry::Registry;
 use serde_json::{json, Value};
 
 use super::object_schema;
@@ -35,16 +32,7 @@ pub fn call(args: &Value) -> Result<Value> {
         .get("query")
         .and_then(Value::as_str)
         .ok_or_else(|| anyhow!("query required"))?;
-    let home = match std::env::var_os("GRAPHITY_HOME") {
-        Some(path) => PathBuf::from(path),
-        None => PathBuf::from(std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME is not set"))?)
-            .join(".graphity"),
-    };
-    let path = home.join("registry.sqlite");
-    if !path.is_file() {
-        return Err(anyhow!("workspace registry does not exist"));
-    }
-    let registry = Registry::open(path)?;
+    let registry = super::graphity_registry()?;
     let mut request = QueryRequest::new(workspace, query);
     request.project = args
         .get("project")
@@ -59,11 +47,10 @@ pub fn call(args: &Value) -> Result<Value> {
         .and_then(Value::as_str)
         .map(str::to_owned);
     if let Some(limit) = args.get("limit") {
-        request.limit = usize::try_from(limit.as_u64().ok_or_else(|| anyhow!("invalid limit"))?)?;
+        request.limit = super::bounded_integer(limit, 100)?;
     }
     if let Some(depth) = args.get("max_depth") {
-        request.max_depth =
-            usize::try_from(depth.as_u64().ok_or_else(|| anyhow!("invalid depth"))?)?;
+        request.max_depth = super::bounded_integer(depth, 3)?;
     }
     Ok(serde_json::to_value(query_workspace(&registry, &request)?)?)
 }

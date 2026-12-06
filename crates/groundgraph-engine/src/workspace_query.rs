@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
-use groundgraph_store::registry::Registry;
-use rusqlite::{params, Connection, OpenFlags};
+use groundgraph_store::registry::{Registry, Source, Workspace};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -85,31 +85,29 @@ pub struct QueryEdge {
     pub evidence_truncated: bool,
 }
 
-/// Search an existing workspace without opening or indexing source files.
-pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<QueryResponse> {
-    if request.query.trim().is_empty()
-        || request.query.len() > 4096
-        || !(1..=100).contains(&request.limit)
-        || request.max_depth > 3
-    {
-        return Err(InvalidQuery("query must be nonempty, limit 1-100 and depth at most 3").into());
-    }
-    let ws = registry.resolve_workspace(&request.workspace)?;
-    let project = request
-        .project
-        .as_ref()
+type SourceScope = (Workspace, Vec<Source>, BTreeMap<String, Option<String>>);
+
+fn resolve_scope(
+    registry: &Registry,
+    workspace: &str,
+    project: Option<&str>,
+    source: Option<&str>,
+) -> Result<SourceScope> {
+    let ws = registry.resolve_workspace(workspace)?;
+    let project = project
         .map(|p| registry.resolve_project(&ws.id, p))
         .transpose()?;
-    let source = request
-        .source
-        .as_ref()
+    let source = source
         .map(|s| registry.resolve_source(&ws.id, s))
         .transpose()?;
     if source.as_ref().is_some_and(|s| !s.enabled) {
         return Err(InvalidQuery("source is disabled").into());
     }
-    let sources: Vec<_> = registry
-        .list_sources(&ws.id, None)?
+    let registered_sources = registry.list_sources_bounded(&ws.id, None)?;
+    if registered_sources.len() > 1000 {
+        return Err(InvalidQuery("too many sources in query scope").into());
+    }
+    let sources: Vec<_> = registered_sources
         .into_iter()
         .filter(|s| s.enabled)
         .filter(|s| {
@@ -119,48 +117,358 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         })
         .filter(|s| source.as_ref().is_none_or(|selected| selected.id == s.id))
         .collect();
-    let allowed: BTreeMap<String, Option<String>> = sources
+    let allowed = sources
         .iter()
         .map(|s| (s.id.clone(), s.project_id.clone()))
         .collect();
-    if allowed.len() > 1000 {
-        return Err(InvalidQuery("too many sources in query scope").into());
+    Ok((ws, sources, allowed))
+}
+
+struct IndexState {
+    generation: i64,
+    stale: bool,
+    branch_stale: bool,
+    revisions: BTreeMap<String, crate::source_revision::SourceRevision>,
+}
+
+fn index_state(tx: &Transaction<'_>, scope: &str, sources: &[Source]) -> Result<IndexState> {
+    let generation = tx.query_row("SELECT generation FROM graph_state WHERE id=1", [], |r| {
+        r.get(0)
+    })?;
+    let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM dirty_journal WHERE source_id IN (SELECT value FROM json_each(?1)))", [scope], |r| r.get(0))?;
+    let mut revisions = BTreeMap::new();
+    {
+        let mut stmt = tx.prepare("SELECT source_id,identity_json FROM source_revision WHERE source_id IN (SELECT value FROM json_each(?1)) ORDER BY source_id LIMIT 1001")?;
+        let records = stmt.query_map([scope], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        for record in records {
+            let (id, json) = record?;
+            revisions.insert(id, serde_json::from_str(&json)?);
+        }
     }
+    let branch_stale = sources
+        .iter()
+        .filter(|s| revisions.contains_key(&s.id))
+        .take(8)
+        .any(|s| {
+            crate::source_revision::observe(&s.root_path)
+                .is_some_and(|current| revisions.get(&s.id) != Some(&current))
+        });
+    Ok(IndexState {
+        generation,
+        stale,
+        branch_stale,
+        revisions,
+    })
+}
+
+fn state_warnings(state: &IndexState) -> Vec<String> {
+    let mut warnings = vec!["source freshness and coverage have not been checked".into()];
+    if state.stale {
+        warnings.push("some scoped files are stale after an indexing failure".into());
+    }
+    if state.branch_stale {
+        warnings.push("source Git revision or branch changed since indexing".into());
+    }
+    if state.revisions.len() > 8 {
+        warnings.push("Git revision checks are limited to eight sources per query".into());
+    }
+    warnings
+}
+
+#[derive(Serialize)]
+pub struct IndexStatus {
+    pub workspace_id: String,
+    pub indexed: bool,
+    pub generation: Option<i64>,
+    pub freshness: &'static str,
+    pub partial: bool,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct SourceEvidence {
+    pub id: String,
+    pub source_id: String,
+    pub artifact_id: String,
+    pub relative_path: String,
+    pub kind: String,
+    pub locator: Option<String>,
+    pub revision: Option<String>,
+    pub content_hash: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct EvidenceResponse {
+    pub workspace_id: String,
+    pub generation: i64,
+    pub freshness: &'static str,
+    pub partial: bool,
+    pub warnings: Vec<String>,
+    pub evidence: Option<SourceEvidence>,
+}
+
+#[derive(Serialize)]
+pub struct ImpactCandidate {
+    pub node_id: String,
+    pub source_id: String,
+    pub path: Option<String>,
+    pub kind: String,
+    /// Candidate relation only; this does not prove implementation or tests.
+    pub method: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ImpactResponse {
+    pub workspace_id: String,
+    pub generation: i64,
+    pub freshness: &'static str,
+    pub partial: bool,
+    pub truncated: bool,
+    pub warnings: Vec<String>,
+    pub candidates: Vec<ImpactCandidate>,
+}
+
+/// Find changed indexed nodes and linked candidates up to three hops.
+pub fn impact_analysis(
+    registry: &Registry,
+    workspace: &str,
+    project: Option<&str>,
+    source: Option<&str>,
+    paths: &[String],
+) -> Result<ImpactResponse> {
+    if paths.is_empty()
+        || paths.len() > 100
+        || paths.iter().any(|p| {
+            p.is_empty()
+                || p.len() > 4096
+                || p.contains('\\')
+                || std::path::Path::new(p).is_absolute()
+                || std::path::Path::new(p)
+                    .components()
+                    .any(|c| !matches!(c, std::path::Component::Normal(_)))
+        })
+    {
+        return Err(InvalidQuery("changed paths must be bounded relative paths").into());
+    }
+    let (ws, sources, allowed) = resolve_scope(registry, workspace, project, source)?;
+    let path = registry.workspace_db_path_checked(&ws)?;
+    if !path.is_file() {
+        return Err(InvalidQuery("workspace graph does not exist; index a source first").into());
+    }
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let tx = conn.unchecked_transaction()?;
+    let scope = serde_json::to_string(&allowed.keys().collect::<Vec<_>>())?;
+    let state = index_state(&tx, &scope, &sources)?;
+    let mut candidates = BTreeMap::new();
+    let mut truncated = false;
+    {
+        let mut stmt = tx.prepare("SELECT id,source_id,path,kind FROM nodes WHERE path IN (SELECT value FROM json_each(?1)) AND source_id IN (SELECT value FROM json_each(?2)) ORDER BY id LIMIT 101")?;
+        let rows = stmt.query_map(params![serde_json::to_string(paths)?, scope], |r| {
+            Ok(ImpactCandidate {
+                node_id: r.get(0)?,
+                source_id: r.get(1)?,
+                path: r.get(2)?,
+                kind: r.get(3)?,
+                method: "changed",
+            })
+        })?;
+        for row in rows {
+            let node = row?;
+            if candidates.len() == 100 {
+                truncated = true;
+                break;
+            }
+            candidates.insert(node.node_id.clone(), node);
+        }
+    }
+    let mut frontier: BTreeSet<String> = candidates.keys().cloned().collect();
+    for _ in 0..3 {
+        if frontier.is_empty() {
+            break;
+        }
+        let seeds = serde_json::to_string(&frontier)?;
+        let mut stmt = tx.prepare("SELECT DISTINCT other.id,other.source_id,other.path,other.kind FROM edge_assertions e JOIN nodes a ON a.id=e.from_id JOIN nodes b ON b.id=e.to_id JOIN nodes other ON other.id=CASE WHEN e.from_id IN (SELECT value FROM json_each(?1)) THEN e.to_id ELSE e.from_id END WHERE (e.from_id IN (SELECT value FROM json_each(?1)) OR e.to_id IN (SELECT value FROM json_each(?1))) AND a.source_id IN (SELECT value FROM json_each(?2)) AND b.source_id IN (SELECT value FROM json_each(?2)) AND (e.source_id IN (SELECT value FROM json_each(?2)) OR EXISTS(SELECT 1 FROM contribution c WHERE c.target_kind='edge' AND c.target_id=e.id AND c.source_id IN (SELECT value FROM json_each(?2))) OR EXISTS(SELECT 1 FROM graph_claim c JOIN claim_evidence ce ON ce.claim_id=c.id JOIN evidence ev ON ev.id=ce.evidence_id WHERE c.edge_id=e.id AND ev.source_id IN (SELECT value FROM json_each(?2)))) ORDER BY other.id LIMIT 101")?;
+        let rows = stmt.query_map(params![seeds, scope], |r| {
+            Ok(ImpactCandidate {
+                node_id: r.get(0)?,
+                source_id: r.get(1)?,
+                path: r.get(2)?,
+                kind: r.get(3)?,
+                method: "linked_candidate",
+            })
+        })?;
+        let mut next = BTreeSet::new();
+        for row in rows {
+            let node = row?;
+            if !candidates.contains_key(&node.node_id) {
+                if candidates.len() == 100 {
+                    truncated = true;
+                    break;
+                }
+                next.insert(node.node_id.clone());
+                candidates.insert(node.node_id.clone(), node);
+            }
+        }
+        frontier = next;
+        if truncated {
+            break;
+        }
+    }
+    tx.commit()?;
+    let mut warnings = state_warnings(&state);
+    warnings
+        .push("impact is limited to three hops; missing candidates do not prove absence".into());
+    if truncated {
+        warnings.push("impact candidate limit reached".into());
+    }
+    Ok(ImpactResponse {
+        workspace_id: ws.id,
+        generation: state.generation,
+        freshness: if state.stale || state.branch_stale {
+            "stale"
+        } else {
+            "unknown"
+        },
+        partial: true,
+        truncated,
+        warnings,
+        candidates: candidates.into_values().collect(),
+    })
+}
+
+/// Return a bounded locator for evidence owned by an authorized source.
+/// Missing and out-of-scope IDs have the same response.
+pub fn get_source_evidence(
+    registry: &Registry,
+    workspace: &str,
+    project: Option<&str>,
+    source: Option<&str>,
+    evidence_id: &str,
+) -> Result<EvidenceResponse> {
+    if evidence_id.is_empty() || evidence_id.len() > 4096 {
+        return Err(InvalidQuery("invalid evidence id").into());
+    }
+    let (ws, sources, allowed) = resolve_scope(registry, workspace, project, source)?;
+    let path = registry.workspace_db_path_checked(&ws)?;
+    if !path.is_file() {
+        return Err(InvalidQuery("workspace graph does not exist; index a source first").into());
+    }
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let tx = conn.unchecked_transaction()?;
+    let scope = serde_json::to_string(&allowed.keys().collect::<Vec<_>>())?;
+    let state = index_state(&tx, &scope, &sources)?;
+    let mut result = tx.query_row("SELECT e.id,e.source_id,e.artifact_id,e.path,e.kind,CASE WHEN json_valid(e.metadata_json) THEN json_extract(e.metadata_json,'$.locator') END,CASE WHEN json_valid(e.metadata_json) THEN json_extract(e.metadata_json,'$.revision') END,e.hash FROM evidence e JOIN nodes n ON n.id=e.artifact_id AND n.source_id=e.source_id WHERE e.id=?1 AND e.source_id IN (SELECT value FROM json_each(?2)) AND length(e.path) BETWEEN 1 AND 4096 AND length(e.artifact_id)<=4096 AND length(e.kind)<=256 AND length(COALESCE(e.hash,''))<=256 AND length(COALESCE(e.metadata_json,''))<=65536", params![evidence_id, scope], |r| {
+        Ok(SourceEvidence { id:r.get(0)?, source_id:r.get(1)?, artifact_id:r.get(2)?, relative_path:r.get(3)?, kind:r.get(4)?, locator:r.get(5)?, revision:r.get(6)?, content_hash:r.get(7)? })
+    }).optional()?;
+    if let Some(evidence) = &result {
+        let path = std::path::Path::new(&evidence.relative_path);
+        let owner = sources
+            .iter()
+            .find(|source| source.id == evidence.source_id);
+        let confined = owner.is_some_and(|source| {
+            source.root_path.canonicalize().ok().as_ref() == Some(&source.root_path)
+                && source
+                    .root_path
+                    .join(path)
+                    .canonicalize()
+                    .ok()
+                    .is_some_and(|resolved| {
+                        resolved.starts_with(&source.root_path) && resolved.is_file()
+                    })
+        });
+        if !confined
+            || evidence.relative_path.contains('\\')
+            || path.is_absolute()
+            || path
+                .components()
+                .any(|part| !matches!(part, std::path::Component::Normal(_)))
+        {
+            result = None;
+        }
+    }
+    tx.commit()?;
+    Ok(EvidenceResponse {
+        workspace_id: ws.id,
+        generation: state.generation,
+        freshness: if state.stale || state.branch_stale {
+            "stale"
+        } else {
+            "unknown"
+        },
+        partial: true,
+        warnings: state_warnings(&state),
+        evidence: result,
+    })
+}
+
+pub fn workspace_status(
+    registry: &Registry,
+    workspace: &str,
+    project: Option<&str>,
+    source: Option<&str>,
+) -> Result<IndexStatus> {
+    let (ws, sources, allowed) = resolve_scope(registry, workspace, project, source)?;
+    let path = registry.workspace_db_path_checked(&ws)?;
+    if !path.is_file() {
+        return Ok(IndexStatus {
+            workspace_id: ws.id,
+            indexed: false,
+            generation: None,
+            freshness: "unknown",
+            partial: true,
+            warnings: vec!["workspace has not been indexed".into()],
+        });
+    }
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let tx = conn.unchecked_transaction()?;
+    let scope = serde_json::to_string(&allowed.keys().collect::<Vec<_>>())?;
+    let state = index_state(&tx, &scope, &sources)?;
+    tx.commit()?;
+    Ok(IndexStatus {
+        workspace_id: ws.id,
+        indexed: true,
+        generation: Some(state.generation),
+        freshness: if state.stale || state.branch_stale {
+            "stale"
+        } else {
+            "unknown"
+        },
+        partial: true,
+        warnings: state_warnings(&state),
+    })
+}
+
+/// Search an existing workspace without opening or indexing source files.
+pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<QueryResponse> {
+    if request.query.trim().is_empty()
+        || request.query.len() > 4096
+        || !(1..=100).contains(&request.limit)
+        || request.max_depth > 3
+    {
+        return Err(InvalidQuery("query must be nonempty, limit 1-100 and depth at most 3").into());
+    }
+    let (ws, sources, allowed) = resolve_scope(
+        registry,
+        &request.workspace,
+        request.project.as_deref(),
+        request.source.as_deref(),
+    )?;
     let tokens = fts_query_tokens(&request.query);
     if tokens.is_empty() {
         return Err(InvalidQuery("query has no searchable tokens").into());
     }
-    let path = registry.workspace_db_path(&ws);
+    let path = registry.workspace_db_path_checked(&ws)?;
     if !path.is_file() {
         return Err(InvalidQuery("workspace graph does not exist; index a source first").into());
     }
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let scope = serde_json::to_string(&allowed.keys().collect::<Vec<_>>())?;
     let tx = conn.unchecked_transaction()?;
-    let generation = tx.query_row("SELECT generation FROM graph_state WHERE id=1", [], |r| {
-        r.get(0)
-    })?;
-    let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM dirty_journal WHERE source_id IN (SELECT value FROM json_each(?1)))", [&scope], |r| r.get(0))?;
-    let mut revisions = BTreeMap::new();
-    {
-        let mut stmt = tx.prepare("SELECT source_id,identity_json FROM source_revision WHERE source_id IN (SELECT value FROM json_each(?1)) ORDER BY source_id LIMIT 1001")?;
-        let records = stmt.query_map([&scope], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?;
-        for record in records {
-            let (source_id, json) = record?;
-            let revision: crate::source_revision::SourceRevision = serde_json::from_str(&json)?;
-            revisions.insert(source_id, revision);
-        }
-    }
-    let branch_stale = sources
-        .iter()
-        .filter(|source| revisions.contains_key(&source.id))
-        .take(8)
-        .any(|source| {
-            crate::source_revision::observe(&source.root_path)
-                .is_some_and(|current| revisions.get(&source.id) != Some(&current))
-        });
+    let state = index_state(&tx, &scope, &sources)?;
+    let generation = state.generation;
+    let revisions = &state.revisions;
     let cursor_key = serde_json::to_vec(&(
         &ws.id,
         ws.policy_version,
@@ -200,7 +508,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
             end_line: r.get(6)?,
         })
     };
-    let mut stmt = tx.prepare("SELECT id,source_id,path,name,kind,start_line,end_line FROM nodes WHERE (id=?1 OR name=?1 COLLATE NOCASE) AND source_id IN (SELECT value FROM json_each(?2)) ORDER BY id LIMIT ?3")?;
+    let mut stmt = tx.prepare("SELECT id,source_id,path,name,kind,start_line,end_line FROM nodes WHERE (id=?1 OR name=?1 COLLATE NOCASE) AND source_id IN (SELECT value FROM json_each(?2)) ORDER BY CASE WHEN id=?1 THEN 0 ELSE 1 END,id LIMIT ?3")?;
     let mut rows = stmt
         .query_map(params![request.query.trim(), scope, fetch], map_row)?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -283,16 +591,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         }
     }
     tx.commit()?;
-    let mut warnings = vec!["source freshness and coverage have not been checked".into()];
-    if stale {
-        warnings.push("some scoped files are stale after an indexing failure".into());
-    }
-    if branch_stale {
-        warnings.push("source Git revision or branch changed since indexing".into());
-    }
-    if revisions.len() > 8 {
-        warnings.push("Git revision checks are limited to eight sources per query".into());
-    }
+    let mut warnings = state_warnings(&state);
     if truncated {
         warnings.push("result limit reached; additional matches omitted".into());
     }
@@ -305,7 +604,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
     Ok(QueryResponse {
         workspace_id: ws.id,
         generation,
-        freshness: if stale || branch_stale {
+        freshness: if state.stale || state.branch_stale {
             "stale"
         } else {
             "unknown"

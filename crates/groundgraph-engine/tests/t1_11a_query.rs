@@ -1,6 +1,8 @@
 //! V11: workspace query scope and invalid input, using synthetic documents.
 use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::workspace_query::{query_workspace, QueryRequest};
+use groundgraph_engine::workspace_query::{
+    get_source_evidence, impact_analysis, query_workspace, workspace_status, QueryRequest,
+};
 use groundgraph_store::registry::{Registry, SourceKind};
 use groundgraph_store::Store;
 
@@ -50,6 +52,23 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         .unwrap();
     }
     let mut request = QueryRequest::new("primary", "quartz sentinel");
+    let registry_db = rusqlite::Connection::open(home.path().join("registry.sqlite")).unwrap();
+    registry_db
+        .execute(
+            "UPDATE workspace SET db_path=?1 WHERE workspace_id=?2",
+            rusqlite::params![registry.workspace_db_path(&other).to_string_lossy(), ws.id],
+        )
+        .unwrap();
+    assert!(
+        query_workspace(&registry, &request).is_err(),
+        "foreign database path must fail closed"
+    );
+    registry_db
+        .execute(
+            "UPDATE workspace SET db_path=?1 WHERE workspace_id=?2",
+            rusqlite::params![ws.db_path, ws.id],
+        )
+        .unwrap();
     let all = query_workspace(&registry, &request).unwrap();
     assert_eq!(all.results.len(), 3);
     let first_id = all
@@ -71,6 +90,22 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         .results
         .iter()
         .any(|result| result.node_id == first_id));
+    let source_a = registry.resolve_source("primary", "a").unwrap();
+    let imposter = format!("{}::000-imposter", source_a.id);
+    let mut graph = Store::open(registry.workspace_db_path(&ws)).unwrap();
+    graph
+        .connection()
+        .execute(
+            "INSERT INTO nodes(id,kind,source_id,name) VALUES(?1,'doc_section',?2,?3)",
+            rusqlite::params![imposter, source_a.id, first_id],
+        )
+        .unwrap();
+    let mut exact_request = QueryRequest::new("primary", &first_id);
+    exact_request.limit = 1;
+    assert_eq!(
+        query_workspace(&registry, &exact_request).unwrap().results[0].node_id,
+        first_id
+    );
     let edge = groundgraph_core::EdgeAssertion::declared(
         groundgraph_core::ArtifactId::new(first_id.clone()),
         groundgraph_core::ArtifactId::new(second_id.clone()),
@@ -78,7 +113,6 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         groundgraph_core::EdgeSource::Markdown,
     );
     let edge_id = edge.id.to_string();
-    let mut graph = Store::open(registry.workspace_db_path(&ws)).unwrap();
     graph.upsert_edges_bulk(&[edge]).unwrap();
     graph
         .connection()
@@ -178,6 +212,62 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
     request.project = Some("first".into());
     let first = query_workspace(&registry, &request).unwrap();
     assert_eq!(first.results.len(), 2); // project and shared source
+    let impact = impact_analysis(
+        &registry,
+        "primary",
+        Some("first"),
+        None,
+        &["guide.md".into()],
+    )
+    .unwrap();
+    assert!(impact.partial);
+    let hidden_source = registry.resolve_source("primary", "b").unwrap().id;
+    assert!(impact
+        .candidates
+        .iter()
+        .all(|node| node.source_id != hidden_source));
+    assert!(!impact.candidates.is_empty());
+    let source_a = registry.resolve_source("primary", "a").unwrap();
+    let ids = ["seed", "middle", "tail"].map(|local| format!("{}::{local}", source_a.id));
+    for (id, path) in ids.iter().zip(["seed.md", "middle.md", "tail.md"]) {
+        graph
+            .connection()
+            .execute(
+                "INSERT INTO nodes(id,kind,source_id,path) VALUES(?1,'doc_section',?2,?3)",
+                rusqlite::params![id, source_a.id, path],
+            )
+            .unwrap();
+    }
+    for pair in ids.windows(2) {
+        let edge = groundgraph_core::EdgeAssertion::declared(
+            groundgraph_core::ArtifactId::new(&pair[0]),
+            groundgraph_core::ArtifactId::new(&pair[1]),
+            groundgraph_core::EdgeKind::References,
+            groundgraph_core::EdgeSource::Markdown,
+        );
+        let id = edge.id.to_string();
+        graph.upsert_edges_bulk(&[edge]).unwrap();
+        graph
+            .connection()
+            .execute(
+                "UPDATE edge_assertions SET source_id=?1 WHERE id=?2",
+                rusqlite::params![source_a.id, id],
+            )
+            .unwrap();
+    }
+    let transitive = impact_analysis(
+        &registry,
+        "primary",
+        Some("first"),
+        None,
+        &["seed.md".into()],
+    )
+    .unwrap();
+    assert!(transitive
+        .candidates
+        .iter()
+        .any(|c| c.node_id == ids[2] && c.method == "linked_candidate"));
+    assert!(impact_analysis(&registry, "primary", None, None, &["../escape".into()]).is_err());
     let proof = first
         .edges
         .iter()
@@ -185,6 +275,44 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         .unwrap();
     assert_eq!(proof.evidence_ids.len(), 1);
     assert!(proof.evidence_ids[0].contains("proof-a"));
+    let visible_evidence = get_source_evidence(
+        &registry,
+        "primary",
+        Some("first"),
+        None,
+        &proof.evidence_ids[0],
+    )
+    .unwrap();
+    assert!(visible_evidence.partial);
+    assert_eq!(visible_evidence.evidence.unwrap().relative_path, "guide.md");
+    let hidden_id = format!(
+        "{}::proof-b",
+        registry.resolve_source("primary", "b").unwrap().id
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        std::fs::remove_file(a.path().join("guide.md")).unwrap();
+        symlink(foreign.path().join("guide.md"), a.path().join("guide.md")).unwrap();
+        let escaped = get_source_evidence(
+            &registry,
+            "primary",
+            Some("first"),
+            None,
+            &proof.evidence_ids[0],
+        )
+        .unwrap();
+        assert!(
+            escaped.evidence.is_none(),
+            "evidence must not return a path escaping its source"
+        );
+    }
+    assert!(
+        get_source_evidence(&registry, "primary", Some("first"), None, &hidden_id)
+            .unwrap()
+            .evidence
+            .is_none()
+    );
     assert!(
         first
             .edges
@@ -303,4 +431,16 @@ fn query_marks_registered_source_stale_when_branch_changes() {
     let result = query_workspace(&registry, &request).unwrap();
     assert_eq!(result.freshness, "stale");
     assert!(result.partial);
+}
+
+#[test]
+fn status_of_a_new_workspace_reports_no_index_without_creating_one() {
+    let home = tempfile::tempdir().unwrap();
+    let mut registry = Registry::open(home.path().join("registry.sqlite")).unwrap();
+    let ws = registry.create_workspace("new", "New").unwrap();
+    let status = workspace_status(&registry, "new", None, None).unwrap();
+    assert!(!status.indexed);
+    assert!(status.generation.is_none());
+    assert!(status.partial);
+    assert!(!registry.workspace_db_path(&ws).exists());
 }

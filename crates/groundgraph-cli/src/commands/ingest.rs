@@ -50,11 +50,16 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     if !source.enabled {
         return Err(anyhow!("source `{}` is disabled", source.slug));
     }
-    let mut store = Store::open(registry.workspace_db_path(&ws)).context("opening workspace graph")?;
+    let mut store =
+        Store::open(registry.workspace_db_path_checked(&ws)?).context("opening workspace graph")?;
     store.migrate()?;
     let opts = IngestOptions::default();
-    let mode = Mode::parse(&args.mode)
-        .ok_or_else(|| anyhow!("unknown --mode `{}` (structural|semantic|adaptive|deep)", args.mode))?;
+    let mode = Mode::parse(&args.mode).ok_or_else(|| {
+        anyhow!(
+            "unknown --mode `{}` (structural|semantic|adaptive|deep)",
+            args.mode
+        )
+    })?;
     if args.semantic_worker.is_none() && matches!(mode, Mode::Semantic | Mode::Deep) {
         return Err(anyhow!("--mode {} requires --semantic-worker", args.mode));
     }
@@ -85,10 +90,19 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
                 },
             );
             let ctx = format!("policy:{}|mode:{}", ws.policy_version, mode.as_str());
-            ingest_semantic(&mut store, &source.id, &source.root_path, &opts, &mut controller, &ctx)?
+            ingest_semantic(
+                &mut store,
+                &source.id,
+                &source.root_path,
+                &opts,
+                &mut controller,
+                &ctx,
+            )?
         }
     };
-    let allowed_sources = registry.list_sources(&ws.id, None)?.into_iter()
+    let allowed_sources = registry
+        .list_sources(&ws.id, None)?
+        .into_iter()
         .filter(|s| s.enabled)
         .map(|s| s.id)
         .collect();
@@ -135,6 +149,9 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     if report.index.failed.is_empty() {
         Ok(())
     } else {
-        Err(anyhow!("{} file(s) failed and remain stale", report.index.failed.len()))
+        Err(anyhow!(
+            "{} file(s) failed and remain stale",
+            report.index.failed.len()
+        ))
     }
 }

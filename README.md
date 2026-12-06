@@ -199,12 +199,19 @@ workspace and emits JSON. Project and source filters intersect; shared sources
 are included with a project unless a source filter excludes them. Results and
 traversal are bounded, evidence IDs are scope-filtered, and cursors are tied to
 the query scope and graph generation. The same service is available through the
-MCP `query_graph` tool. Freshness and coverage checks are incomplete: responses
+MCP `query_graph` tool when running `groundgraph-mcp --graphity`; that mode
+excludes legacy repository-scoped tools. Freshness and coverage checks are incomplete: responses
 report `unknown` or `stale`, set `partial: true`, and the CLI exits 4.
 For ordinary repositories with an in-root `.git` directory, ingest records the
 observed Git revision and branch; query reports `stale` if they change. Git
 metadata checks are bounded to eight sources per query; other layouts remain
 unknown and the warning remains present.
+Graphity MCP updates are disabled by default. To permit structural updates of
+specific workspaces, start the server with `GRAPHITY_MCP_ALLOW_WRITE=1` and
+`GRAPHITY_MCP_WRITE_WORKSPACES` set to a comma-separated list of workspace
+UUIDs. An `update_graph` call may restrict project and source; without filters it
+updates all enabled sources, up to 32 per call. It does not invoke a semantic
+worker and reports per-source failures and partial coverage.
 
 ## Command reference
 

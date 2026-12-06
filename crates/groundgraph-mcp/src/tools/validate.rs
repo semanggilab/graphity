@@ -110,6 +110,20 @@ fn validate_value(schema: &Value, value: &Value, path: &str) -> Result<(), Strin
     }
     if let Some(items) = schema.get("items") {
         if let Some(arr) = value.as_array() {
+            if schema
+                .get("minItems")
+                .and_then(Value::as_u64)
+                .is_some_and(|min| (arr.len() as u64) < min)
+            {
+                return Err(format!("argument `{path}` has too few items"));
+            }
+            if schema
+                .get("maxItems")
+                .and_then(Value::as_u64)
+                .is_some_and(|max| (arr.len() as u64) > max)
+            {
+                return Err(format!("argument `{path}` has too many items"));
+            }
             for (i, elem) in arr.iter().enumerate() {
                 validate_value(items, elem, &format!("{path}[{i}]"))?;
             }

@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 
 use crate::migrations::{apply_list, Migration};
 use crate::StoreError;
@@ -230,6 +230,25 @@ impl Registry {
         Ok(Self { conn, path })
     }
 
+    /// Open an existing supported registry without creating or migrating it.
+    pub fn open_read_only(path: impl AsRef<Path>) -> RegistryResult<Self> {
+        let path = path.as_ref().to_path_buf();
+        let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let supported: bool = conn.query_row(
+            "SELECT COUNT(*)=1 AND MIN(version)=1 AND MAX(version)=1 FROM schema_version",
+            [],
+            |r| r.get(0),
+        )?;
+        if !supported {
+            return Err(RegistryError::Invalid {
+                what: "registry schema",
+                value: "unsupported".into(),
+                reason: "registry requires a supported schema".into(),
+            });
+        }
+        Ok(Self { conn, path })
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -283,6 +302,15 @@ impl Registry {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// At most 1001 rows: callers may report truncation at 1000.
+    pub fn list_workspaces_bounded(&self) -> RegistryResult<Vec<Workspace>> {
+        let mut st = self.conn.prepare(&format!(
+            "SELECT {WS_COLS} FROM workspace ORDER BY slug LIMIT 1001"
+        ))?;
+        let rows = st.query_map([], row_workspace)?.collect::<Result<_, _>>()?;
+        Ok(rows)
+    }
+
     pub fn rename_workspace(
         &mut self,
         selector: &str,
@@ -314,6 +342,69 @@ impl Registry {
             .parent()
             .unwrap_or_else(|| Path::new("."))
             .join(&ws.db_path)
+    }
+
+    /// Validate the immutable workspace database location before opening it.
+    /// Existing path components must not be symlinks; absent components may
+    /// be created later by an authorized writer.
+    pub fn workspace_db_path_checked(&self, ws: &Workspace) -> RegistryResult<PathBuf> {
+        let bytes = ws.id.as_bytes();
+        let valid_id = bytes.len() == 36
+            && bytes.iter().enumerate().all(|(i, b)| {
+                if matches!(i, 8 | 13 | 18 | 23) {
+                    *b == b'-'
+                } else {
+                    b.is_ascii_hexdigit()
+                }
+            });
+        let expected = format!("workspaces/{}/graph.sqlite", ws.id);
+        if !valid_id || ws.db_path != expected {
+            return Err(RegistryError::Invalid {
+                what: "workspace database path",
+                value: "invalid".into(),
+                reason: "path must match the workspace identity".into(),
+            });
+        }
+        let base = self
+            .path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let base = base.canonicalize().map_err(|source| RegistryError::Io {
+            path: "registry directory".into(),
+            source,
+        })?;
+        let mut current = base.clone();
+        for (i, part) in ["workspaces", ws.id.as_str(), "graph.sqlite"]
+            .iter()
+            .enumerate()
+        {
+            current.push(part);
+            match std::fs::symlink_metadata(&current) {
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    return Err(RegistryError::PathEscape {
+                        path: "workspace database".into(),
+                        root: base.display().to_string(),
+                    })
+                }
+                Ok(meta) if (i < 2 && !meta.is_dir()) || (i == 2 && !meta.is_file()) => {
+                    return Err(RegistryError::Invalid {
+                        what: "workspace database path",
+                        value: "invalid".into(),
+                        reason: "unexpected file type".into(),
+                    })
+                }
+                Ok(_) => {}
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
+                Err(source) => {
+                    return Err(RegistryError::Io {
+                        path: "workspace database".into(),
+                        source,
+                    })
+                }
+            }
+        }
+        Ok(base.join(expected))
     }
 
     pub fn add_project(&mut self, ws: &str, slug: &str, name: &str) -> RegistryResult<Project> {
@@ -360,6 +451,17 @@ impl Registry {
         ))?;
         let rows = st.query_map(params![ws.id], row_project)?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub fn list_projects_bounded(&self, ws: &str) -> RegistryResult<Vec<Project>> {
+        let ws = self.resolve_workspace(ws)?;
+        let mut st = self.conn.prepare(&format!(
+            "SELECT {PROJECT_COLS} FROM project WHERE workspace_id=?1 ORDER BY slug LIMIT 1001"
+        ))?;
+        let rows = st
+            .query_map(params![ws.id], row_project)?
+            .collect::<Result<_, _>>()?;
+        Ok(rows)
     }
 
     pub fn rename_project(
@@ -525,6 +627,24 @@ impl Registry {
         Ok(out)
     }
 
+    /// Project scope includes shared sources. Returns one extra row so callers
+    /// can fail closed or report truncation without an unbounded allocation.
+    pub fn list_sources_bounded(
+        &self,
+        ws: &str,
+        project: Option<&str>,
+    ) -> RegistryResult<Vec<Source>> {
+        let ws = self.resolve_workspace(ws)?;
+        let project = project
+            .map(|p| self.resolve_project(&ws.id, p))
+            .transpose()?;
+        let mut st = self.conn.prepare(&format!("SELECT {SOURCE_COLS} FROM source WHERE workspace_id=?1 AND (?2 IS NULL OR project_id=?2 OR project_id IS NULL) ORDER BY slug LIMIT 1001"))?;
+        let rows = st
+            .query_map(params![ws.id, project.map(|p| p.id)], row_source)?
+            .collect::<Result<_, _>>()?;
+        Ok(rows)
+    }
+
     pub fn rename_source(
         &mut self,
         ws: &str,
@@ -639,6 +759,41 @@ pub fn resolve_in_source(source: &Source, relative: &str) -> RegistryResult<Path
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn checked_workspace_path_rejects_symlink_escape() {
+        use std::os::unix::fs::symlink;
+        let home = tempfile::tempdir().unwrap();
+        let foreign = tempfile::tempdir().unwrap();
+        let mut registry = super::Registry::open(home.path().join("registry.sqlite")).unwrap();
+        let ws = registry.create_workspace("one", "One").unwrap();
+        std::fs::create_dir(home.path().join("workspaces")).unwrap();
+        symlink(foreign.path(), home.path().join("workspaces").join(&ws.id)).unwrap();
+        assert!(registry.workspace_db_path_checked(&ws).is_err());
+    }
+    #[test]
+    fn read_only_registry_does_not_create_or_mutate() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("missing.sqlite");
+        assert!(super::Registry::open_read_only(&missing).is_err());
+        assert!(!missing.exists());
+        let path = dir.path().join("registry.sqlite");
+        let mut writer = super::Registry::open(&path).unwrap();
+        writer.create_workspace("one", "One").unwrap();
+        drop(writer);
+        let mut reader = super::Registry::open_read_only(&path).unwrap();
+        assert!(reader.conn.is_readonly("main").unwrap());
+        assert_eq!(reader.list_workspaces().unwrap().len(), 1);
+        assert!(reader.create_workspace("two", "Two").is_err());
+        drop(reader);
+        let writer = super::Registry::open(&path).unwrap();
+        writer
+            .conn
+            .execute("INSERT INTO schema_version(version) VALUES(2)", [])
+            .unwrap();
+        drop(writer);
+        assert!(super::Registry::open_read_only(&path).is_err());
+    }
     use super::*;
     use std::fs;
 

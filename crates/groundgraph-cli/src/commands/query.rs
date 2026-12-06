@@ -13,7 +13,7 @@ pub fn run(request: &QueryRequest, registry: Option<PathBuf>) -> Result<u8> {
     if !path.is_file() {
         return Err(crate::exit_code::UserError("workspace registry does not exist".into()).into());
     }
-    let registry = Registry::open(path)?;
+    let registry = Registry::open_read_only(path)?;
     let response = query_workspace(&registry, request).map_err(|err| {
         if err.downcast_ref::<InvalidQuery>().is_some()
             || matches!(

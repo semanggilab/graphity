@@ -31,6 +31,7 @@ Serves newline-delimited JSON-RPC 2.0 over stdin/stdout (the standard local
 MCP transport). Logs go to stderr; stdout carries only JSON-RPC envelopes.
 
 Options:
+      --graphity          Serve only workspace-scoped Graphity tools.
       --repo-root <PATH>  Default workspace root to analyse. Falls back to
                           $GROUNDGRAPH_REPO_ROOT, then the current directory.
                           Individual tool calls may override it per request.
@@ -51,6 +52,7 @@ enum Invocation {
     /// the parser stays pure and testable).
     Serve {
         repo_root_arg: Option<PathBuf>,
+        graphity: bool,
     },
 }
 
@@ -61,11 +63,13 @@ where
     I: IntoIterator<Item = String>,
 {
     let mut repo_root_arg: Option<PathBuf> = None;
+    let mut graphity = false;
     let mut iter = args.into_iter();
     while let Some(a) = iter.next() {
         match a.as_str() {
             "--help" | "-h" => return Invocation::Help,
             "--version" | "-V" => return Invocation::Version,
+            "--graphity" => graphity = true,
             "--repo-root" => {
                 if let Some(v) = iter.next() {
                     repo_root_arg = Some(PathBuf::from(v));
@@ -77,7 +81,10 @@ where
             _ => {}
         }
     }
-    Invocation::Serve { repo_root_arg }
+    Invocation::Serve {
+        repo_root_arg,
+        graphity,
+    }
 }
 
 pub fn main() -> ExitCode {
@@ -90,11 +97,14 @@ pub fn main() -> ExitCode {
             println!("groundgraph-mcp {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        Invocation::Serve { repo_root_arg } => serve(repo_root_arg),
+        Invocation::Serve {
+            repo_root_arg,
+            graphity,
+        } => serve(repo_root_arg, graphity),
     }
 }
 
-fn serve(repo_root_arg: Option<PathBuf>) -> ExitCode {
+fn serve(repo_root_arg: Option<PathBuf>, graphity: bool) -> ExitCode {
     // #127/#230 — install the tracing subscriber. stdout is reserved for
     // JSON-RPC envelopes, so every event is steered to stderr. Default level
     // is info so the "ready" / "client connected" lifecycle is visible;
@@ -114,7 +124,11 @@ fn serve(repo_root_arg: Option<PathBuf>) -> ExitCode {
         protocol = "2024-11-05",
         "groundgraph-mcp ready"
     );
-    let server = Server::new(repo_root);
+    let server = if graphity {
+        Server::new_graphity(repo_root)
+    } else {
+        Server::new(repo_root)
+    };
     let mut reader = BufReader::new(stdin().lock());
     let mut writer = BufWriter::new(stdout().lock());
     if let Err(err) = server.pump(&mut reader, &mut writer) {
@@ -146,7 +160,8 @@ mod tests {
         assert_eq!(
             parse(&[]),
             Invocation::Serve {
-                repo_root_arg: None
+                repo_root_arg: None,
+                graphity: false,
             }
         );
     }
@@ -165,12 +180,14 @@ mod tests {
             parse(&["--repo-root", "/x"]),
             Invocation::Serve {
                 repo_root_arg: Some(PathBuf::from("/x")),
+                graphity: false,
             }
         );
         assert_eq!(
             parse(&["--repo-root=/y"]),
             Invocation::Serve {
                 repo_root_arg: Some(PathBuf::from("/y")),
+                graphity: false,
             }
         );
     }

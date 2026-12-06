@@ -25,8 +25,11 @@ mod explain_symbol;
 mod get_subgraph;
 mod impact_tool;
 mod query_graph;
+mod registry_read;
 mod search_graph;
 mod validate;
+mod workspace_access;
+mod workspace_update;
 
 /// Static catalogue of every tool the server exposes. Order is the
 /// order returned to `tools/list`, which becomes the order shown to
@@ -42,6 +45,14 @@ pub fn descriptors() -> Vec<ToolDescriptor> {
         context_pack::descriptor(),
         check_drift::descriptor(),
         query_graph::descriptor(),
+        registry_read::workspaces_descriptor(),
+        registry_read::projects_descriptor(),
+        registry_read::sources_descriptor(),
+        workspace_access::relationships_descriptor(),
+        workspace_access::status_descriptor(),
+        workspace_access::evidence_descriptor(),
+        workspace_access::impact_descriptor(),
+        workspace_update::descriptor(),
     ]
 }
 
@@ -56,6 +67,29 @@ pub fn is_known(name: &str) -> bool {
             | "context_pack"
             | "check_drift"
             | "query_graph"
+            | "list_workspaces"
+            | "list_projects"
+            | "list_sources"
+            | "get_relationships"
+            | "get_index_status"
+            | "get_source_evidence"
+            | "impact_analysis"
+            | "update_graph"
+    )
+}
+
+pub(crate) fn is_graphity(name: &str) -> bool {
+    matches!(
+        name,
+        "query_graph"
+            | "list_workspaces"
+            | "list_projects"
+            | "list_sources"
+            | "get_relationships"
+            | "get_index_status"
+            | "get_source_evidence"
+            | "impact_analysis"
+            | "update_graph"
     )
 }
 
@@ -80,8 +114,35 @@ pub fn call(server: &Server, name: &str, args: &Value) -> Result<Value> {
         "context_pack" => context_pack::call(server, args),
         "check_drift" => check_drift::call(server, args),
         "query_graph" => query_graph::call(args),
+        "update_graph" => workspace_update::call(args),
+        "list_workspaces" | "list_projects" | "list_sources" => registry_read::call(name, args),
+        "get_relationships" | "get_index_status" | "get_source_evidence" | "impact_analysis" => {
+            workspace_access::call(name, args)
+        }
         other => Err(anyhow!("unknown tool `{other}`")),
     }
+}
+
+fn graphity_registry() -> Result<groundgraph_store::registry::Registry> {
+    let home = match std::env::var_os("GRAPHITY_HOME") {
+        Some(path) => PathBuf::from(path),
+        None => PathBuf::from(std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME is not set"))?)
+            .join(".graphity"),
+    };
+    let path = home.join("registry.sqlite");
+    if !path.is_file() {
+        return Err(anyhow!("workspace registry does not exist"));
+    }
+    Ok(groundgraph_store::registry::Registry::open_read_only(path)?)
+}
+
+/// JSON Schema integers include numeric values such as `2.0` as well as `2`.
+fn bounded_integer(value: &Value, max: u32) -> Result<usize> {
+    let number = value.as_f64().ok_or_else(|| anyhow!("invalid integer"))?;
+    let number = (0..=max)
+        .find(|candidate| f64::from(*candidate) == number)
+        .ok_or_else(|| anyhow!("integer is outside its allowed range"))?;
+    Ok(usize::try_from(number)?)
 }
 
 // ---------------------------------------------------------------------------
