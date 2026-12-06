@@ -151,6 +151,8 @@ enum Commands {
     Backup(BackupArgs),
     /// Historical snapshots of a source: create, list, diff, query, retention (T2.04).
     Snapshot(commands::snapshot::SnapshotArgs),
+    /// Traceability coverage, drift, conservative test selection, architecture and security checks (T2.05).
+    Intel(commands::intel::IntelArgs),
     /// Restore a verified backup into a new isolated home.
     Restore(RestoreArgs),
     /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
@@ -1505,6 +1507,7 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::Source(_) => "source",
         Commands::Backup(_) => "backup",
         Commands::Snapshot(_) => "snapshot",
+        Commands::Intel(_) => "intel",
         Commands::Restore(_) => "restore",
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
@@ -1966,6 +1969,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
                 Ok(exit_code::EXIT_SUCCESS)
             }
         },
+        Commands::Intel(args) => commands::intel::run(args).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Snapshot(args) => commands::snapshot::run(args.action).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Backup(args) => {
             let registry_path = match args.registry { Some(path) => path, None => commands::ingest::default_registry()? };

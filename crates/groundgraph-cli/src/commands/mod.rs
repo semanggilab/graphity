@@ -19,6 +19,7 @@ pub mod graph_equiv;
 pub mod graph_html;
 pub mod graph_mermaid;
 pub mod impact;
+pub mod intel;
 pub mod index;
 pub mod ingest;
 pub mod install;

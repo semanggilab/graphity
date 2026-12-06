@@ -90,7 +90,7 @@ pub struct QueryEdge {
 
 type SourceScope = (Workspace, Vec<Source>, BTreeMap<String, Option<String>>);
 
-fn resolve_scope(
+pub(crate) fn resolve_scope(
     registry: &Registry,
     workspace: &str,
     project: Option<&str>,
@@ -132,14 +132,18 @@ fn resolve_scope(
     Ok((ws, sources, allowed))
 }
 
-struct IndexState {
-    generation: i64,
-    stale: bool,
-    branch_stale: bool,
-    revisions: BTreeMap<String, crate::source_revision::SourceRevision>,
+pub(crate) struct IndexState {
+    pub(crate) generation: i64,
+    pub(crate) stale: bool,
+    pub(crate) branch_stale: bool,
+    pub(crate) revisions: BTreeMap<String, crate::source_revision::SourceRevision>,
 }
 
-fn index_state(tx: &Transaction<'_>, scope: &str, sources: &[Source]) -> Result<IndexState> {
+pub(crate) fn index_state(
+    tx: &Transaction<'_>,
+    scope: &str,
+    sources: &[Source],
+) -> Result<IndexState> {
     let generation = tx.query_row("SELECT generation FROM graph_state WHERE id=1", [], |r| {
         r.get(0)
     })?;
@@ -171,7 +175,7 @@ fn index_state(tx: &Transaction<'_>, scope: &str, sources: &[Source]) -> Result<
     })
 }
 
-fn state_warnings(state: &IndexState) -> Vec<String> {
+pub(crate) fn state_warnings(state: &IndexState) -> Vec<String> {
     let mut warnings = vec!["source freshness and coverage have not been checked".into()];
     if state.stale {
         warnings.push("some scoped files are stale after an indexing failure".into());

@@ -29,6 +29,7 @@ const DIFF_LIST_CAP: usize = 200;
 const TABLES: &[&str] = &[
     "nodes",
     "edge_assertions",
+    "reference",
     "evidence",
     "graph_claim",
     "claim_evidence",
@@ -188,9 +189,29 @@ fn file_blob(conn: &rusqlite::Connection, source_id: &str, path: &str) -> StoreR
         "nodes".into(),
         export(conn, "nodes", &in_ids("id"), "id", &[&nodes], &[])?,
     );
+    // Resolver edges (doc mention -> symbol) are not contributions of the file
+    // extractor; they belong to the document they were derived from.
     tables.insert(
         "edge_assertions".into(),
-        export(conn, "edge_assertions", &in_ids("id"), "id", &[&edges], &[])?,
+        export(
+            conn,
+            "edge_assertions",
+            "id IN (SELECT value FROM json_each(?1)) OR (indexer=?2 AND source_file=?3 AND substr(from_id,1,instr(from_id,'::')-1)=?4)",
+            "id",
+            &[&edges, &crate::RESOLVER_INDEXER, &path, &source_id],
+            &[],
+        )?,
+    );
+    tables.insert(
+        "reference".into(),
+        export(
+            conn,
+            "reference",
+            "from_id IN (SELECT value FROM json_each(?1))",
+            "from_id, mention, kind",
+            &[&nodes],
+            &[],
+        )?,
     );
     tables.insert(
         "evidence".into(),
@@ -645,7 +666,13 @@ impl Store {
         for (_, bh) in entries.values() {
             blobs.push(self.blob(bh)?);
         }
-        dest.atomic(|d| {
+        // Cross-file edges may reference nodes from blobs loaded later, so
+        // constraints are off while loading; dangling rows (endpoints owned by
+        // another source) are removed afterwards. `dest` is a throw-away store.
+        dest.conn
+            .execute_batch("PRAGMA foreign_keys=OFF")
+            .map_err(StoreError::sqlite)?;
+        let loaded = dest.atomic(|d| {
             for blob in &blobs {
                 for t in TABLES {
                     let Some(tab) = blob["tables"].get(*t) else {
@@ -707,8 +734,20 @@ impl Store {
                     params![info.generation],
                 )
                 .map_err(StoreError::sqlite)?;
+            for sql in [
+                "DELETE FROM edge_assertions WHERE from_id NOT IN (SELECT id FROM nodes) OR to_id NOT IN (SELECT id FROM nodes)",
+                "DELETE FROM graph_claim WHERE subject_id NOT IN (SELECT id FROM nodes) OR (edge_id IS NOT NULL AND edge_id NOT IN (SELECT id FROM edge_assertions))",
+                "DELETE FROM claim_evidence WHERE claim_id NOT IN (SELECT id FROM graph_claim) OR evidence_id NOT IN (SELECT id FROM evidence)",
+            ] {
+                d.conn.execute(sql, []).map_err(StoreError::sqlite)?;
+            }
             Ok(())
-        })?;
+        });
+        // restore enforcement whatever happened
+        dest.conn
+            .execute_batch("PRAGMA foreign_keys=ON")
+            .map_err(StoreError::sqlite)?;
+        loaded?;
         Ok(info)
     }
 }
