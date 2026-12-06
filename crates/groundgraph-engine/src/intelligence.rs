@@ -262,7 +262,7 @@ pub fn traceability(g: &Graph) -> TraceReport {
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct DriftFinding {
-    /// `implementation_changed` | `requirement_changed` | `linked_node_removed`
+    /// `implementation_changed` | `requirement_changed` | `linked_node_removed` | `requirement_removed`
     pub kind: &'static str,
     pub requirement_id: String,
     pub node_id: String,
@@ -291,6 +291,17 @@ pub fn drift(baseline: &Graph, live: &Graph) -> Vec<DriftFinding> {
     let mut out = Vec::new();
     for r in baseline.nodes.values().filter(|n| is_requirement(n)) {
         if !live.nodes.contains_key(&r.id) {
+            out.push(DriftFinding {
+                kind: "requirement_removed",
+                requirement_id: r.id.clone(),
+                node_id: r.id.clone(),
+                edge_id: adj
+                    .get(r.id.as_str())
+                    .and_then(|v| v.first())
+                    .map(|e| e.id.clone())
+                    .unwrap_or_default(),
+                detail: format!("requirement `{}` existed in the baseline but is gone", r.id),
+            });
             continue;
         }
         for e in adj.get(r.id.as_str()).into_iter().flatten() {
@@ -457,6 +468,11 @@ pub fn select_tests(g: &Graph, changed_paths: &[String], index_stale: bool) -> T
         reasons.push("scope contains no indexed tests".into());
     }
     let mut candidates: Vec<CandidateTest> = found.into_values().collect();
+    if candidates.len() > MAX_FINDINGS {
+        reasons.push(format!(
+            "more than {MAX_FINDINGS} candidate tests; the list is truncated"
+        ));
+    }
     candidates.truncate(MAX_FINDINGS);
     TestSelection {
         changed_paths: changed_paths.to_vec(),
@@ -698,8 +714,13 @@ pub fn analyze(registry: &Registry, req: &IntelRequest) -> Result<IntelReport> {
         }
         None => None,
     };
-    let test_selection = (!req.changed_paths.is_empty())
-        .then(|| select_tests(&g, &req.changed_paths, state.stale || g.truncated));
+    let test_selection = (!req.changed_paths.is_empty()).then(|| {
+        select_tests(
+            &g,
+            &req.changed_paths,
+            state.stale || state.branch_stale || g.truncated,
+        )
+    });
     Ok(IntelReport {
         workspace_id: ws.id,
         generation: state.generation,

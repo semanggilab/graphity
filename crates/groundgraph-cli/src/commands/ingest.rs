@@ -66,6 +66,8 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
         Store::open(registry.workspace_db_path_checked(&ws)?).context("opening workspace graph")?;
     store.migrate()?;
     let mut opts = IngestOptions::default();
+    opts.scan.exclude_dirs =
+        groundgraph_engine::ingest::nested_exclusions(&registry, &ws.id, &source)?;
     if let Some(program) = &args.ocr_worker {
         if args.ocr_external && !args.allow_external {
             return Err(anyhow!(

@@ -56,17 +56,9 @@ fn valid_hash(hash: &str) -> bool {
     matches!(hash.len(), 40 | 64) && hash.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-pub(crate) fn observe(root: &Path) -> Option<SourceRevision> {
-    let canonical = root.canonicalize().ok()?;
-    if canonical != root {
-        return None;
-    }
-    let root = canonical;
-    let git = root.join(".git");
-    if !std::fs::symlink_metadata(&git).ok()?.file_type().is_dir() {
-        return None;
-    }
-    let head = read_confined(&root, Path::new(".git/HEAD"), 1024)?;
+/// Resolve a HEAD file's text to a revision; refs are read (confined) from
+/// `refs_root`, the repository's common git directory.
+fn revision_from(head: &str, refs_root: &Path) -> Option<SourceRevision> {
     let head = head.trim();
     if let Some(reference) = head.strip_prefix("ref: ") {
         if !reference.starts_with("refs/heads/") || reference.len() > 1024 {
@@ -76,15 +68,13 @@ pub(crate) fn observe(root: &Path) -> Option<SourceRevision> {
         if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
             return None;
         }
-        let loose_path = Path::new(".git").join(rel);
-        let loose = read_confined(&root, &loose_path, 256);
-        let hash = match loose {
+        let hash = match read_confined(refs_root, rel, 256) {
             Some(value) => value.trim().to_owned(),
             None => {
-                if std::fs::symlink_metadata(root.join(&loose_path)).is_ok() {
+                if std::fs::symlink_metadata(refs_root.join(rel)).is_ok() {
                     return None;
                 }
-                let packed = read_confined(&root, Path::new(".git/packed-refs"), 1024 * 1024)?;
+                let packed = read_confined(refs_root, Path::new("packed-refs"), 1024 * 1024)?;
                 packed
                     .lines()
                     .filter_map(|line| line.split_once(' '))
@@ -106,6 +96,60 @@ pub(crate) fn observe(root: &Path) -> Option<SourceRevision> {
     } else {
         None
     }
+}
+
+/// A linked worktree: `.git` is a file `gitdir: <common>/.git/worktrees/<name>`
+/// whose admin directory links back to `<root>/.git`. Anything else is unknown.
+fn observe_linked_worktree(root: &Path, git_file: &Path) -> Option<SourceRevision> {
+    use std::io::Read;
+    let mut text = String::new();
+    std::fs::File::open(git_file)
+        .ok()?
+        .take(4097)
+        .read_to_string(&mut text)
+        .ok()?;
+    if text.len() > 4096 {
+        return None;
+    }
+    let target = text.lines().next()?.strip_prefix("gitdir: ")?.trim();
+    let admin = root.join(target).canonicalize().ok()?;
+    let worktrees = admin.parent()?;
+    if worktrees.file_name()? != "worktrees" {
+        return None;
+    }
+    let common = worktrees.parent()?.to_path_buf();
+    if !std::fs::symlink_metadata(&common)
+        .ok()?
+        .file_type()
+        .is_dir()
+    {
+        return None;
+    }
+    let back = std::fs::read_to_string(admin.join("gitdir")).ok()?;
+    if back.len() > 4096 || Path::new(back.trim()).canonicalize().ok()? != root.join(".git") {
+        return None;
+    }
+    let head = read_confined(&admin, Path::new("HEAD"), 1024)?;
+    revision_from(&head, &common.canonicalize().ok()?)
+}
+
+pub(crate) fn observe(root: &Path) -> Option<SourceRevision> {
+    let canonical = root.canonicalize().ok()?;
+    if canonical != root {
+        return None;
+    }
+    let root = canonical;
+    let git = root.join(".git");
+    let meta = std::fs::symlink_metadata(&git).ok()?;
+    if meta.file_type().is_file() {
+        return observe_linked_worktree(&root, &git);
+    }
+    if !meta.file_type().is_dir() {
+        return None;
+    }
+    let git_dir = git.canonicalize().ok()?;
+    let head = read_confined(&git_dir, Path::new("HEAD"), 1024)?;
+    revision_from(&head, &git_dir)
 }
 
 #[cfg(all(test, unix))]

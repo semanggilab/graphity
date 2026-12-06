@@ -408,6 +408,17 @@ impl Store {
                     params![source_id],
                 )
                 .map_err(StoreError::sqlite)?;
+            // History of a removed source must not outlive it (T2.04): drop its
+            // snapshots, then the blobs no snapshot references any more.
+            s.conn
+                .execute("DELETE FROM snapshot WHERE source_id=?1", params![source_id])
+                .map_err(StoreError::sqlite)?;
+            s.conn
+                .execute(
+                    "DELETE FROM snapshot_blob WHERE blob_hash NOT IN (SELECT blob_hash FROM snapshot_entry)",
+                    [],
+                )
+                .map_err(StoreError::sqlite)?;
             s.bump_generation()?;
             Ok(n)
         })

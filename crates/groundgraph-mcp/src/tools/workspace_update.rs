@@ -105,12 +105,15 @@ pub fn call(args: &Value) -> Result<Value> {
             reports.push(json!({"source_id":source.id,"failed":1,"root_changed":true}));
             continue;
         }
-        match ingest_structural(
-            &mut store,
-            &source.id,
-            &source.root_path,
-            &IngestOptions::default(),
-        ) {
+        let mut opts = IngestOptions::default();
+        match groundgraph_engine::ingest::nested_exclusions(&registry, &ws.id, source) {
+            Ok(ex) => opts.scan.exclude_dirs = ex,
+            Err(_) => {
+                reports.push(json!({"source_id":source.id,"failed":1,"error":"cannot resolve nested sources"}));
+                continue;
+            }
+        }
+        match ingest_structural(&mut store, &source.id, &source.root_path, &opts) {
             Ok(report) => {
                 let root_changed =
                     source.root_path.canonicalize().ok().as_ref() != Some(&source.root_path);
@@ -124,16 +127,39 @@ pub fn call(args: &Value) -> Result<Value> {
                 .push(json!({"source_id":source.id,"failed":1,"error":"source update failed"})),
         }
     }
+    // Revision views resolve in isolation (T2.03): ordinary sources never link
+    // to a view and a view only resolves against itself.
+    let view_ids = registry.view_source_ids(&ws.id)?;
+    let ordinary: BTreeSet<String> = allowed
+        .iter()
+        .filter(|id| !view_ids.contains(*id))
+        .cloned()
+        .collect();
     let resolution = if successes > 0 {
-        resolve_workspace(
+        let mut combined = resolve_workspace(
             &mut store,
             &ResolveOptions {
-                allowed_sources: Some(allowed),
+                allowed_sources: Some(ordinary),
                 ..Default::default()
             },
             None,
         )
-        .ok()
+        .ok();
+        for v in selected.iter().filter(|s| view_ids.contains(&s.id)) {
+            let r = resolve_workspace(
+                &mut store,
+                &ResolveOptions {
+                    allowed_sources: Some(BTreeSet::from([v.id.clone()])),
+                    ..Default::default()
+                },
+                None,
+            );
+            match (&mut combined, r) {
+                (Some(c), Ok(r)) => c.truncated |= r.truncated,
+                _ => combined = None,
+            }
+        }
+        combined
     } else {
         None
     };

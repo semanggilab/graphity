@@ -332,6 +332,26 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     Ok(report)
 }
 
+/// Root-relative directories of this source that belong to other registered
+/// sources in the workspace (submodules, nested checkouts, revision views).
+/// Pass the result as `IngestOptions.scan.exclude_dirs`.
+pub fn nested_exclusions(
+    registry: &groundgraph_store::registry::Registry,
+    workspace: &str,
+    source: &groundgraph_store::registry::Source,
+) -> anyhow::Result<Vec<String>> {
+    Ok(registry
+        .nested_roots(workspace, &source.id)?
+        .into_iter()
+        .filter_map(|p| {
+            p.strip_prefix(&source.root_path)
+                .ok()
+                .map(|r| r.to_string_lossy().into_owned())
+        })
+        .filter(|r| !r.is_empty())
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

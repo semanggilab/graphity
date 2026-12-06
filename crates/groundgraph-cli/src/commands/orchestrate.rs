@@ -157,6 +157,11 @@ pub fn release(a: ReleaseArgs) -> Result<()> {
     let reg = Registry::open(&path)?;
     let ws = reg.resolve_workspace(&a.workspace)?;
     let src = reg.resolve_source(&ws.id, &a.source)?;
+    if a.require.is_empty() && !a.allow_partial {
+        return Err(anyhow!(
+            "a release needs at least one --require <requirement id> (or --allow-partial to record an ungated release)"
+        ));
+    }
     let plan = verification_plan(
         &reg,
         &VerificationRequest {
@@ -181,6 +186,12 @@ pub fn release(a: ReleaseArgs) -> Result<()> {
     }
     if !all.is_empty() && !a.allow_partial {
         return Err(anyhow!("release blocked: {}", all.join("; ")));
+    }
+    // Fail before any side effect: the manifest target must not exist.
+    if let Some(out) = &a.out {
+        if std::fs::symlink_metadata(out).is_ok() {
+            return Err(anyhow!("manifest path must not exist; no snapshot was created"));
+        }
     }
     let mut store = Store::open(reg.workspace_db_path_checked(&ws)?)?;
     store.migrate()?;

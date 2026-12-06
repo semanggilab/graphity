@@ -355,10 +355,17 @@ fn slugify(s: &str) -> String {
 }
 
 fn submodule_paths(root: &Path) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(root.join(".gitmodules")) else {
+    use std::io::Read;
+    let gm = root.join(".gitmodules");
+    if !std::fs::symlink_metadata(&gm).is_ok_and(|m| m.file_type().is_file()) {
         return Vec::new();
-    };
-    if text.len() > 64 * 1024 {
+    }
+    let mut text = String::new();
+    if std::fs::File::open(&gm)
+        .and_then(|f| f.take(64 * 1024 + 1).read_to_string(&mut text))
+        .is_err()
+        || text.len() > 64 * 1024
+    {
         return Vec::new();
     }
     let mut out: Vec<String> = text
@@ -390,7 +397,8 @@ pub fn onboard_plan(root: &Path, slug: &str) -> Result<OnboardPlan> {
     let git = std::fs::symlink_metadata(root.join(".git")).ok();
     let submodules: Vec<String> = submodule_paths(&root)
         .into_iter()
-        .filter(|p| root.join(p).is_dir())
+        // symlink_metadata: a submodule path that is a symlink must not be followed
+        .filter(|p| std::fs::symlink_metadata(root.join(p)).is_ok_and(|m| m.file_type().is_dir()))
         .collect();
     let mut languages: BTreeMap<String, usize> = BTreeMap::new();
     let (mut code, mut docs, mut entries) = (0usize, 0usize, 0usize);

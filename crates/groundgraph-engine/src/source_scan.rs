@@ -55,6 +55,9 @@ pub struct ScanOptions {
     pub max_files: usize,
     /// A stat match is trusted only if `mtime + margin <= previous scan time`.
     pub racy_margin_ns: i64,
+    /// Root-relative directories owned by other registered sources (submodules,
+    /// nested checkouts, revision views); never scanned by this source.
+    pub exclude_dirs: Vec<String>,
 }
 
 impl Default for ScanOptions {
@@ -65,6 +68,7 @@ impl Default for ScanOptions {
             max_media_bytes: 64 * 1024 * 1024,
             max_files: 50_000,
             racy_margin_ns: 2_000_000_000,
+            exclude_dirs: Vec::new(),
         }
     }
 }
@@ -112,10 +116,21 @@ pub fn scan_source(
         .sort_by_file_name()
         .into_iter()
         .filter_entry(|e| {
-            !(e.file_type().is_dir()
-                && e.file_name()
-                    .to_str()
-                    .is_some_and(|n| SKIP_DIRS.contains(&n)))
+            if !e.file_type().is_dir() {
+                return true;
+            }
+            if e.file_name()
+                .to_str()
+                .is_some_and(|n| SKIP_DIRS.contains(&n))
+            {
+                return false;
+            }
+            e.path().strip_prefix(&root).map_or(true, |rel| {
+                !opts
+                    .exclude_dirs
+                    .iter()
+                    .any(|x| std::path::Path::new(x) == rel)
+            })
         });
     for entry in walker {
         let Ok(entry) = entry else { continue };
