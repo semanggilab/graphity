@@ -86,9 +86,9 @@ Copy-Item "$sidecar\lib\walker.dart" "$Staging\tool\groundgraph_dart_analyzer\li
 Copy-Item "$sidecar\test\walker_test.dart" "$Staging\tool\groundgraph_dart_analyzer\test\walker_test.dart"
 
 Write-Host '==> copying AI skill'
-# #99: ship the single source-of-truth skill (skills/groundgraph), not a
+# #99: ship the single source-of-truth skill (skills/graphity), not a
 # drift-prone packaging copy.
-Copy-Item -Recurse "$Root\skills\groundgraph" "$Staging\skills\groundgraph"
+Copy-Item -Recurse "$Root\skills\graphity" "$Staging\skills\graphity"
 
 Write-Host '==> copying package docs'
 Copy-Item "$Root\packaging\macos\README.md" "$Staging\README.md"

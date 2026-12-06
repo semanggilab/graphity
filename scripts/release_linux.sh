@@ -139,9 +139,9 @@ cp "$ROOT/tool/groundgraph_dart_analyzer/lib/walker.dart" "$STAGING/tool/groundg
 cp "$ROOT/tool/groundgraph_dart_analyzer/test/walker_test.dart" "$STAGING/tool/groundgraph_dart_analyzer/test/walker_test.dart"
 
 echo "==> copying AI skill"
-# #99: ship the single source-of-truth skill (skills/groundgraph), not a
+# #99: ship the single source-of-truth skill (skills/graphity), not a
 # drift-prone packaging copy.
-cp -R "$ROOT/skills/groundgraph" "$STAGING/skills/groundgraph"
+cp -R "$ROOT/skills/graphity" "$STAGING/skills/graphity"
 
 echo "==> copying package docs"
 cp "$ROOT/packaging/macos/README.md" "$STAGING/README.md"

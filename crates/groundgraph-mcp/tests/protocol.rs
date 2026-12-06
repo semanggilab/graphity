@@ -163,17 +163,17 @@ fn dispatcher_tools_list_advertises_tools_with_input_schemas() {
 
 #[test]
 fn packaged_skill_matches_mcp_launch_and_tool_contract() {
-    // #99: the shipped skill is now the single source `skills/groundgraph/SKILL.md`
+    // #99: the shipped skill is now the single source `skills/graphity/SKILL.md`
     // (the release script copies it; the drift-prone `packaging/skills` duplicate
     // was removed). This contract test still guards that whatever we ship matches
     // the live MCP launch command + tool list.
     let skill = std::fs::read_to_string(
         workspace_root()
             .join("skills")
-            .join("groundgraph")
+            .join("graphity")
             .join("SKILL.md"),
     )
-    .expect("read GroundGraph skill (skills/groundgraph/SKILL.md)");
+    .expect("read Graphity skill (skills/graphity/SKILL.md)");
 
     assert!(
         skill.contains("groundgraph-mcp --repo-root /path/to/repo"),

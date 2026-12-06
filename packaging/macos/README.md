@@ -1,6 +1,39 @@
-# GroundGraph Precompiled Binary Package
+# Graphity Precompiled Binary Package
 
-This package contains the prebuilt GroundGraph Rust CLI binaries (`groundgraph`
+> **Status:** Graphity v0.1.0 (T1) is tagged, but no signed binary release is documented here. These packages are produced by the
+> release scripts in `scripts/` (`release_macos_universal.sh`,
+> `release_linux.sh`, `release_windows.ps1`) from the Graphity source tree, and
+> no signed or published Graphity release exists yet. Executables, archive
+> names, `libexec/`, `tool/groundgraph_dart_analyzer/` and the
+> `GROUNDGRAPH_*` environment variables keep the upstream GroundGraph names
+> until the planned `graphity-*` rename, so the commands below use them.
+> Graphity is built on [GroundGraph](https://github.com/kyanosq/groundgraph)
+> (MIT OR Apache-2.0); `LICENSE-MIT`, `LICENSE-APACHE` and third-party notices
+> must be kept with any redistributed package. Windows is not a supported
+> target; build and verify on macOS arm64 or Linux before relying on a package.
+>
+> Graphity's workspace flow (`workspace`, `project`, `source`, `ingest`,
+> `query`, `backup`, `restore`) stores data under `$GRAPHITY_HOME`
+> (default `~/.graphity`), never in the install directory or an indexed
+> repository. The legacy repository-mode commands described in the later
+> sections still write `.groundgraph/` and are not yet migrated.
+
+## Workspace quick start
+
+```bash
+groundgraph workspace create my-workspace
+groundgraph project add --workspace my-workspace my-project
+groundgraph source add --workspace my-workspace --project my-project \
+  --name docs --path /absolute/path/to/docs --kind documentation
+groundgraph ingest --workspace my-workspace --source docs --mode structural
+groundgraph query --workspace my-workspace --verify-freshness "search terms"
+groundgraph-mcp --graphity          # workspace-scoped MCP tools (set GRAPHITY_HOME)
+```
+
+Back up before upgrading: `groundgraph backup --workspace my-workspace <new-dir>`.
+See `docs/graphity-workspace.md` in the source tree for details.
+
+This package contains the prebuilt Graphity Rust CLI binaries (`groundgraph`
 and `groundgraph-mcp`) for your platform — no Rust toolchain needed — plus the
 Dart analyzer sidecar source that enables higher-precision Flutter/Dart
 indexing. Platform notes: the **macOS** package is a universal binary (Apple
@@ -16,7 +49,7 @@ bin/groundgraph-mcp[.exe]
 libexec/groundgraph          # macOS/Linux only
 libexec/groundgraph-mcp      # macOS/Linux only
 tool/groundgraph_dart_analyzer/
-skills/groundgraph/
+skills/graphity/
 README.md
 README-AI-SKILL.md
 BUILD-INFO.txt
@@ -57,7 +90,7 @@ and add its `bin` directory to PATH.
 
 ## Supported languages (0.3.1)
 
-GroundGraph indexes in two tiers. **Breadth** is always available (the
+Graphity indexes in two tiers. **Breadth** is always available (the
 tree-sitter grammars are linked into the binary — no external tool, no
 network). **Precision** call/reference edges come from an optional, offline
 **SCIP overlay** that `index` auto-invokes when the indexer is installed.
@@ -86,7 +119,7 @@ you still get the full structural graph plus heuristic call/reference edges.
 | TypeScript | `scip-typescript` | `npm i -g @sourcegraph/scip-typescript` |
 | Python | `scip-python` | `npm i -g @sourcegraph/scip-python` |
 
-Point GroundGraph at a specific indexer binary with `GROUNDGRAPH_SCIP_<LANG>_BIN`
+Point Graphity at a specific indexer binary with `GROUNDGRAPH_SCIP_<LANG>_BIN`
 (e.g. `GROUNDGRAPH_SCIP_RUST_BIN`).
 A missing or failing indexer is a clear,
 non-fatal "structure-only" note in the `index` output — never an error.
@@ -101,7 +134,7 @@ selector) and re-index. Example for a TypeScript project:
 ```yaml
 typescript:
   enabled: true
-  paths: [src, tests]   # roots where GroundGraph should look
+  paths: [src, tests]   # roots where Graphity should look
   exclude: []
 ```
 
@@ -129,13 +162,13 @@ dart --version
 flutter --version
 ```
 
-When Dart is available, GroundGraph automatically probes the bundled sidecar at:
+When Dart is available, Graphity automatically probes the bundled sidecar at:
 
 ```text
 tool/groundgraph_dart_analyzer/bin/groundgraph_dart_analyzer.dart
 ```
 
-If Dart is unavailable, GroundGraph falls back to the lightweight scanner and
+If Dart is unavailable, Graphity falls back to the lightweight scanner and
 prints a skip reason. The fallback is usable, but less precise.
 
 ## Basic Usage
@@ -177,7 +210,7 @@ groundgraph --repo-root /path/to/repo candidate review <candidate-id> --accept -
 ```
 
 AI candidates are not confirmed business logic until a human reviews them.
-GroundGraph does not require annotations in production code, tests, or docs.
+Graphity does not require annotations in production code, tests, or docs.
 
 ## Uninstall
 

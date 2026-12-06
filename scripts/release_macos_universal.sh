@@ -171,12 +171,12 @@ cp "$ROOT/tool/groundgraph_dart_analyzer/lib/walker.dart" "$STAGING/tool/groundg
 cp "$ROOT/tool/groundgraph_dart_analyzer/test/walker_test.dart" "$STAGING/tool/groundgraph_dart_analyzer/test/walker_test.dart"
 
 echo "==> copying AI skill"
-# #99: ship the *single* source-of-truth skill (`skills/groundgraph`, the same one
+# #99: ship the *single* source-of-truth skill (`skills/graphity`, the same one
 # the repo dogfoods) instead of a separate, drift-prone `packaging/` copy. The
 # former duplicate described only "graph + business-logic analysis" while the
 # real skill also covers code search, port/rewrite ledgers and behaviour-fact
 # extraction — so end users got a stale skill. One source, no diff to keep green.
-cp -R "$ROOT/skills/groundgraph" "$STAGING/skills/groundgraph"
+cp -R "$ROOT/skills/graphity" "$STAGING/skills/graphity"
 
 echo "==> copying package docs"
 cp "$ROOT/packaging/macos/README.md" "$STAGING/README.md"
