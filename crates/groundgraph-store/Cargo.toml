@@ -8,7 +8,7 @@ repository.workspace = true
 description = "SQLite-backed graph store for GroundGraph."
 
 [dependencies]
-groundgraph-core = { path = "../groundgraph-core", version = "0.3.1" }
+groundgraph-core = { path = "../groundgraph-core", version = "0.1.0" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 rusqlite = { workspace = true }

@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.1.0] - 2026-12-06
+
+First Graphity release (T1 stage; modules T1.01–T1.12, milestones M1.1–M1.4, all
+independently verified by the scripted exact-commit verification gate).
+
+### Graphity T1 scope
+
+- **Workspace-isolated knowledge graph engine**: local-first SQLite + FTS5
+  storage; one graph database per workspace; project/source filters intersect
+  when supplied; no implicit cross-workspace retrieval.
+- **Indexing and extraction**: text and structured documents (Markdown and
+  configured structured formats), file and section level delta re-extraction
+  (one section edit re-extracts only changed/invalidated sections), adaptive
+  routing with zero model calls in structural mode, partial and budget-exhausted
+  runs reported, never silently dropped.
+- **Reconciliation**: entity/relationship/evidence reconciliation and
+  contradiction flagging; inferred links stay candidates and never pass as
+  verified implementation.
+- **Query interfaces**: typed query service with FTS and traversal, bounded
+  freshness verification with explicit partial coverage reporting, CLI commands
+  and MCP schemas (workspace-scoped search and graph statistics), filters and
+  limits respected.
+- **Backup and recovery**: `backup`/`restore` commands with writer locks,
+  checksum and SQLite integrity validation, owner-only bundle permissions, and
+  crash-injection tested rollback; schema migration path via backup-restore.
+- **Onboarding and pilot packaging**: workspace/project/source onboarding flow
+  with private-registry enforcement, deterministic local pilot bundle script
+  with checksums (`scripts/package_t1_local.sh`), synthetic T1 benchmark
+  harness recording raw samples only (`scripts/benchmark_t1.sh`), migration
+  guide in README.
+- **Quality gates**: pinned Rust 1.96.0 toolchain; every T1 task verified by
+  `scripts/verify_gate.sh` from a clean `git archive` export (fmt, check,
+  clippy `-D warnings`, full workspace tests, task-mapped tests); evidence
+  archived outside the repo; status ledger tracks verification per task.
+
+### Out of scope for T1
+
+PDF/Office/media ingestion, concurrent branch/worktree views of indexed
+projects, history, REST/public SDK, visualization and full installer are later
+stages (T2/T3).
+
 ## [0.3.1] - 2026-07-18
 
 ### 修复

@@ -16,9 +16,9 @@ name = "groundgraph_mcp"
 path = "src/lib.rs"
 
 [dependencies]
-groundgraph-core = { path = "../groundgraph-core", version = "0.3.1" }
-groundgraph-store = { path = "../groundgraph-store", version = "0.3.1" }
-groundgraph-engine = { path = "../groundgraph-engine", version = "0.3.1" }
+groundgraph-core = { path = "../groundgraph-core", version = "0.1.0" }
+groundgraph-store = { path = "../groundgraph-store", version = "0.1.0" }
+groundgraph-engine = { path = "../groundgraph-engine", version = "0.1.0" }
 anyhow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
