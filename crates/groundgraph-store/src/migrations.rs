@@ -62,6 +62,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 11,
         sql: include_str!("./migrations_sql/011_source_revision.sql"),
     },
+    Migration {
+        version: 12,
+        sql: include_str!("./migrations_sql/012_snapshot.sql"),
+    },
 ];
 
 pub(crate) fn apply_all(conn: &mut Connection) -> StoreResult<()> {
@@ -236,7 +240,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         );
         assert!(
             table_exists(&conn, "node_fts"),
@@ -247,7 +251,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         );
     }
 
@@ -388,7 +392,7 @@ mod tests {
             let conn = Connection::open(&db).unwrap();
             assert_eq!(
                 applied_versions(&conn),
-                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
                 "round {round}"
             );
             assert!(table_exists(&conn, "node_fts"), "round {round}");
@@ -470,7 +474,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             "005 must be recorded"
         );
 
@@ -515,7 +519,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         );
         assert!(!column_exists(&conn, "nodes", "source_hash"));
         assert!(column_exists(&conn, "nodes", "source_id"));

@@ -36,6 +36,7 @@ pub mod search_html;
 pub mod select_tests;
 pub mod similar;
 pub mod slice;
+pub mod snapshot;
 pub mod stats;
 pub mod suggest_tests;
 pub mod trace;

@@ -47,6 +47,7 @@ pub mod go_treesitter;
 pub mod graph;
 pub mod graph_diff;
 pub mod graph_equiv;
+pub mod history;
 pub mod impact;
 pub mod index;
 pub mod ingest;

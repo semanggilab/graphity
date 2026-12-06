@@ -149,6 +149,8 @@ enum Commands {
     Source(SourceArgs),
     /// Back up one workspace to a new private directory.
     Backup(BackupArgs),
+    /// Historical snapshots of a source: create, list, diff, query, retention (T2.04).
+    Snapshot(commands::snapshot::SnapshotArgs),
     /// Restore a verified backup into a new isolated home.
     Restore(RestoreArgs),
     /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
@@ -1502,6 +1504,7 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::Project(_) => "project",
         Commands::Source(_) => "source",
         Commands::Backup(_) => "backup",
+        Commands::Snapshot(_) => "snapshot",
         Commands::Restore(_) => "restore",
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
@@ -1963,6 +1966,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
                 Ok(exit_code::EXIT_SUCCESS)
             }
         },
+        Commands::Snapshot(args) => commands::snapshot::run(args.action).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Backup(args) => {
             let registry_path = match args.registry { Some(path) => path, None => commands::ingest::default_registry()? };
             let registry = groundgraph_store::registry::Registry::open_read_only(registry_path)?;

@@ -12,9 +12,11 @@ pub mod reconciliation;
 pub mod registry;
 mod resolution;
 mod scoped;
+mod snapshot;
 pub use incremental::{Delta, FileStat, IndexReport, ScannedFile, StatHint};
 pub use resolution::{RefRow, Resolution, RESOLVER_INDEXER};
 pub use scoped::{SourceBatch, WriterLock};
+pub use snapshot::{GcReport, SnapshotDiff, SnapshotInfo, MAX_BLOB_BYTES, MAX_SNAPSHOT_FILES};
 mod repositories;
 
 pub use repositories::{FileIndexEntry, FulltextHit, FulltextRow};

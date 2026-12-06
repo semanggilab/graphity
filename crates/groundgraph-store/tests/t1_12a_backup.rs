@@ -201,7 +201,7 @@ fn previous_schema_can_be_backed_up_restored_and_migrated() {
     store.migrate().unwrap();
     drop(store);
     let db = rusqlite::Connection::open(&path).unwrap();
-    db.execute_batch("DROP TABLE source_revision; DELETE FROM schema_version WHERE version=11;")
+    db.execute_batch("DROP TABLE source_revision; DROP TABLE snapshot_entry; DROP TABLE snapshot_blob; DROP TABLE snapshot; DELETE FROM schema_version WHERE version IN (11,12);")
         .unwrap();
     drop(db);
     let bundle = root.path().join("previous");
@@ -216,7 +216,7 @@ fn previous_schema_can_be_backed_up_restored_and_migrated() {
     let version: i64 = db
         .query_row("SELECT MAX(version) FROM schema_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 11);
+    assert_eq!(version, 12);
     let original = rusqlite::Connection::open(path).unwrap();
     let original_version: i64 = original
         .query_row("SELECT MAX(version) FROM schema_version", [], |r| r.get(0))
