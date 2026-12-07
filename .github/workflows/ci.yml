@@ -19,7 +19,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # TEMPORARY (owner decision, 2026-12-07): macOS is removed from the matrix
+        # because macOS jobs never received a runner on this repository (queued
+        # ~15 min, then cancelled, for both macos-latest and macos-15). macOS is
+        # therefore NOT covered by CI. Restore with
+        #   os: [ubuntu-latest, macos-latest]
+        # once macOS runners are available.
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
 
