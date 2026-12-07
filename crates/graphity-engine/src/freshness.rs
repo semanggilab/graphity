@@ -106,7 +106,10 @@ pub fn verify(tx: &Transaction<'_>, sources: &[Source]) -> anyhow::Result<Covera
             let Ok(mut file) = std::fs::File::open(entry.path()) else {
                 return Ok(result);
             };
-            #[cfg(unix)]
+            // Linux resolves /dev/fd/N to the opened file's real path. macOS
+            // (fdescfs) returns the /dev/fd path itself, so there the post-read
+            // device/inode comparison against the path below is the identity check.
+            #[cfg(target_os = "linux")]
             {
                 use std::os::fd::AsRawFd;
                 let Ok(actual) = std::fs::canonicalize(format!("/dev/fd/{}", file.as_raw_fd()))

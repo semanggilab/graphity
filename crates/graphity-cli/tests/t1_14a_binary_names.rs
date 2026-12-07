@@ -69,13 +69,26 @@ fn manifests_use_graphity_binary_and_library_names() {
 
 #[test]
 fn legacy_binary_names_are_rejected() {
-    assert!(Command::cargo_bin("groundgraph").is_err() || !legacy_bin_declared());
-}
-
-fn legacy_bin_declared() -> bool {
-    ["graphity-cli", "graphity-mcp"].iter().any(|k| {
-        std::fs::read_to_string(workspace_root().join("crates").join(k).join("Cargo.toml"))
-            .map(|m| m.contains("name = \"groundgraph"))
-            .unwrap_or(false)
-    })
+    for krate in ["graphity-cli", "graphity-mcp"] {
+        let manifest = std::fs::read_to_string(
+            workspace_root()
+                .join("crates")
+                .join(krate)
+                .join("Cargo.toml"),
+        )
+        .unwrap_or_else(|e| panic!("read {krate} manifest: {e}"));
+        assert!(
+            !manifest.contains("name = \"groundgraph"),
+            "{krate} must not declare a legacy groundgraph binary"
+        );
+    }
+    for legacy in [
+        "src/bin/groundgraph.rs",
+        "../graphity-mcp/src/bin/groundgraph-mcp.rs",
+    ] {
+        assert!(
+            !Path::new(env!("CARGO_MANIFEST_DIR")).join(legacy).exists(),
+            "legacy entrypoint {legacy} must not exist"
+        );
+    }
 }
