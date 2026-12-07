@@ -1,4 +1,4 @@
-//! P19 — `groundgraph questions`: surface the unresolved facts an
+//! P19 — `graphity questions`: surface the unresolved facts an
 //! AI agent (or a human reviewer) needs to confirm before
 //! claiming the graph is "complete".
 //!
@@ -19,7 +19,7 @@
 //!    about. These tests probably exercise functionality that
 //!    falls through the indexer's blind spots.
 //! 4. **Files imported by tests but not indexed** — tests' module
-//!    Imports edges that point at a node GroundGraph never created.
+//!    Imports edges that point at a node Graphity never created.
 //!    Usually means cross-language imports (Python → C extension,
 //!    Dart → generated code) the AST pass dropped.
 //!
@@ -30,9 +30,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use anyhow::Context;
-use groundgraph_core::language_traits::is_code_symbol;
-use groundgraph_core::{ArtifactId, EdgeKind, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::language_traits::is_code_symbol;
+use graphity_core::{ArtifactId, EdgeKind, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::business_candidates::{
@@ -85,7 +85,7 @@ pub struct Question {
     /// into the chat.
     pub prompt: String,
     /// Optional pointer to the related artifact id. Lets agents
-    /// fetch the surrounding context via `groundgraph graph
+    /// fetch the surrounding context via `graphity graph
     /// --focus`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub artifact_id: Option<String>,
@@ -216,7 +216,7 @@ pub fn analyze_questions_with_store(
         let mut seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
 
         // (a) YAML source of truth. We ignore parse warnings — they
-        // bubble up through `groundgraph candidate list` instead.
+        // bubble up through `graphity candidate list` instead.
         let yaml_outcome = load_business_candidates(&options.repo_root).ok();
         let yaml_path = options
             .repo_root
@@ -424,7 +424,7 @@ fn severity_rank(s: &str) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{EdgeAssertion, EdgeSource};
+    use graphity_core::{EdgeAssertion, EdgeSource};
     use tempfile::TempDir;
 
     fn empty_store() -> (Store, TempDir) {

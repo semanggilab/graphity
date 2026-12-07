@@ -2,17 +2,15 @@
 
 use std::path::PathBuf;
 
-use groundgraph_core::edge::EdgeKind;
-use groundgraph_core::node::NodeKind;
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeSource, Node, SymbolRange};
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions};
-use groundgraph_engine::docs_indexer::{index_docs, DocsIndexOptions};
-use groundgraph_engine::links_indexer::{index_links, LinksIndexOptions};
-use groundgraph_engine::slice::{
-    slice_from_store, slice_from_store_with_options, SliceFanoutOptions,
-};
-use groundgraph_engine::SliceItem;
-use groundgraph_store::Store;
+use graphity_core::edge::EdgeKind;
+use graphity_core::node::NodeKind;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeSource, Node, SymbolRange};
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions};
+use graphity_engine::docs_indexer::{index_docs, DocsIndexOptions};
+use graphity_engine::links_indexer::{index_links, LinksIndexOptions};
+use graphity_engine::slice::{slice_from_store, slice_from_store_with_options, SliceFanoutOptions};
+use graphity_engine::SliceItem;
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn fixture_path() -> PathBuf {
@@ -119,7 +117,7 @@ fn slicing_requirement_without_tests_reports_missing_linked_test_risk() {
     store.migrate().unwrap();
 
     // Build a minimal graph: one Requirement + one implementing class, no test.
-    use groundgraph_core::{
+    use graphity_core::{
         artifact_id::{dart_class_id, requirement_id},
         EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind,
     };

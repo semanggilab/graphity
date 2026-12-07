@@ -15,9 +15,9 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use groundgraph_engine::graph::{build_graph_view, GraphOptions, GraphView, GraphViewModel};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::graph::{build_graph_view, GraphOptions, GraphView, GraphViewModel};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
 use tempfile::TempDir;
 
 fn write(path: &Path, body: &str) {
@@ -222,7 +222,7 @@ fn lightweight_references_and_calls_are_candidates() {
         if edge.kind == "calls" || edge.kind == "references" {
             assert_eq!(
                 edge.layer,
-                groundgraph_engine::graph::GraphLayer::Candidate,
+                graphity_engine::graph::GraphLayer::Candidate,
                 "name-based calls/references must remain candidates: {edge:?}",
             );
         }

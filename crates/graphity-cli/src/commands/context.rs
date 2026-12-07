@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use groundgraph_engine::{build_context, ContextOptions};
+use graphity_engine::{build_context, ContextOptions};
 
 pub fn run(repo_root: &Path, requirement: &str, include_snippets: bool, json: bool) -> Result<()> {
     let pack = build_context(ContextOptions {
@@ -21,13 +21,13 @@ pub fn run(repo_root: &Path, requirement: &str, include_snippets: bool, json: bo
 /// behaviour) collapsed two distinct symbols living in the same file into two
 /// identical-looking lines, so a reader could neither tell them apart nor see
 /// which symbol the snippet belongs to. Mirrors `slice`'s `print_items`.
-fn item_line(item: &groundgraph_engine::SliceItem) -> String {
+fn item_line(item: &graphity_engine::SliceItem) -> String {
     let where_ = item.path.clone().unwrap_or_else(|| item.id.clone());
     let label = item.name.clone().unwrap_or_else(|| item.id.clone());
     format!("- {label} ({where_})")
 }
 
-fn render_human(pack: &groundgraph_engine::ContextPack) -> String {
+fn render_human(pack: &graphity_engine::ContextPack) -> String {
     use std::fmt::Write as _;
     let mut out = String::new();
     let _ = writeln!(
@@ -84,7 +84,7 @@ fn render_human(pack: &groundgraph_engine::ContextPack) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_engine::{ContextPack, FeatureSlice, SliceItem};
+    use graphity_engine::{ContextPack, FeatureSlice, SliceItem};
 
     fn item(id: &str, name: &str, path: &str) -> SliceItem {
         SliceItem {

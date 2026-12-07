@@ -42,7 +42,7 @@ fn run_git(repo: &Path, args: &[&str]) {
 
 fn setup_full(tmp: &Path) {
     copy_dir(&fixture_path(), tmp);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("init")
@@ -54,7 +54,7 @@ fn setup_full(tmp: &Path) {
     std::fs::write(tmp.join(".gitignore"), ".groundgraph/\n").unwrap();
     run_git(tmp, &["add", "."]);
     run_git(tmp, &["commit", "-q", "-m", "baseline"]);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("index")
@@ -66,7 +66,7 @@ fn setup_full(tmp: &Path) {
 fn context_human_output_lists_snippets() {
     let tmp = tempfile::TempDir::new().unwrap();
     setup_full(tmp.path());
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["context", "REQ-WATERMARK-001"])
@@ -80,7 +80,7 @@ fn context_human_output_lists_snippets() {
 fn context_human_without_snippets_skips_summary() {
     let tmp = tempfile::TempDir::new().unwrap();
     setup_full(tmp.path());
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["context", "REQ-WATERMARK-001", "--no-snippets"])
@@ -109,7 +109,7 @@ fn impact_human_output_lists_changed_files_and_warnings() {
     run_git(tmp.path(), &["add", "."]);
     run_git(tmp.path(), &["commit", "-q", "-m", "edit impl"]);
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["impact", "--base", "HEAD~1", "--head", "HEAD"])
@@ -124,7 +124,7 @@ fn impact_human_output_lists_changed_files_and_warnings() {
 fn impact_human_output_handles_no_changes() {
     let tmp = tempfile::TempDir::new().unwrap();
     setup_full(tmp.path());
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["impact", "--base", "HEAD", "--head", "HEAD"])
@@ -137,7 +137,7 @@ fn impact_human_output_handles_no_changes() {
 fn export_human_output_reports_bundle_path() {
     let tmp = tempfile::TempDir::new().unwrap();
     setup_full(tmp.path());
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["export", "--format", "jsonl"])
@@ -152,19 +152,19 @@ fn fail_on_warning_returns_exit_one_for_orphan_requirement() {
     // Strip the implementation so the requirement has no tests/impl.
     std::fs::remove_dir_all(tmp.path().join("lib")).unwrap();
     std::fs::remove_dir_all(tmp.path().join("test")).unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["check", "--fail-on-warning"])
@@ -175,19 +175,19 @@ fn fail_on_warning_returns_exit_one_for_orphan_requirement() {
 #[test]
 fn cli_run_returns_error_with_friendly_message_when_workspace_missing() {
     let tmp = tempfile::TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .failure()
-        .stderr(contains("groundgraph init"));
+        .stderr(contains("graphity init"));
 }
 
 #[test]
 fn init_human_output_reports_paths() {
     let tmp = tempfile::TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
@@ -202,19 +202,19 @@ fn slice_human_output_handles_missing_implementation_risk() {
     copy_dir(&fixture_path(), tmp.path());
     // Remove the implementation file so slice has no impl.
     std::fs::remove_dir_all(tmp.path().join("lib")).unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["slice", "REQ-WATERMARK-001"])
@@ -235,19 +235,19 @@ fn check_human_output_includes_error_severity_marker() {
         s.replace("AutoPlacementService", "MissingService"),
     )
     .unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("check")
@@ -272,19 +272,19 @@ fn check_human_output_includes_warn_severity_marker() {
     )
     .unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("check")

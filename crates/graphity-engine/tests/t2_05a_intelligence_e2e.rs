@@ -1,10 +1,10 @@
 //! T2.05.A end-to-end: indexed docs + code produce traceability/drift/test
 //! selection reports through the workspace registry (scope, views excluded).
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::intelligence::{analyze, IntelRequest, Rules};
-use groundgraph_engine::resolver::{resolve_workspace, ResolveOptions};
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::intelligence::{analyze, IntelRequest, Rules};
+use graphity_engine::resolver::{resolve_workspace, ResolveOptions};
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 
 #[test]
 fn indexed_workspace_reports_traceability_drift_and_candidate_tests() {

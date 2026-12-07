@@ -1,4 +1,4 @@
-//! Mermaid serializer for `groundgraph graph --format mermaid` and the
+//! Mermaid serializer for `graphity graph --format mermaid` and the
 //! P14 local-subgraph exports (`search`, `impact`, `candidate show`).
 //!
 //! Output is a `flowchart LR` diagram with stable `n0`, `n1`, … aliases
@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use groundgraph_engine::graph::{GraphLayer, GraphViewModel};
+use graphity_engine::graph::{GraphLayer, GraphViewModel};
 
 /// Compact node representation shared by `graph`, `search`, `impact`
 /// and `candidate show` Mermaid emitters. Keep this struct small —
@@ -161,7 +161,7 @@ fn escape_comment(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_engine::graph::{
+    use graphity_engine::graph::{
         GraphEdge, GraphLayer, GraphNode, GraphStats, GraphStatus, GraphViewModel,
     };
 
@@ -178,7 +178,7 @@ mod tests {
                 GraphNode {
                     id: "docsec::a#x".into(),
                     kind: "doc_section".into(),
-                    column: groundgraph_engine::graph::GraphColumn::Documents,
+                    column: graphity_engine::graph::GraphColumn::Documents,
                     layer: GraphLayer::Fact,
                     label: r#"Quote " and newline\n"#.into(),
                     path: Some("docs/a.md".into()),
@@ -194,7 +194,7 @@ mod tests {
                 GraphNode {
                     id: "req::REQ-1".into(),
                     kind: "requirement".into(),
-                    column: groundgraph_engine::graph::GraphColumn::Business,
+                    column: graphity_engine::graph::GraphColumn::Business,
                     layer: GraphLayer::Confirmed,
                     label: "REQ-1".into(),
                     path: None,
@@ -288,7 +288,7 @@ mod tests {
     #[test]
     fn truncation_note_appears_when_finding_present() {
         let mut v = view();
-        v.findings.push(groundgraph_engine::graph::GraphFinding {
+        v.findings.push(graphity_engine::graph::GraphFinding {
             code: "graph_truncated".into(),
             severity: "warning".into(),
             message: "trunc".into(),

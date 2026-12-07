@@ -20,8 +20,8 @@
 
 use std::sync::Arc;
 
-use groundgraph_core::{ArtifactId, EdgeSource};
-use groundgraph_store::SourceBatch;
+use graphity_core::{ArtifactId, EdgeSource};
+use graphity_store::SourceBatch;
 use serde_json::{json, Value};
 
 use crate::structured_extract::{Limits, Out};

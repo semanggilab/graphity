@@ -5,12 +5,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use groundgraph_engine::media_extract::{
+use graphity_engine::media_extract::{
     extract, hms, kind_of, supports, MediaError, MediaInfo, MediaKind, MediaLimits, MediaOp,
     MediaPolicy, MediaWorker,
 };
-use groundgraph_engine::structured_extract::Limits;
-use groundgraph_store::SourceBatch;
+use graphity_engine::structured_extract::Limits;
+use graphity_store::SourceBatch;
 use serde_json::Value;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";

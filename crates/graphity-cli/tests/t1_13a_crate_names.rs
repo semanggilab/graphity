@@ -1,30 +1,16 @@
-//! Brand-level tests for the GroundGraph project name.
+//! Crate-name tests for ADR-010 (binary and library names: see t1_14a_binary_names).
 
-use assert_cmd::Command;
-use predicates::str::contains;
 use std::path::Path;
-
-#[test]
-fn groundgraph_binary_is_the_primary_cli_name() {
-    Command::cargo_bin("groundgraph")
-        .expect("locate groundgraph binary")
-        .arg("--help")
-        .assert()
-        .success()
-        .stdout(contains("groundgraph"))
-        .stdout(contains("GroundGraph"))
-        .stdout(contains("Primary binary: groundgraph."));
-}
 
 #[test]
 fn cargo_manifest_does_not_ship_old_specslice_cli_alias() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let manifest = std::fs::read_to_string(manifest_dir.join("Cargo.toml"))
-        .expect("read groundgraph-cli manifest");
+        .expect("read graphity-cli manifest");
 
     assert!(
         !manifest.contains("name = \"specslice\""),
-        "groundgraph-cli must not ship a specslice binary alias"
+        "graphity-cli must not ship a specslice binary alias"
     );
     assert!(
         !manifest_dir.join("src/bin/specslice.rs").exists(),

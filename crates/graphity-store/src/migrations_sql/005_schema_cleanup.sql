@@ -19,7 +19,7 @@
 --
 -- `node_fts` (003) is independent of the `nodes` shape: it stores its own
 -- `node_id` / `body` rows behind no foreign key and is rebuilt wholesale on
--- every `groundgraph index`. The rebuild preserves every `nodes.id`, so
+-- every `graphity index`. The rebuild preserves every `nodes.id`, so
 -- `node_fts` stays consistent and is left untouched.
 
 -- nodes: 13 → 11 columns (drop source_hash, index_generation).

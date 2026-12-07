@@ -1,7 +1,7 @@
 //! T2.03.B: MCP `update_graph` must resolve revision views in isolation, like the CLI.
 use assert_cmd::Command;
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 use serde_json::json;
 use std::os::unix::fs::PermissionsExt;
 
@@ -29,7 +29,7 @@ fn mcp_update_graph_does_not_cross_resolve_base_and_view() {
         "{}\n",
         json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_graph","arguments":{"workspace":"w"}}})
     );
-    Command::cargo_bin("groundgraph-mcp")
+    Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())

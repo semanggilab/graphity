@@ -1,25 +1,25 @@
-//! CLI e2e tests for `groundgraph export --format jsonl`.
+//! CLI e2e tests for `graphity export --format jsonl`.
 
 use assert_cmd::Command;
 use assert_fs::prelude::*;
 use predicates::str::contains;
 
-/// MVP-0 acceptance: even on an empty graph, `groundgraph export --format
+/// MVP-0 acceptance: even on an empty graph, `graphity export --format
 /// jsonl` must produce a valid JSONL bundle (the directory and the per-table
 /// files must exist; lines, if any, must parse as JSON).
 #[test]
 fn export_jsonl_emits_valid_files_for_empty_graph() {
     let repo = assert_fs::TempDir::new().expect("create tempdir");
 
-    Command::cargo_bin("groundgraph")
-        .expect("locate groundgraph binary")
+    Command::cargo_bin("graphity")
+        .expect("locate graphity binary")
         .current_dir(repo.path())
         .arg("init")
         .assert()
         .success();
 
-    Command::cargo_bin("groundgraph")
-        .expect("locate groundgraph binary")
+    Command::cargo_bin("graphity")
+        .expect("locate graphity binary")
         .current_dir(repo.path())
         .args(["export", "--format", "jsonl"])
         .assert()

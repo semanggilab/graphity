@@ -37,7 +37,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use groundgraph_core::Confidence;
+use graphity_core::Confidence;
 use serde::{Deserialize, Serialize};
 use time::format_description::well_known::Rfc3339;
 use time::OffsetDateTime;
@@ -112,7 +112,7 @@ pub struct BusinessCandidate {
     #[serde(default = "default_status")]
     pub status: String,
     /// Audit trail for the last human review. AI never writes this;
-    /// only the `groundgraph candidate review` command does. Round-trips
+    /// only the `graphity candidate review` command does. Round-trips
     /// through YAML so reviewers can see who said what when.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review: Option<CandidateReview>,
@@ -338,7 +338,7 @@ pub fn candidate_artifact_id(id: &str) -> String {
 /// - `needs_review`: candidates with no review block yet, or with a
 ///   review status of `pending` / `needs_changes`.
 /// - `already_reviewed`: candidates already accepted or rejected. Kept
-///   for `groundgraph candidate list --all` use cases.
+///   for `graphity candidate list --all` use cases.
 /// - `warnings`: parser warnings forwarded from [`load_business_candidates`].
 pub fn list_for_review(repo_root: &Path) -> EngineResult<CandidateListSnapshot> {
     let outcome = load_business_candidates(repo_root)?;
@@ -385,14 +385,14 @@ pub fn apply_review(
         // `propose` first), not an internal failure.
         return Err(crate::error::EngineError::NotFound {
             what: format!(
-                "no candidates file at {} — run `groundgraph connect propose` (or hand-author one) first",
+                "no candidates file at {} — run `graphity connect propose` (or hand-author one) first",
                 path.display()
             ),
         });
     }
     // #198: serialize the whole read → mutate → write. `write_atomic` only
     // makes the *replace* atomic; the lost-update window spans the read and
-    // the write, so two concurrent `groundgraph candidate review` processes (CI)
+    // the write, so two concurrent `graphity candidate review` processes (CI)
     // could each read the same base document and the second write clobber the
     // first reviewer's verdict. Take an OS advisory lock (std `File::lock`, the
     // Rust 1.89 API already used by stats.rs) on a *stable* sidecar file — it is
@@ -1006,7 +1006,7 @@ candidates:
     fn apply_review_is_serialized_across_concurrent_reviewers() {
         // #198: `apply_review` is read → mutate → write_atomic. `write_atomic`
         // only makes the *replace* atomic, not the whole read-modify-write, so
-        // two concurrent `groundgraph candidate review` processes (CI) could each
+        // two concurrent `graphity candidate review` processes (CI) could each
         // read the same base document and the second write would clobber the
         // first reviewer's verdict (lost update). The exclusive file lock must
         // serialize the critical section so every reviewer's verdict survives.

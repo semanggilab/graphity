@@ -1,7 +1,7 @@
 //! T2.03.A registry-level checks for revision views (R15/V15).
 use std::os::unix::fs::PermissionsExt;
 
-use groundgraph_store::registry::{Registry, SourceKind, ViewKind};
+use graphity_store::registry::{Registry, SourceKind, ViewKind};
 
 fn reg() -> (tempfile::TempDir, Registry) {
     let d = tempfile::tempdir().unwrap();

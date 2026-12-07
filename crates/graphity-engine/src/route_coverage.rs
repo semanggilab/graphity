@@ -26,8 +26,8 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use groundgraph_core::{Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::error::EngineResult;
@@ -382,7 +382,7 @@ fn ratio(part: usize, whole: usize) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::ArtifactId;
+    use graphity_core::ArtifactId;
 
     fn store_with(routes: &[(&str, &str)]) -> (Store, tempfile::TempDir) {
         let dir = tempfile::TempDir::new().unwrap();

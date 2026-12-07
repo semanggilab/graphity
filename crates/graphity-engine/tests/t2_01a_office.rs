@@ -4,11 +4,9 @@
 
 use std::io::Write;
 
-use groundgraph_engine::office_extract::{
-    extract, supports, OcrProvider, OfficeError, OfficeLimits,
-};
-use groundgraph_engine::structured_extract::Limits;
-use groundgraph_store::SourceBatch;
+use graphity_engine::office_extract::{extract, supports, OcrProvider, OfficeError, OfficeLimits};
+use graphity_engine::structured_extract::Limits;
+use graphity_store::SourceBatch;
 use serde_json::Value;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
@@ -43,7 +41,7 @@ fn meta(b: &SourceBatch, name_part: &str) -> Value {
     serde_json::from_str(n.metadata_json.as_deref().unwrap()).unwrap()
 }
 
-fn node<'a>(b: &'a SourceBatch, id_suffix: &str) -> &'a groundgraph_core::Node {
+fn node<'a>(b: &'a SourceBatch, id_suffix: &str) -> &'a graphity_core::Node {
     b.nodes
         .iter()
         .find(|n| n.id.to_string().ends_with(id_suffix))

@@ -1,9 +1,9 @@
 //! `search_graph` — code-graph search (grep replacement).
 
 use anyhow::{bail, Context, Result};
-use groundgraph_engine::run_search_with_store;
-use groundgraph_engine::search::{SearchOptions, SearchQuery};
-use groundgraph_engine::{SEARCH_DEFAULT_DEPTH, SEARCH_DEFAULT_LIMIT};
+use graphity_engine::run_search_with_store;
+use graphity_engine::search::{SearchOptions, SearchQuery};
+use graphity_engine::{SEARCH_DEFAULT_DEPTH, SEARCH_DEFAULT_LIMIT};
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -14,11 +14,11 @@ use super::{object_schema, open_store, parse_node_kinds, resolve_repo_root};
 pub fn descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "search_graph",
-        description: "Search the GroundGraph code graph for matches plus a 1-hop subgraph. \
+        description: "Search the Graphity code graph for matches plus a 1-hop subgraph. \
             Provide exactly one of `query` (free text), `code` (snippet) or \
             (`file` + `line`). Returns matches with `match_reasons` and an \
             optional expanded subgraph for Agent reasoning. Equivalent to \
-            `groundgraph search` but emits structured JSON only.",
+            `graphity search` but emits structured JSON only.",
         input_schema: object_schema(
             json!({
                 "query": {
@@ -146,8 +146,8 @@ fn build_query(args: &Value) -> Result<SearchQuery> {
 
 #[cfg(test)]
 mod tests {
-    use groundgraph_engine::search::SearchSubgraph;
-    use groundgraph_engine::SearchResult;
+    use graphity_engine::search::SearchSubgraph;
+    use graphity_engine::SearchResult;
 
     /// v0.3.0-A Phase 4 — the MCP tool delegates everything to
     /// `serde_json::to_value(&result)` so the wire shape is whatever
@@ -181,7 +181,7 @@ mod tests {
     }
 
     /// Empty `warnings` must NOT show up in the JSON payload so older
-    /// MCP clients (and JSON consumers of `groundgraph search --json`)
+    /// MCP clients (and JSON consumers of `graphity search --json`)
     /// remain fully backward compatible.
     #[test]
     fn search_graph_response_omits_warnings_when_empty() {

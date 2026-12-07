@@ -1,8 +1,8 @@
 //! Spring Data JPA inherited CRUD must retain exact entity evidence and remain
 //! a runtime candidate. Shared CrudRepository names are not a JPA store proof.
-use groundgraph_core::{EdgeCertainty, EdgeKind, EdgeStatus, NodeKind};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_store::Store;
+use graphity_core::{EdgeCertainty, EdgeKind, EdgeStatus, NodeKind};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_store::Store;
 use serde_json::Value;
 use std::path::Path;
 
@@ -80,15 +80,15 @@ fn jpa_inherited_crud_resolved_calls_produce_candidate_read_upsert_delete_effect
         operations,
         ["delete", "delete", "read", "read", "read", "upsert", "upsert", "upsert"]
     );
-    let writers = groundgraph_engine::effects::writers_with_store(&store, "ledger_rows").unwrap();
+    let writers = graphity_engine::effects::writers_with_store(&store, "ledger_rows").unwrap();
     assert_eq!(
         writers.write_edges, 5,
         "upsert is a possible writer, read is not"
     );
-    let mut options = groundgraph_engine::trace::TraceOptions::new(root, "Service.write");
+    let mut options = graphity_engine::trace::TraceOptions::new(root, "Service.write");
     options.max_seeds = 1;
-    let trace = groundgraph_engine::trace::run_trace_with_store(&store, options).unwrap();
-    let card = groundgraph_engine::effects::effects_from_trace(&trace);
+    let trace = graphity_engine::trace::run_trace_with_store(&store, options).unwrap();
+    let card = graphity_engine::effects::effects_from_trace(&trace);
     assert_eq!(card.tables.len(), 3);
     assert!(card.tables.iter().all(|t| t.certainty == "candidate"));
     assert_eq!(card.confirmed_effect_ratio, 0.0);

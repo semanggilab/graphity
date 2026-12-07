@@ -1,4 +1,4 @@
-//! #116 — `groundgraph doctor` probes git / SCIP indexers / Dart / graph.db /
+//! #116 — `graphity doctor` probes git / SCIP indexers / Dart / graph.db /
 //! config and reports ✓ / ✗ per check, exiting 2 when a required probe fails.
 
 use assert_cmd::Command;
@@ -9,7 +9,7 @@ fn doctor_exits_2_when_workspace_missing() {
     // An empty dir has no .groundgraph.yaml and no graph.db → required probes
     // fail → exit 2 (the #233 user-error code).
     let tmp = TempDir::new().unwrap();
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("doctor")
@@ -40,13 +40,13 @@ fn doctor_reports_all_checks_in_initialised_repo() {
     // After `init` the required probes (git on PATH, config, graph.db) pass;
     // optional probes (SCIP, Dart) are reported but never fail the run.
     let tmp = TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("doctor")

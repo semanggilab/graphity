@@ -1,4 +1,4 @@
-//! `groundgraph init` behaviour.
+//! `graphity init` behaviour.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ impl InitOptions {
     }
 }
 
-/// The on-disk artefacts produced by `groundgraph init`.
+/// The on-disk artefacts produced by `graphity init`.
 #[derive(Debug, Clone)]
 pub struct InitOutcome {
     pub config_path: PathBuf,
@@ -46,9 +46,9 @@ pub struct InitOutcome {
 /// so a fresh `init` leaves the graph empty — mirroring the empty `links.yaml`
 /// manifest. The example lives inside a code fence so it never parses as a live
 /// requirement.
-const SAMPLE_REQUIREMENT_MD: &str = "# GroundGraph 需求映射（Markdown）\n\n\
+const SAMPLE_REQUIREMENT_MD: &str = "# Graphity 需求映射（Markdown）\n\n\
 在本目录新增 `*.md` 文件，声明“需求 → 文档 / 实现 / 测试”的映射。\n\
-    索引时 GroundGraph 会读取它们并写入图谱；本目录非侵入，只属于 `.groundgraph/`，不改业务代码。\n\
+    索引时 Graphity 会读取它们并写入图谱；本目录非侵入，只属于 `.groundgraph/`，不改业务代码。\n\
 （`README.md` 仅为说明文档，不会被当作需求解析。）\n\n\
 ## 文件格式\n\n\
 - 每个需求以一级标题开头：`# <编号> <标题>`，`<编号>` 为首个空白前的标记（如 `REQ-001`）。\n\
@@ -67,7 +67,7 @@ const SAMPLE_REQUIREMENT_MD: &str = "# GroundGraph 需求映射（Markdown）\n\
 - test/example_test.dart#示例用例\n\
 ```\n";
 
-/// Initialise a GroundGraph workspace at `options.repo_root`.
+/// Initialise a Graphity workspace at `options.repo_root`.
 ///
 /// Behaviour:
 /// - If `.groundgraph.yaml` is missing, write a default config. Existing config
@@ -127,7 +127,7 @@ pub fn init_repository(options: InitOptions) -> EngineResult<InitOutcome> {
     let graph_db_path = resolve_storage_path(&repo_root, &config)?;
     let graph_db_already_existed = graph_db_path.exists();
 
-    let mut store = groundgraph_store::Store::open(&graph_db_path)?;
+    let mut store = graphity_store::Store::open(&graph_db_path)?;
     store.migrate()?;
     drop(store);
 
@@ -210,7 +210,7 @@ const DETECT_SKIP_DIRS: &[&str] = &[
     "testdata",
 ];
 
-/// Map a lower-case file extension to its canonical GroundGraph language id.
+/// Map a lower-case file extension to its canonical Graphity language id.
 fn ext_language(ext: &str) -> Option<&'static str> {
     Some(match ext {
         "rs" => "rust",
@@ -612,7 +612,7 @@ mod tests {
 
     /// Release scan scratch trees are external target snapshots captured for
     /// reports. They can contain many languages, but they are not first-party
-    /// source for the GroundGraph repo itself and must not create dogfood
+    /// source for the Graphity repo itself and must not create dogfood
     /// "language present but unindexed" warnings.
     #[test]
     fn release_scan_snapshots_do_not_elect_languages() {

@@ -7,7 +7,7 @@
 #    本地工具产物。这样目标仓自始至终保持 0 副作用 —— 连 .groundgraph/
 #    都不会创建在用户的代码库里。
 # 2. 在 scratch 仓里写一份 .groundgraph.yaml（开启目标语言的 adapter），
-#    跑 `groundgraph init` + `groundgraph index` + `groundgraph check`。
+#    跑 `graphity init` + `graphity index` + `graphity check`。
 # 3. 把摘要写入 reports/release/<name>/{report.md, index.txt, check.txt}，
 #    并把图导出（graph.json）也存进去（HTML 太大且 gitignored）。
 # 4. graph.db / HTML / scratch 副本全部留在本仓库内部，不会污染目标仓。
@@ -24,7 +24,7 @@ LANG="${3:?need language: dart|typescript|python|java}"
 
 # issues.md #83: NAME becomes a directory under release-scans/_scratch and is
 # the target of `rsync --delete`. A traversal value like "../../crates" would
-# make rsync wipe the groundgraph tree. Restrict NAME to a safe slug; reject any
+# make rsync wipe the graphity tree. Restrict NAME to a safe slug; reject any
 # slash, leading dot, or `..` component before we touch the filesystem.
 case "$NAME" in
   "" | . | .. | */* | *..* | .*)
@@ -57,7 +57,7 @@ SECRET_EXCLUDES=(
 )
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GROUNDGRAPH="$ROOT/target/release/groundgraph"
+GROUNDGRAPH="$ROOT/target/release/graphity"
 SCRATCH_BASE="$ROOT/release-scans/_scratch"
 REPORTS_BASE="$ROOT/reports/release"
 
@@ -193,19 +193,19 @@ EDGE_COUNT=$(count_json_array "$REPORT/graph-code.json" edges)
 
 echo "==> [$NAME] writing report"
 {
-  echo "## $NAME ($LANG) — groundgraph 0.2.0 真实扫描"
+  echo "## $NAME ($LANG) — graphity 0.2.0 真实扫描"
   echo
   echo "- 源仓: \`$SRC\`"
   echo "- scratch 副本: \`release-scans/_scratch/$NAME/\`（已 gitignore）"
   echo "- 目标仓副作用: 无 — 没有任何 \`.groundgraph/\` / \`graph.db\` / export 文件落到源仓内。"
   echo
-  echo "### \`groundgraph index\` 输出"
+  echo "### \`graphity index\` 输出"
   echo
   echo '```'
   cat "$REPORT/index.txt"
   echo '```'
   echo
-  echo "### \`groundgraph check\` 摘要（前 60 行）"
+  echo "### \`graphity check\` 摘要（前 60 行）"
   echo
   echo '```'
   head -60 "$REPORT/check.txt"

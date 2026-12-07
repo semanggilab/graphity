@@ -2,8 +2,8 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use groundgraph_engine::workspace_query::{query_workspace, InvalidQuery, QueryRequest};
-use groundgraph_store::registry::{Registry, RegistryError};
+use graphity_engine::workspace_query::{query_workspace, InvalidQuery, QueryRequest};
+use graphity_store::registry::{Registry, RegistryError};
 
 pub fn run(request: &QueryRequest, registry: Option<PathBuf>) -> Result<u8> {
     let path = match registry {

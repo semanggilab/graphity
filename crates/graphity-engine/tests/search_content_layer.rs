@@ -10,11 +10,11 @@
 
 use std::path::{Path, PathBuf};
 
-use groundgraph_engine::docs_indexer::{index_docs, DocsIndexOptions};
-use groundgraph_engine::fulltext_indexer::rebuild_fulltext_index;
-use groundgraph_engine::search::{run_search_with_store, SearchOptions};
-use groundgraph_engine::{index_rust, RustIndexOptions};
-use groundgraph_store::Store;
+use graphity_engine::docs_indexer::{index_docs, DocsIndexOptions};
+use graphity_engine::fulltext_indexer::rebuild_fulltext_index;
+use graphity_engine::search::{run_search_with_store, SearchOptions};
+use graphity_engine::{index_rust, RustIndexOptions};
+use graphity_store::Store;
 
 fn write(root: &Path, rel: &str, contents: &str) {
     let path = root.join(rel);
@@ -165,10 +165,7 @@ fn pre_fts_database_degrades_with_a_warning_not_an_error() {
     )
     .expect("search must not error on a pre-FTS database");
     assert!(
-        result
-            .warnings
-            .iter()
-            .any(|w| w.contains("groundgraph index")),
+        result.warnings.iter().any(|w| w.contains("graphity index")),
         "must tell the operator how to enable the content layer, got {:?}",
         result.warnings
     );

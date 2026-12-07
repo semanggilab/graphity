@@ -28,7 +28,7 @@
 
 use std::path::PathBuf;
 
-use groundgraph_store::StoreError;
+use graphity_store::StoreError;
 use thiserror::Error;
 
 /// Convenience alias used by every public engine workflow.
@@ -47,7 +47,7 @@ pub type EngineResult<T> = Result<T, EngineError>;
 /// - [`Io`](EngineError::Io) — filesystem I/O *outside* the SQLite layer
 ///   (reading source/doc bytes, atomic writes).
 /// - [`NoWorkspace`](EngineError::NoWorkspace) — no `.groundgraph.yaml`; the
-///   user must `groundgraph init` first.
+///   user must `graphity init` first.
 /// - [`Config`](EngineError::Config) — the config file is present but invalid
 ///   (YAML parse failure, forbidden `storage.path` escape, …).
 /// - [`NotFound`](EngineError::NotFound) — a requested symbol / requirement /
@@ -75,7 +75,7 @@ pub enum EngineError {
         source: std::io::Error,
     },
 
-    #[error("no GroundGraph workspace at {repo_root:?}: run `groundgraph init` first")]
+    #[error("no Graphity workspace at {repo_root:?}: run `graphity init` first")]
     NoWorkspace { repo_root: PathBuf },
 
     /// `message` carries the full human-readable detail (callers fold the path

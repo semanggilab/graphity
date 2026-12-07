@@ -17,7 +17,7 @@ use crate::treesitter::{
     body_from_field, keep_callable_kind, name_from_field, no_src_roots, no_test_of, no_text,
     node_text, strip_quotes, CallKind, CallTestHit, LangSpec, RefKind, SymKind, TestKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 fn ts_language() -> tree_sitter::Language {
     tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()

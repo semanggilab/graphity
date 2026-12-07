@@ -1,4 +1,4 @@
-//! P19 — `groundgraph features`: cluster code into "functional
+//! P19 — `graphity features`: cluster code into "functional
 //! areas" by walking the call / import graph and grouping
 //! tightly-coupled symbols together.
 //!
@@ -32,8 +32,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 
 use anyhow::Context;
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::error::EngineResult;
@@ -95,7 +95,7 @@ pub struct FeatureCluster {
     pub seed_score: u32,
     /// Top-N representative symbol ids in this cluster, ordered
     /// by their distance from the seed (closer first). Caller
-    /// can use these in `groundgraph slice` / `graph --focus`.
+    /// can use these in `graphity slice` / `graph --focus`.
     pub representative_symbols: Vec<FeatureClusterMember>,
     /// Total node count attached to this cluster.
     pub node_count: usize,
@@ -142,7 +142,7 @@ pub fn analyze_feature_map_with_store(
 
     let code_node_count = nodes
         .iter()
-        .filter(|n| groundgraph_core::is_code_symbol(n.kind))
+        .filter(|n| graphity_core::is_code_symbol(n.kind))
         .count();
 
     // ---- score every potential seed ---------------------------
@@ -354,8 +354,8 @@ pub fn analyze_feature_map_with_store(
     let assigned_ids: BTreeSet<&ArtifactId> = assignments.keys().collect();
     for n in &nodes {
         if !assigned_ids.contains(&n.id)
-            && (groundgraph_core::language_traits::is_callable(n.kind)
-                || groundgraph_core::language_traits::is_type(n.kind))
+            && (graphity_core::language_traits::is_callable(n.kind)
+                || graphity_core::language_traits::is_type(n.kind))
         {
             total_unassigned += 1;
         }
@@ -434,7 +434,7 @@ fn derive_cluster_name(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::EdgeSource;
+    use graphity_core::EdgeSource;
     use tempfile::TempDir;
 
     fn store_with(

@@ -16,9 +16,9 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use groundgraph_core::language_traits::{is_callable, is_type};
-use groundgraph_core::{Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::language_traits::{is_callable, is_type};
+use graphity_core::{Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::error::EngineResult;
@@ -492,7 +492,7 @@ fn name_key(name: &str, options: &GraphEquivOptions) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, NodeKind};
 
     fn store_with(
         nodes: &[(&str, NodeKind, &str)],

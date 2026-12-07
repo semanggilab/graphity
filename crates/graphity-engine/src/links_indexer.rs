@@ -1,18 +1,18 @@
 //! External links manifest indexer.
 //!
-//! GroundGraph is non-invasive: requirement-to-code/test relationships live in
+//! Graphity is non-invasive: requirement-to-code/test relationships live in
 //! `.groundgraph/links.yaml`, not in business code comments or product docs.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::artifact_id::{
+use graphity_core::artifact_id::{
     dart_class_id, dart_constructor_id, dart_function_id, dart_group_id, dart_method_id,
     dart_test_id, doc_section_id, file_id, requirement_id, slugify,
 };
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 pub const LINKS_INDEXER_NAME: &str = "links_manifest";

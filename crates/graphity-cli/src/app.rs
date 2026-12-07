@@ -1,4 +1,4 @@
-// GroundGraph CLI entry point.
+// Graphity CLI entry point.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -13,9 +13,9 @@ mod logging;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "groundgraph",
+    name = "graphity",
     version,
-    about = "GroundGraph builds an evidence-backed context graph for AI coding."
+    about = "Graphity builds an evidence-backed context graph for AI coding."
 )]
 struct Cli {
     /// Repository root that hosts `.groundgraph.yaml` and `.groundgraph/`.
@@ -38,19 +38,19 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Initialise a GroundGraph workspace: create `.groundgraph.yaml` and `.groundgraph/graph.db`.
+    /// Initialise a Graphity workspace: create `.groundgraph.yaml` and `.groundgraph/graph.db`.
     Init,
-    /// Install GroundGraph MCP config for local or global AI agents.
+    /// Install Graphity MCP config for local or global AI agents.
     Install(InstallArgs),
     /// Index docs and code into the graph store.
-    #[command(long_about = "Index docs and code into the graph store.\n\nExamples:\n  groundgraph index\n  groundgraph index --docs-only\n  groundgraph index --fail-on-partial=false")]
+    #[command(long_about = "Index docs and code into the graph store.\n\nExamples:\n  graphity index\n  graphity index --docs-only\n  graphity index --fail-on-partial=false")]
     Index(IndexArgs),
     /// Watch repository files and re-index when the graph may be stale.
     Watch(WatchArgs),
     /// Resolve a requirement into docs, implementation and tests.
     Slice(SliceArgs),
     /// Report which requirements, docs and tests are affected by a git diff.
-    #[command(long_about = "Report which requirements, docs and tests are affected by a git diff.\n\nExamples:\n  groundgraph impact\n  groundgraph impact --base main --head HEAD --format json")]
+    #[command(long_about = "Report which requirements, docs and tests are affected by a git diff.\n\nExamples:\n  graphity impact\n  graphity impact --base main --head HEAD --format json")]
     Impact(ImpactArgs),
     /// Run consistency checks (broken links, missing linked test, orphan REQ).
     Check(CheckArgs),
@@ -74,7 +74,7 @@ enum Commands {
     #[command(name = "business-doc")]
     BusinessDoc(BusinessDocArgs),
     /// 代码图搜索 — `grep` 的代码图替代品。
-    #[command(long_about = "代码图搜索 — `grep` 的代码图替代品。\n\nExamples:\n  groundgraph search \"login auth\"\n  groundgraph search --code \"authService.signIn(email)\" --json")]
+    #[command(long_about = "代码图搜索 — `grep` 的代码图替代品。\n\nExamples:\n  graphity search \"login auth\"\n  graphity search --code \"authService.signIn(email)\" --json")]
     Search(SearchArgs),
     /// 死代码报告 — 标注无法从任何入口点可达的代码符号。
     /// 不会自动删除任何文件。
@@ -343,7 +343,7 @@ struct RouteCoverageArgs {
     target_db: PathBuf,
     /// 匹配键取路由末 N 段(0 = 整条路径)。默认 2 = controller/action，
     /// 容忍网关前缀差异，又不至于退化成易碰撞的纯动作名。
-    #[arg(long, value_name = "N", default_value_t = groundgraph_engine::route_coverage::DEFAULT_SUFFIX_SEGMENTS)]
+    #[arg(long, value_name = "N", default_value_t = graphity_engine::route_coverage::DEFAULT_SUFFIX_SEGMENTS)]
     suffix_segments: usize,
     /// 额外列出服务端独有(无消费方)的路由。
     #[arg(long)]
@@ -681,7 +681,7 @@ struct SimilarArgs {
     #[arg(long, value_name = "SYMBOL_ID")]
     node: Option<String>,
     /// 函数体最少 normalized token 数，低于此值忽略（默认 12）。
-    #[arg(long, value_name = "N", default_value_t = groundgraph_engine::similarity::DEFAULT_MIN_TOKENS)]
+    #[arg(long, value_name = "N", default_value_t = graphity_engine::similarity::DEFAULT_MIN_TOKENS)]
     min_tokens: usize,
     /// 单个簇内最少成员数（默认 2，任意重复都报告）。
     #[arg(long, value_name = "N", default_value_t = 2)]
@@ -690,13 +690,13 @@ struct SimilarArgs {
     #[arg(long, value_name = "MODE", default_value = "all")]
     mode: SimilarModeArg,
     /// 近似簇的最低 SimHash 相似度（仅在 `near` / `all` 模式生效，默认 0.85）。
-    #[arg(long, value_name = "FLOAT", default_value_t = groundgraph_engine::similarity::DEFAULT_MIN_SIMILARITY)]
+    #[arg(long, value_name = "FLOAT", default_value_t = graphity_engine::similarity::DEFAULT_MIN_SIMILARITY)]
     min_score: f32,
     /// SimHash shingle 宽度（默认 5）。
-    #[arg(long, value_name = "K", default_value_t = groundgraph_engine::similarity::DEFAULT_SHINGLE_K)]
+    #[arg(long, value_name = "K", default_value_t = graphity_engine::similarity::DEFAULT_SHINGLE_K)]
     shingle_k: usize,
     /// 进入 O(N²) 近似比对的最大符号数；超过该值跳过 near tier 并在 stats 标记。默认 20000。
-    #[arg(long, value_name = "N", default_value_t = groundgraph_engine::similarity::DEFAULT_MAX_PAIRWISE_SYMBOLS)]
+    #[arg(long, value_name = "N", default_value_t = graphity_engine::similarity::DEFAULT_MAX_PAIRWISE_SYMBOLS)]
     max_pairwise: usize,
     /// 输出格式：`text`、`json`。
     #[arg(long, value_name = "FORMAT", default_value = "text")]
@@ -724,8 +724,8 @@ enum DeadCodeConfidenceArg {
 }
 
 impl DeadCodeConfidenceArg {
-    fn into_engine(self) -> groundgraph_engine::dead_code::DeadCodeConfidence {
-        use groundgraph_engine::dead_code::DeadCodeConfidence;
+    fn into_engine(self) -> graphity_engine::dead_code::DeadCodeConfidence {
+        use graphity_engine::dead_code::DeadCodeConfidence;
         match self {
             DeadCodeConfidenceArg::High => DeadCodeConfidence::High,
             DeadCodeConfidenceArg::Medium => DeadCodeConfidence::Medium,
@@ -800,7 +800,7 @@ impl From<TextJsonFormatArg> for commands::output::TextJsonFormat {
     }
 }
 
-/// `groundgraph similar --mode` ValueEnum (#115).
+/// `graphity similar --mode` ValueEnum (#115).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 enum SimilarModeArg {
     /// Tier 1 only: structural fingerprint (exact AST).
@@ -811,12 +811,12 @@ enum SimilarModeArg {
     All,
 }
 
-impl From<SimilarModeArg> for groundgraph_engine::similarity::SimilarityMode {
+impl From<SimilarModeArg> for graphity_engine::similarity::SimilarityMode {
     fn from(value: SimilarModeArg) -> Self {
         match value {
-            SimilarModeArg::Exact => groundgraph_engine::similarity::SimilarityMode::Exact,
-            SimilarModeArg::Near => groundgraph_engine::similarity::SimilarityMode::Near,
-            SimilarModeArg::All => groundgraph_engine::similarity::SimilarityMode::All,
+            SimilarModeArg::Exact => graphity_engine::similarity::SimilarityMode::Exact,
+            SimilarModeArg::Near => graphity_engine::similarity::SimilarityMode::Near,
+            SimilarModeArg::All => graphity_engine::similarity::SimilarityMode::All,
         }
     }
 }
@@ -850,13 +850,13 @@ impl From<GraphFormatArg> for commands::graph::GraphFormat {
     }
 }
 
-impl From<GraphViewArg> for groundgraph_engine::graph::GraphView {
+impl From<GraphViewArg> for graphity_engine::graph::GraphView {
     fn from(value: GraphViewArg) -> Self {
         match value {
-            GraphViewArg::Overview => groundgraph_engine::graph::GraphView::Overview,
-            GraphViewArg::Code => groundgraph_engine::graph::GraphView::Code,
-            GraphViewArg::Business => groundgraph_engine::graph::GraphView::Business,
-            GraphViewArg::Focus => groundgraph_engine::graph::GraphView::Focus,
+            GraphViewArg::Overview => graphity_engine::graph::GraphView::Overview,
+            GraphViewArg::Code => graphity_engine::graph::GraphView::Code,
+            GraphViewArg::Business => graphity_engine::graph::GraphView::Business,
+            GraphViewArg::Focus => graphity_engine::graph::GraphView::Focus,
         }
     }
 }
@@ -1072,7 +1072,7 @@ struct SearchArgs {
     /// `<repo_root>/.groundgraph/export/search-<slug>.html`；当
     /// `--format mermaid` 时直接写入指定路径（默认打印到 stdout）。
     /// 显式传入的路径不受 `.groundgraph/` 非侵入约束——这是用户主动
-    /// 指定的输出位置；省略该参数时 GroundGraph 永远只写 `.groundgraph/`。
+    /// 指定的输出位置；省略该参数时 Graphity 永远只写 `.groundgraph/`。
     // `--out` is the canonical name across all commands (#91); `--output`
     // stays a hidden back-compat alias for existing scripts.
     #[arg(long = "out", alias = "output", value_name = "FILE")]
@@ -1264,7 +1264,7 @@ struct InstallArgs {
     /// Print the planned writes without touching files.
     #[arg(long)]
     dry_run: bool,
-    /// Add Claude Code auto-allow permissions for GroundGraph MCP tools.
+    /// Add Claude Code auto-allow permissions for Graphity MCP tools.
     #[arg(long)]
     auto_allow: bool,
 }
@@ -1306,7 +1306,7 @@ struct WatchArgs {
     /// Only index documentation when the watcher triggers.
     #[arg(long)]
     docs_only: bool,
-    /// Do not run an initial `groundgraph index` before entering watch mode.
+    /// Do not run an initial `graphity index` before entering watch mode.
     #[arg(long)]
     no_initial_index: bool,
     /// Collect one snapshot and exit. Useful for CI smoke tests.
@@ -1332,10 +1332,10 @@ enum ExportFormatArg {
     Jsonl,
 }
 
-impl From<ExportFormatArg> for groundgraph_engine::ExportFormat {
+impl From<ExportFormatArg> for graphity_engine::ExportFormat {
     fn from(value: ExportFormatArg) -> Self {
         match value {
-            ExportFormatArg::Jsonl => groundgraph_engine::ExportFormat::Jsonl,
+            ExportFormatArg::Jsonl => graphity_engine::ExportFormat::Jsonl,
         }
     }
 }
@@ -1357,7 +1357,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
-            eprintln!("groundgraph: {err:#}");
+            eprintln!("graphity: {err:#}");
             // #233 — one place maps a runner error to its exit code: explicit
             // `UserError` or an engine `UserInput`/`NotFound` (anywhere in the
             // cause chain) → 2; everything else → 70 (internal). Replaces the
@@ -1389,7 +1389,7 @@ fn reset_sigpipe() {
 /// `docs/environment.md`.
 fn after_help_text() -> String {
     let mut s = String::from(
-        "Primary binary: groundgraph.\n\nCommands by category (#128):\n  Setup     init, install, index, watch, doctor, completions\n  Query     search, trace, effects, writers, slice, context, impact, select-tests, questions, check\n  Graph     graph, graph-diff, graph-equiv, export, dashboard\n  Analysis dead-code, similar, features, facts, purity, constants, contract, suggest-tests\n  Business  candidate, logic, propose, business-doc, connect\n  Migration port-coverage, route-coverage, schema-index, feature-pack\n  Telemetry stats\n\nExit codes (#233): 0 success · 2 user error (bad argument, no workspace/file, partial index, doctor/ check findings) · 70 internal failure. See docs/cli-exit-codes.md.",
+        "Primary binary: graphity.\n\nCommands by category (#128):\n  Setup     init, install, index, watch, doctor, completions\n  Query     search, trace, effects, writers, slice, context, impact, select-tests, questions, check\n  Graph     graph, graph-diff, graph-equiv, export, dashboard\n  Analysis dead-code, similar, features, facts, purity, constants, contract, suggest-tests\n  Business  candidate, logic, propose, business-doc, connect\n  Migration port-coverage, route-coverage, schema-index, feature-pack\n  Telemetry stats\n\nExit codes (#233): 0 success · 2 user error (bad argument, no workspace/file, partial index, doctor/ check findings) · 70 internal failure. See docs/cli-exit-codes.md.",
     );
     s.push_str("\n\n");
     s.push_str(&env::render_environment_help());
@@ -1417,12 +1417,12 @@ fn run() -> Result<u8> {
     let outcome: Result<u8> = dispatch(cli);
     let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
     let ok = matches!(&outcome, Ok(0));
-    let metrics = groundgraph_engine::stats::take_metrics();
-    let stat = groundgraph_engine::stats::make_stat(cmd_name, duration_ms, ok, metrics);
+    let metrics = graphity_engine::stats::take_metrics();
+    let stat = graphity_engine::stats::make_stat(cmd_name, duration_ms, ok, metrics);
     if !matches!(cmd_name, "workspace" | "project" | "source" | "ingest" | "query" | "backup" | "restore") {
-    match groundgraph_engine::config::workspace_dir_for_repo(&repo_root) {
+    match graphity_engine::config::workspace_dir_for_repo(&repo_root) {
         Ok(stats_dir) => {
-            if let Err(error) = groundgraph_engine::stats::append_stat(&stats_dir, &stat) {
+            if let Err(error) = graphity_engine::stats::append_stat(&stats_dir, &stat) {
                 tracing::warn!("command statistics not recorded: {error}");
             }
         }
@@ -1432,7 +1432,7 @@ fn run() -> Result<u8> {
     outcome
 }
 
-fn open_onboarding_registry(path: Option<PathBuf>) -> Result<groundgraph_store::registry::Registry> {
+fn open_onboarding_registry(path: Option<PathBuf>) -> Result<graphity_store::registry::Registry> {
     let path = match path { Some(path) => path, None => commands::ingest::default_registry()? };
     let parent = path.parent().ok_or_else(|| exit_code::UserError("registry needs a parent directory".into()))?;
     let mut builder = std::fs::DirBuilder::new();
@@ -1453,7 +1453,7 @@ fn open_onboarding_registry(path: Option<PathBuf>) -> Result<groundgraph_store::
             return Err(exit_code::UserError("registry directory must be owner-only (mode 0700)".into()).into());
         }
     }
-    let registry = groundgraph_store::registry::Registry::open(&path)?;
+    let registry = graphity_store::registry::Registry::open(&path)?;
     #[cfg(unix)] {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
@@ -1627,13 +1627,13 @@ fn dispatch(cli: Cli) -> Result<u8> {
             }
             CandidateSub::Review(a) => {
                 let status = if a.accept {
-                    groundgraph_engine::ReviewStatus::Accepted
+                    graphity_engine::ReviewStatus::Accepted
                 } else if a.reject {
-                    groundgraph_engine::ReviewStatus::Rejected
+                    graphity_engine::ReviewStatus::Rejected
                 } else if a.needs_changes {
-                    groundgraph_engine::ReviewStatus::NeedsChanges
+                    graphity_engine::ReviewStatus::NeedsChanges
                 } else if a.pending {
-                    groundgraph_engine::ReviewStatus::Pending
+                    graphity_engine::ReviewStatus::Pending
                 } else {
                     anyhow::bail!(
                         "必须给出 --accept / --reject / --needs-changes / --pending 之一"
@@ -1925,9 +1925,9 @@ fn dispatch(cli: Cli) -> Result<u8> {
         Commands::Source(args) => match args.action {
             SourceAction::Add { workspace, project, name, path, kind, registry } => {
                 let kind = match kind.as_str() {
-                    "mixed" => groundgraph_store::registry::SourceKind::Mixed,
-                    "code" => groundgraph_store::registry::SourceKind::Code,
-                    "documentation" => groundgraph_store::registry::SourceKind::Documentation,
+                    "mixed" => graphity_store::registry::SourceKind::Mixed,
+                    "code" => graphity_store::registry::SourceKind::Code,
+                    "documentation" => graphity_store::registry::SourceKind::Documentation,
                     _ => return Err(exit_code::UserError("source kind must be mixed, code, or documentation".into()).into()),
                 };
                 let mut registry = open_onboarding_registry(registry)?;
@@ -1973,7 +1973,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
                 if registry.view_of(&src.id)?.is_none() {
                     return Err(exit_code::UserError("source is not a revision view".into()).into());
                 }
-                let mut store = groundgraph_store::Store::open(registry.workspace_db_path_checked(&ws)?)?;
+                let mut store = graphity_store::Store::open(registry.workspace_db_path_checked(&ws)?)?;
                 store.migrate()?;
                 let removed = store.remove_source(&src.id)?;
                 registry.remove_view(&ws.id, &src.id, true)?;
@@ -1989,18 +1989,18 @@ fn dispatch(cli: Cli) -> Result<u8> {
         Commands::Snapshot(args) => commands::snapshot::run(args.action).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Backup(args) => {
             let registry_path = match args.registry { Some(path) => path, None => commands::ingest::default_registry()? };
-            let registry = groundgraph_store::registry::Registry::open_read_only(registry_path)?;
-            groundgraph_store::backup::backup_workspace(&registry, &args.workspace, &args.destination)?;
+            let registry = graphity_store::registry::Registry::open_read_only(registry_path)?;
+            graphity_store::backup::backup_workspace(&registry, &args.workspace, &args.destination)?;
             println!("Backup created at {}", args.destination.display());
             Ok(exit_code::EXIT_SUCCESS)
         },
         Commands::Restore(args) => {
-            groundgraph_store::backup::restore_workspace_backup(&args.bundle, &args.destination)?;
+            graphity_store::backup::restore_workspace_backup(&args.bundle, &args.destination)?;
             println!("Restored to {}; check source freshness before use", args.destination.display());
             Ok(exit_code::EXIT_SUCCESS)
         },
         Commands::Query(args) => {
-            let mut request = groundgraph_engine::workspace_query::QueryRequest::new(args.workspace, args.query);
+            let mut request = graphity_engine::workspace_query::QueryRequest::new(args.workspace, args.query);
             request.project = args.project;
             request.source = args.source;
             request.limit = args.limit;
@@ -2063,7 +2063,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
             // flag without a hand-maintained list.
             use clap::CommandFactory;
             let mut cmd = Cli::command();
-            clap_complete::generate(args.shell, &mut cmd, "groundgraph", &mut std::io::stdout());
+            clap_complete::generate(args.shell, &mut cmd, "graphity", &mut std::io::stdout());
             Ok(exit_code::EXIT_SUCCESS)
         }
         Commands::Doctor => {
@@ -2084,10 +2084,10 @@ mod tests {
     #[test]
     fn json_flag_conflicts_with_explicit_format() {
         for argv in [
-            vec!["groundgraph", "search", "foo", "--format", "html", "--json"],
-            vec!["groundgraph", "impact", "--format", "mermaid", "--json"],
+            vec!["graphity", "search", "foo", "--format", "html", "--json"],
+            vec!["graphity", "impact", "--format", "mermaid", "--json"],
             vec![
-                "groundgraph",
+                "graphity",
                 "candidate",
                 "show",
                 "x",
@@ -2105,10 +2105,10 @@ mod tests {
     /// Each flag alone keeps working — back-compat for existing scripts.
     #[test]
     fn json_flag_alone_and_format_alone_still_parse() {
-        assert!(Cli::try_parse_from(["groundgraph", "search", "foo", "--json"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "search", "foo", "--format", "html"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "impact", "--json"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "candidate", "show", "x", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "search", "foo", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "search", "foo", "--format", "html"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "impact", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "candidate", "show", "x", "--json"]).is_ok());
     }
 
     /// #114: an empty / whitespace-only positional id or query must be a parse
@@ -2117,12 +2117,12 @@ mod tests {
     #[test]
     fn empty_positional_arguments_are_rejected() {
         for argv in [
-            vec!["groundgraph", "trace", ""],
-            vec!["groundgraph", "slice", ""],
-            vec!["groundgraph", "context", ""],
-            vec!["groundgraph", "candidate", "show", ""],
-            vec!["groundgraph", "candidate", "review", "", "--accept"],
-            vec!["groundgraph", "trace", "   "],
+            vec!["graphity", "trace", ""],
+            vec!["graphity", "slice", ""],
+            vec!["graphity", "context", ""],
+            vec!["graphity", "candidate", "show", ""],
+            vec!["graphity", "candidate", "review", "", "--accept"],
+            vec!["graphity", "trace", "   "],
         ] {
             assert!(
                 Cli::try_parse_from(&argv).is_err(),
@@ -2130,17 +2130,17 @@ mod tests {
             );
         }
         // Non-empty values still parse.
-        assert!(Cli::try_parse_from(["groundgraph", "trace", "selectFoo"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "slice", "REQ-1"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "candidate", "show", "c1"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "trace", "selectFoo"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "slice", "REQ-1"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "candidate", "show", "c1"]).is_ok());
     }
 
     #[test]
     fn effects_and_writers_accept_json_and_reject_empty_targets() {
-        assert!(Cli::try_parse_from(["groundgraph", "effects", "shop.Action.run", "--json"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "writers", "t_stock", "--json"]).is_ok());
-        assert!(Cli::try_parse_from(["groundgraph", "effects", " "]).is_err());
-        assert!(Cli::try_parse_from(["groundgraph", "writers", ""]).is_err());
+        assert!(Cli::try_parse_from(["graphity", "effects", "shop.Action.run", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "writers", "t_stock", "--json"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "effects", " "]).is_err());
+        assert!(Cli::try_parse_from(["graphity", "writers", ""]).is_err());
     }
 
     /// #91: the file-output flag is `--out` on every command; `--output`
@@ -2148,14 +2148,14 @@ mod tests {
     /// it (`search`, `impact`).
     #[test]
     fn out_flag_is_unified_with_output_alias() {
-        assert!(Cli::try_parse_from(["groundgraph", "graph", "--out", "g.json"]).is_ok());
+        assert!(Cli::try_parse_from(["graphity", "graph", "--out", "g.json"]).is_ok());
         for flag in ["--out", "--output"] {
             assert!(
-                Cli::try_parse_from(["groundgraph", "search", "q", flag, "s.html"]).is_ok(),
+                Cli::try_parse_from(["graphity", "search", "q", flag, "s.html"]).is_ok(),
                 "search must accept {flag}"
             );
             assert!(
-                Cli::try_parse_from(["groundgraph", "impact", flag, "i.json"]).is_ok(),
+                Cli::try_parse_from(["graphity", "impact", flag, "i.json"]).is_ok(),
                 "impact must accept {flag}"
             );
         }
@@ -2165,14 +2165,14 @@ mod tests {
     /// default base ref must be unified so switching commands is not a trap.
     #[test]
     fn select_tests_and_impact_share_default_base_ref() {
-        let select_base = match Cli::try_parse_from(["groundgraph", "select-tests"])
+        let select_base = match Cli::try_parse_from(["graphity", "select-tests"])
             .unwrap()
             .command
         {
             Commands::SelectTests(a) => a.base,
             other => panic!("expected select-tests, got {other:?}"),
         };
-        let impact_base = match Cli::try_parse_from(["groundgraph", "impact"])
+        let impact_base = match Cli::try_parse_from(["graphity", "impact"])
             .unwrap()
             .command
         {
@@ -2189,11 +2189,11 @@ mod tests {
     #[test]
     fn select_tests_accepts_worktree_like_impact() {
         assert!(
-            Cli::try_parse_from(["groundgraph", "select-tests", "--base", "HEAD", "--worktree"])
+            Cli::try_parse_from(["graphity", "select-tests", "--base", "HEAD", "--worktree"])
                 .is_ok(),
             "select-tests must accept --worktree for parity with impact"
         );
-        let worktree = match Cli::try_parse_from(["groundgraph", "select-tests", "--worktree"])
+        let worktree = match Cli::try_parse_from(["graphity", "select-tests", "--worktree"])
             .unwrap()
             .command
         {

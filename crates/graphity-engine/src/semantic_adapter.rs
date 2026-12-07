@@ -23,14 +23,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
-use groundgraph_core::{
+use graphity_core::{
     ArtifactId, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus, Evidence,
     EvidenceKind, Node, NodeKind,
 };
-use groundgraph_store::reconciliation::{
-    ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput,
-};
-use groundgraph_store::{FulltextRow, SourceBatch};
+use graphity_store::reconciliation::{ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput};
+use graphity_store::{FulltextRow, SourceBatch};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -457,7 +455,7 @@ pub fn attach(
         );
         edge.certainty = EdgeCertainty::Candidate;
         edge.status = EdgeStatus::Proposed;
-        edge.confidence = groundgraph_core::Confidence::new(CANDIDATE_CONFIDENCE);
+        edge.confidence = graphity_core::Confidence::new(CANDIDATE_CONFIDENCE);
         edge.source_file = Some(path.clone());
         edge.indexer = Some("semantic_adapter".into());
         edge.metadata_json = Some(meta(serde_json::json!({})));
@@ -517,7 +515,7 @@ pub fn attach(
             );
             e.certainty = EdgeCertainty::Candidate;
             e.status = EdgeStatus::Proposed;
-            e.confidence = groundgraph_core::Confidence::new(CANDIDATE_CONFIDENCE);
+            e.confidence = graphity_core::Confidence::new(CANDIDATE_CONFIDENCE);
             e.source_file = Some(path.clone());
             e.indexer = Some("semantic_adapter".into());
             e.metadata_json = Some(meta(serde_json::json!({"relation": rel})));
@@ -818,7 +816,7 @@ mod tests {
 
     #[test]
     fn attached_batch_applies_through_store() {
-        use groundgraph_store::Store;
+        use graphity_store::Store;
         let m = Mock::new(GOOD);
         let a = adapter(&m).analyze(&req(TEXT, "c")).unwrap();
         let mut batch = crate::structured_extract::extract(

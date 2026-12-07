@@ -1,4 +1,4 @@
-//! P6 / P6.1: read-only `GraphViewModel` for GroundGraph visualisation.
+//! P6 / P6.1: read-only `GraphViewModel` for Graphity visualisation.
 //!
 //! P6 shipped a lane-based read-only export. P6.1 rebuilds the model into a
 //! navigable code-graph explorer: module aggregations, parent_id chains and
@@ -41,8 +41,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Context;
-use groundgraph_core::{EdgeAssertion, EdgeCertainty, EdgeSource, EdgeStatus, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{EdgeAssertion, EdgeCertainty, EdgeSource, EdgeStatus, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
@@ -392,7 +392,7 @@ pub fn build_graph_view(repo_root: &Path, options: GraphOptions) -> EngineResult
             code: "no_business_logic".into(),
             severity: "info".into(),
             message:
-                "No confirmed business logic in graph. Run `groundgraph connect propose` to seed candidates."
+                "No confirmed business logic in graph. Run `graphity connect propose` to seed candidates."
                     .into(),
             target_id: None,
         });
@@ -916,7 +916,7 @@ fn column_for(kind: NodeKind) -> GraphColumn {
     // We only special-case the few non-language kinds the trait layer
     // can't decide on its own (requirements + candidates land in
     // Business; framework anchors and synthetic targets land in Code).
-    use groundgraph_core::language_traits::{family_of, SymbolFamily};
+    use graphity_core::language_traits::{family_of, SymbolFamily};
     match family_of(kind) {
         SymbolFamily::Doc => GraphColumn::Documents,
         SymbolFamily::Candidate => GraphColumn::Business,
@@ -1477,7 +1477,7 @@ mod tests {
 
     #[test]
     fn map_node_adds_column_count_badge_for_db_table() {
-        use groundgraph_core::ArtifactId;
+        use graphity_core::ArtifactId;
         let mut node = Node::new(
             ArtifactId::new("db_table::craft_conflict"),
             NodeKind::DbTable,
@@ -1717,7 +1717,7 @@ mod tests {
 
     #[test]
     fn layer_for_edge_promotes_external_manifest_only() {
-        use groundgraph_core::{ArtifactId, EdgeKind};
+        use graphity_core::{ArtifactId, EdgeKind};
         let mut e = EdgeAssertion::fact(
             ArtifactId::new("a"),
             ArtifactId::new("b"),
@@ -1733,7 +1733,7 @@ mod tests {
 
     #[test]
     fn column_for_handles_every_node_kind() {
-        use groundgraph_core::NodeKind;
+        use graphity_core::NodeKind;
         assert_eq!(column_for(NodeKind::Adr), GraphColumn::Documents);
         assert_eq!(
             column_for(NodeKind::AcceptanceCriterion),
@@ -1879,7 +1879,7 @@ mod tests {
         let tmp = tempfile::TempDir::new().unwrap();
         let err = load_config(tmp.path()).expect_err("missing config must error");
         let msg = format!("{err}");
-        assert!(msg.contains("no GroundGraph workspace"), "{msg}");
+        assert!(msg.contains("no Graphity workspace"), "{msg}");
     }
 
     // -----------------------------------------------------------------
@@ -2035,7 +2035,7 @@ mod tests {
 
     #[test]
     fn p63_map_edge_surfaces_evidence_fields_on_graph_edge() {
-        use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource};
+        use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource};
         let mut edge = EdgeAssertion::fact(
             ArtifactId::new("dart_method::lib/a.dart#A.x"),
             ArtifactId::new("dart_method::lib/b.dart#B.y"),

@@ -2,12 +2,12 @@
 
 use std::path::PathBuf;
 
-use groundgraph_core::artifact_id::{dart_class_id, dart_method_id};
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_engine::dart_indexer::{
+use graphity_core::artifact_id::{dart_class_id, dart_method_id};
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_engine::dart_indexer::{
     index_dart, DartIndexOptions, DART_INDEXER_NAME, RESOLVER_DART_ANALYZER,
 };
-use groundgraph_store::Store;
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn fixture_path() -> PathBuf {

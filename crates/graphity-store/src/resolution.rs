@@ -4,7 +4,7 @@
 //! are replaced wholesale on every run, so a stale link can never outlive the
 //! mention or target that justified it.
 
-use groundgraph_core::EdgeAssertion;
+use graphity_core::EdgeAssertion;
 use rusqlite::params;
 use std::collections::BTreeSet;
 
@@ -67,8 +67,8 @@ fn validate_resolution(res: &Resolution) -> StoreResult<()> {
         if !id_in_scope(edge.from_id.as_str(), allowed)
             || !id_in_scope(edge.to_id.as_str(), allowed)
             || edge.indexer.as_deref() != Some(RESOLVER_INDEXER)
-            || edge.kind != groundgraph_core::EdgeKind::References
-            || edge.status != groundgraph_core::EdgeStatus::Proposed
+            || edge.kind != graphity_core::EdgeKind::References
+            || edge.status != graphity_core::EdgeStatus::Proposed
         {
             return Err(StoreError::InvalidScope(
                 "resolver edge is outside scope or invalid".into(),
@@ -268,7 +268,7 @@ impl Store {
 #[cfg(test)]
 mod generation_tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource};
 
     #[test]
     fn stale_resolution_cannot_replace_a_newer_generation() {
@@ -307,7 +307,7 @@ mod generation_tests {
             EdgeSource::Markdown,
         );
         edge.indexer = Some(RESOLVER_INDEXER.into());
-        edge.status = groundgraph_core::EdgeStatus::Proposed;
+        edge.status = graphity_core::EdgeStatus::Proposed;
         let result = Resolution {
             edges: vec![edge],
             allowed_sources: Some(BTreeSet::from([a.to_string()])),

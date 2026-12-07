@@ -1,7 +1,7 @@
 //! Workspace-bound Graphity search; the registry is selected by server process
 //! configuration, never by an untrusted tool argument.
 use anyhow::{anyhow, Result};
-use groundgraph_engine::workspace_query::{query_workspace, QueryRequest};
+use graphity_engine::workspace_query::{query_workspace, QueryRequest};
 use serde_json::{json, Value};
 
 use super::object_schema;

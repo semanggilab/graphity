@@ -5,9 +5,9 @@
 use std::io::Write;
 use std::path::Path;
 
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::office_extract::{OcrHandle, OcrProvider};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::office_extract::{OcrHandle, OcrProvider};
+use graphity_store::Store;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 

@@ -11,7 +11,7 @@ Graphity 把源代码、文档、需求、概念、架构与测试连接成一�
 
 [English](README.md) · **简体中文** · [Bahasa Indonesia](README.id-ID.md)
 
-> **状态：T1 阶段，已打标签 v0.1.0；此处不提供预编译二进制。** Graphity 基于 GroundGraph 构建（见[致谢](#致谢与上游)）。在计划中的 `graphity-*` 重命名完成前，crate、CLI 二进制（`groundgraph`、`groundgraph-mcp`）、配置文件与 `.groundgraph/` 缓存目录仍沿用上游名称；下文命令示例使用当前实际存在的名称。
+> **状态：T1 阶段，已打标签 v0.1.0；此处不提供预编译二进制。** Graphity 基于 Graphity 构建（见[致谢](#致谢与上游)）。在计划中的 `graphity-*` 重命名完成前，crate、CLI 二进制（`graphity`、`graphity-mcp`）、配置文件与 `.groundgraph/` 缓存目录仍沿用上游名称；下文命令示例使用当前实际存在的名称。
 
 </div>
 
@@ -67,25 +67,25 @@ flowchart TD
 - **规范化 → 解析 → 写入** —— 标识规范化，关系与证据对账（矛盾会标出而不是合并），每个工作区由单一写入者原子提交并同步更新 FTS。只有提交成功后才发布新的 generation。
 - **查询** —— 只读取已提交的快照，先应用范围限制，返回带新鲜度与证据的有界结果。
 
-### GroundGraph 与 Graphify 的结合
+### Graphity 与 Graphify 的结合
 
-<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity 以 GroundGraph 做结构抽取，并借鉴 Graphify 的语义抽取概念。" width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity 以 Graphity 做结构抽取，并借鉴 Graphify 的语义抽取概念。" width="420"></p>
 
 Graphity 把两种思路合并为一个引擎：
 
-- **来自 GroundGraph** —— 原生 Rust 的结构抽取（tree-sitter、文档扫描器）、带证据的 SQLite 图、检索与影响分析。这是 Graphity 所构建的代码基础。
+- **来自 Graphity** —— 原生 Rust 的结构抽取（tree-sitter、文档扫描器）、带证据的 SQLite 图、检索与影响分析。这是 Graphity 所构建的代码基础。
 - **来自 Graphify** —— *语义抽取*的概念：用模型从偏叙述性的内容中提取概念与关系。Graphity 以提供方适配器的形式采用这一概念；模型输出始终只是有依据的*候选*，不是事实，并受预算和策略约束。
 
 随后由统一的关系解析器连接代码、文档、需求与测试，增量 delta 引擎只持久化发生变化的部分。目前尚未集成也未审计任何 Graphify 代码或 API；现在只支持通用的本地命令 worker。
 
 ### 分层
 
-<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity：位于 GroundGraph 基础之上的扩展层，目标是 GroundGraph 的原位替换。" width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity：位于 Graphity 基础之上的扩展层，目标是 Graphity 的原位替换。" width="420"></p>
 
-Graphity 构建于 GroundGraph 基础之上，目标是成为 **GroundGraph 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。在 crate 与二进制重命名完成之前仍沿用上游名称；原位兼容是目标，尚未经过验证。
+Graphity 构建于 Graphity 基础之上，目标是成为 **Graphity 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。在 crate 与二进制重命名完成之前仍沿用上游名称；原位兼容是目标，尚未经过验证。
 
 - **Graphity 扩展层** —— 工作区与项目管理、增量 delta 控制器、跨项目关系解析、查询范围与访问控制，以及（规划于 T2）分支/worktree 管理器。
-- **GroundGraph 基础** —— 核心模型与证据、代码与文档抽取、分析与检索、需求追踪、测试与影响分析。
+- **Graphity 基础** —— 核心模型与证据、代码与文档抽取、分析与检索、需求追踪、测试与影响分析。
 - **存储** —— 每个工作区一个 SQLite 知识图谱，带 FTS5 与证据。
 
 接口：CLI 与 MCP 已有；REST 与 SDK 规划于 T3。第一张图把存储写作「SQLite / LadybugDB」；按目前计划，SQLite + FTS5 是唯一权威存储，并未承诺替代图存储。
@@ -137,7 +137,7 @@ Spring Data JPA 继承 CRUD 现在可投影候选表副作用：须有编译器�
 
 ## 安装
 
-Graphity 目前没有已发布的二进制版本，请从源码构建。（上游 GroundGraph 的发布包是另一个产品，不是 Graphity。）
+Graphity 目前没有已发布的二进制版本，请从源码构建。（上游 Graphity 的发布包是另一个产品，不是 Graphity。）
 
 ### 从源码构建
 
@@ -147,7 +147,7 @@ Graphity 是一个 Rust workspace（`rust-toolchain.toml` 已钉死工具链版�
 git clone git@github.com:semanggilab/graphity.git
 cd graphity
 
-# 安装 CLI（`groundgraph`）与 MCP 服务（`groundgraph-mcp`）。
+# 安装 CLI（`graphity`）与 MCP 服务（`graphity-mcp`）。
 # `--locked` 会遵循已提交的 Cargo.lock，使构建可复现。
 cargo install --locked --path crates/graphity-cli
 cargo install --locked --path crates/graphity-mcp   # 可选，供 AI 智能体使用
@@ -161,14 +161,14 @@ cargo build --release
 ```bash
 cd /path/to/your/repo
 
-groundgraph init                    # 生成 .groundgraph.yaml + .groundgraph/graph.db
-groundgraph index                   # 把文档 + 代码索引进图
+graphity init                    # 生成 .groundgraph.yaml + .groundgraph/graph.db
+graphity index                   # 把文档 + 代码索引进图
 
-groundgraph search "parse sql tables" # 带证据的命中排序
-groundgraph dead-code                 # 不可达符号 + 理由
-groundgraph trace UserController      # 某端点的完整下游链路
-groundgraph propose                   # AI 业务逻辑证据包（+ 中文提示词）
-groundgraph dashboard                 # 单文件离线 HTML 管理面板
+graphity search "parse sql tables" # 带证据的命中排序
+graphity dead-code                 # 不可达符号 + 理由
+graphity trace UserController      # 某端点的完整下游链路
+graphity propose                   # AI 业务逻辑证据包（+ 中文提示词）
+graphity dashboard                 # 单文件离线 HTML 管理面板
 ```
 
 Graphity 的所有产物都只写在 `.groundgraph/` 下。删掉该目录即可从头开始——你的源码永不被改动。
@@ -176,7 +176,7 @@ Graphity 的所有产物都只写在 `.groundgraph/` 下。删掉该目录即可
 ## 作为 Rust 库使用
 
 Graphity 也可以作为 Rust 库嵌入到你的应用里。外部应用建议依赖
-`groundgraph-engine` 并导入整理过的 `prelude`；底层模块仍然公开，供高级集成使用，
+`graphity-engine` 并导入整理过的 `prelude`；底层模块仍然公开，供高级集成使用，
 但 `0.x` 阶段推荐把 `prelude` 作为主要外部 API。
 
 ```toml
@@ -184,11 +184,11 @@ Graphity 也可以作为 Rust 库嵌入到你的应用里。外部应用建议�
 anyhow = "1"
 
 # 使用 git 依赖（暂无 crates.io 发布；crate 名称待 graphity-* 重命名）：
-groundgraph-engine = { git = "https://github.com/semanggilab/graphity", package = "groundgraph-engine" }
+graphity-engine = { git = "https://github.com/semanggilab/graphity", package = "graphity-engine" }
 ```
 
 ```rust
-use groundgraph_engine::prelude::*;
+use graphity_engine::prelude::*;
 
 fn main() -> anyhow::Result<()> {
     let repo_root = std::env::current_dir()?;
@@ -207,13 +207,13 @@ fn main() -> anyhow::Result<()> {
 
 crate 分层：
 
-- `groundgraph-core`：图模型、证据、语言批次类型。
-- `groundgraph-store`：SQLite 图存储。
-- `groundgraph-engine`：初始化、索引、检索、检查、影响分析、上下文包和分析报告等高层工作流。
+- `graphity-core`：图模型、证据、语言批次类型。
+- `graphity-store`：SQLite 图存储。
+- `graphity-engine`：初始化、索引、检索、检查、影响分析、上下文包和分析报告等高层工作流。
 
 ## 命令速查
 
-完整且权威的列表请运行 `groundgraph --help`（或 `groundgraph <命令> --help`）。最常用的：
+完整且权威的列表请运行 `graphity --help`（或 `graphity <命令> --help`）。最常用的：
 
 | 分类 | 命令 | 作用 |
 | --- | --- | --- |
@@ -236,7 +236,7 @@ crate 分层：
 | Dart | 内置**分析器 sidecar**（领域感知：Riverpod / Hive / 导航 / 内购） | Dart |
 | 文档 | Markdown / RST / AsciiDoc / 需求 / ADR | `.md`、`.mdx`、`.rst`、`.adoc` |
 
-在 `.groundgraph.yaml` 的统一 `languages:` 选择器里选语言，再跑 `groundgraph index`。
+在 `.groundgraph.yaml` 的统一 `languages:` 选择器里选语言，再跑 `graphity index`。
 
 ### 可选精确层（SCIP）
 
@@ -255,13 +255,13 @@ indexer 缺失或失败时只是一条清晰、非致命的「仅结构图」提
 
 ## MCP 集成
 
-`groundgraph-mcp` 是一个 [Model Context Protocol](https://modelcontextprotocol.io) 服务，把图（search、subgraph、impact、context pack、dead-code……）暴露给 AI 智能体。它使用 **stdio MCP**（标准本地传输，不是 SSE/HTTP）。让支持 MCP 的客户端指向该二进制：
+`graphity-mcp` 是一个 [Model Context Protocol](https://modelcontextprotocol.io) 服务，把图（search、subgraph、impact、context pack、dead-code……）暴露给 AI 智能体。它使用 **stdio MCP**（标准本地传输，不是 SSE/HTTP）。让支持 MCP 的客户端指向该二进制：
 
 ```jsonc
 {
   "mcpServers": {
-    "groundgraph": {
-      "command": "groundgraph-mcp",
+    "graphity": {
+      "command": "graphity-mcp",
       "args": ["--repo-root", "/path/to/your/repo"]
     }
   }
@@ -271,17 +271,17 @@ indexer 缺失或失败时只是一条清晰、非致命的「仅结构图」提
 先准备目标仓库：
 
 ```bash
-groundgraph --repo-root /path/to/your/repo init
-groundgraph --repo-root /path/to/your/repo index
+graphity --repo-root /path/to/your/repo init
+graphity --repo-root /path/to/your/repo index
 ```
 
-服务会暴露 7 个工具：`search_graph`、`get_subgraph`、`explain_symbol`、`impact`、`dead_code`、`context_pack`、`check_drift`。agent 审查当前未提交的 tracked 改动时，调用 `impact` 并传 `worktree: true`，语义与 `groundgraph impact --worktree` 一致。
+服务会暴露 7 个工具：`search_graph`、`get_subgraph`、`explain_symbol`、`impact`、`dead_code`、`context_pack`、`check_drift`。agent 审查当前未提交的 tracked 改动时，调用 `impact` 并传 `worktree: true`，语义与 `graphity impact --worktree` 一致。
 
 更完整的客户端配置、工具选择策略和 agent 使用规则见 [Graphity for agents and MCP clients](docs/agent-mcp.md)。
 
 ## 配置
 
-`groundgraph init` 会写出可编辑的 `.groundgraph.yaml`，关键段：
+`graphity init` 会写出可编辑的 `.groundgraph.yaml`，关键段：
 
 ```yaml
 storage:
@@ -305,12 +305,12 @@ enrichment:
 
 ```
 crates/
-├── groundgraph-core      # 图领域模型：节点、边、证据、id
-├── groundgraph-store     # SQLite 存储 + 迁移（.groundgraph/graph.db）
-├── groundgraph-engine    # 索引器、扫描器、检索、分析（大脑）
-├── groundgraph-lang-dart # Dart 语言支持
-├── groundgraph-cli       # `groundgraph` CLI
-└── groundgraph-mcp      # `groundgraph-mcp` 服务
+├── graphity-core      # 图领域模型：节点、边、证据、id
+├── graphity-store     # SQLite 存储 + 迁移（.groundgraph/graph.db）
+├── graphity-engine    # 索引器、扫描器、检索、分析（大脑）
+├── graphity-lang-dart # Dart 语言支持
+├── graphity-cli       # `graphity` CLI
+└── graphity-mcp      # `graphity-mcp` 服务
 ```
 
 `index` 先跑结构化 pass（tree-sitter / Dart），再由可选的 SCIP 叠加层把精确边绑定到已存在的符号上。读命令打开存储后查询图——开库时会幂等地兜底建好性能索引，因此即便刚升级完二进制，查询依然很快。
@@ -340,7 +340,7 @@ Graphity 构建于 **[GroundGraph](https://github.com/kyanosq/groundgraph)**（T
 
 ## 许可证
 
-采用以下任一许可（二选一，与 GroundGraph 相同）：
+采用以下任一许可（二选一，与 Graphity 相同）：
 
 - Apache License 2.0（[LICENSE-APACHE](LICENSE-APACHE)）
 - MIT 许可（[LICENSE-MIT](LICENSE-MIT)）

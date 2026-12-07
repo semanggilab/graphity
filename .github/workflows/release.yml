@@ -45,20 +45,20 @@ jobs:
 
       - name: Validate package
         run: |
-          archive="$(ls dist/groundgraph-*-macos-universal.tar.gz)"
+          archive="$(ls dist/graphity-*-macos-universal.tar.gz)"
           scripts/validate_macos_package.sh "$archive"
 
       - name: Verify checksum
         run: |
           set -e
           cd dist
-          archive="$(ls groundgraph-*-macos-universal.tar.gz)"
+          archive="$(ls graphity-*-macos-universal.tar.gz)"
           shasum -a 256 -c "$archive.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal
-          path: dist/groundgraph-*-macos-universal.tar.gz*
+          path: dist/graphity-*-macos-universal.tar.gz*
 
   build-linux:
     name: Linux ${{ matrix.arch }} (musl)
@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          archive="$(ls groundgraph-*-linux-${{ matrix.arch }}.tar.gz)"
+          archive="$(ls graphity-*-linux-${{ matrix.arch }}.tar.gz)"
           # 1) refuse absolute/parent-relative members
           if tar -tzf "$archive" | grep -Eq '^/|(^|/)\.\.(/|$)'; then
             echo "error: archive contains unsafe member paths" >&2
@@ -122,32 +122,32 @@ jobs:
           tmp="$(mktemp -d)"
           tar -xzf "$archive" -C "$tmp"
           pkg="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1)"
-          test -x "$pkg/bin/groundgraph"
-          test -x "$pkg/bin/groundgraph-mcp"
-          test -x "$pkg/libexec/groundgraph"
-          test -x "$pkg/libexec/groundgraph-mcp"
+          test -x "$pkg/bin/graphity"
+          test -x "$pkg/bin/graphity-mcp"
+          test -x "$pkg/libexec/graphity"
+          test -x "$pkg/libexec/graphity-mcp"
           test -f "$pkg/tool/groundgraph_dart_analyzer/bin/groundgraph_dart_analyzer.dart"
           # 3) the staged ELF matches the matrix arch (can't exec aarch64 on x86)
           case "${{ matrix.arch }}" in
-            x86_64) file "$pkg/libexec/groundgraph" | grep -q 'x86-64' ;;
-            aarch64) file "$pkg/libexec/groundgraph" | grep -q 'aarch64' ;;
+            x86_64) file "$pkg/libexec/graphity" | grep -q 'x86-64' ;;
+            aarch64) file "$pkg/libexec/graphity" | grep -q 'aarch64' ;;
           esac
           # 4) on a native arch, also confirm the binary actually runs
           if [ "${{ matrix.arch }}" = "x86_64" ]; then
-            "$pkg/bin/groundgraph" --help >/dev/null
+            "$pkg/bin/graphity" --help >/dev/null
           fi
 
       - name: Verify checksum
         run: |
           set -e
           cd dist
-          archive="$(ls groundgraph-*-linux-${{ matrix.arch }}.tar.gz)"
+          archive="$(ls graphity-*-linux-${{ matrix.arch }}.tar.gz)"
           sha256sum -c "$archive.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
-          path: dist/groundgraph-*-linux-${{ matrix.arch }}.tar.gz*
+          path: dist/graphity-*-linux-${{ matrix.arch }}.tar.gz*
 
   build-windows:
     name: Windows x86_64
@@ -169,14 +169,14 @@ jobs:
         shell: pwsh
         run: |
           $pkg = Get-ChildItem dist -Directory |
-            Where-Object Name -like 'groundgraph-*-windows-*' | Select-Object -First 1
-          & "$($pkg.FullName)\bin\groundgraph.exe" --help | Out-Null
-          & "$($pkg.FullName)\bin\groundgraph-mcp.exe" --help | Out-Null
+            Where-Object Name -like 'graphity-*-windows-*' | Select-Object -First 1
+          & "$($pkg.FullName)\bin\graphity.exe" --help | Out-Null
+          & "$($pkg.FullName)\bin\graphity-mcp.exe" --help | Out-Null
 
       - name: Verify checksum
         shell: pwsh
         run: |
-          $zip = Get-ChildItem dist -Filter 'groundgraph-*-windows-*.zip' | Select-Object -First 1
+          $zip = Get-ChildItem dist -Filter 'graphity-*-windows-*.zip' | Select-Object -First 1
           $expected = ((Get-Content "$($zip.FullName).sha256" -First 1) -split '\s+')[0].ToLower()
           $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
           if ($expected -ne $actual) {
@@ -187,7 +187,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x86_64
-          path: dist/groundgraph-*-windows-*.zip*
+          path: dist/graphity-*-windows-*.zip*
 
   release:
     name: Publish GitHub Release
@@ -217,4 +217,4 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             dist/*.tar.gz dist/*.zip dist/*.sha256 \
             --generate-notes \
-            --title "GroundGraph ${{ github.ref_name }}"
+            --title "Graphity ${{ github.ref_name }}"

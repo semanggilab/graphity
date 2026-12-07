@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use groundgraph_engine::{init_repository, InitOptions, InitOutcome};
+use graphity_engine::{init_repository, InitOptions, InitOutcome};
 
 pub fn run(repo_root: &Path) -> Result<()> {
     let outcome = init_repository(InitOptions::new(repo_root.to_path_buf()))?;
@@ -36,7 +36,7 @@ fn print_outcome(repo_root: &Path, outcome: &InitOutcome) {
         "created"
     };
 
-    println!("GroundGraph workspace ready.");
+    println!("Graphity workspace ready.");
     println!("  {config_action}: {config_label}");
     println!("  {links_action}: {links_label}");
     println!("  {requirements_action}: {requirements_label}");

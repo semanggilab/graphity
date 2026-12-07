@@ -1,6 +1,6 @@
 //! Exercise the error branches of the store.
 
-use groundgraph_store::{Store, StoreError};
+use graphity_store::{Store, StoreError};
 
 #[test]
 fn open_returns_create_dir_error_when_parent_is_a_file() {

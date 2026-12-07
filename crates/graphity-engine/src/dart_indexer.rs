@@ -8,7 +8,7 @@
 //!   edges and symbol ranges — all under the legacy `dart_*::` id scheme.
 //! - **Tier-3 (semantics, overlay):** the Dart analyzer sidecar
 //!   ([`crate::dart_sidecar`]) — or, when no Dart SDK is present, the
-//!   heuristic [`groundgraph_lang_dart::index_dart_paths`] fallback — only
+//!   heuristic [`graphity_lang_dart::index_dart_paths`] fallback — only
 //!   contributes `Calls` / `References` / framework edges, the synthetic
 //!   `route` / `storage` nodes, and the framework-semantic `DartProvider`
 //!   symbols. Its *plain* structural output is discarded in favour of the
@@ -24,11 +24,11 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_core::artifact_id::file_id;
-use groundgraph_core::language_batch::{FileArtifact, ImportEdge, LanguageIndexBatch};
-use groundgraph_core::{EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_lang_dart::index_dart_paths;
-use groundgraph_store::Store;
+use graphity_core::artifact_id::file_id;
+use graphity_core::language_batch::{FileArtifact, ImportEdge, LanguageIndexBatch};
+use graphity_core::{EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_lang_dart::index_dart_paths;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
@@ -133,7 +133,7 @@ pub fn index_dart(store: &mut Store, options: &DartIndexOptions) -> Result<DartI
     // `reads_provider` edges and candidate evidence keep an anchor.
     for sym in &overlay.symbols {
         if sym.kind == NodeKind::DartProvider {
-            batch.symbol_ranges.push(groundgraph_core::SymbolRange {
+            batch.symbol_ranges.push(graphity_core::SymbolRange {
                 file_path: sym.path.clone(),
                 symbol_id: sym.id.clone(),
                 start_line: sym.start_line,
@@ -233,7 +233,7 @@ fn build_dart_structure(options: &DartIndexOptions) -> Result<LanguageIndexBatch
 /// (`route`/`storage`/provider) and test endpoints are left alone.
 fn backfill_referenced_symbols(
     batch: &mut LanguageIndexBatch,
-    overlay_symbols: &[groundgraph_core::language_batch::SymbolArtifact],
+    overlay_symbols: &[graphity_core::language_batch::SymbolArtifact],
 ) {
     let mut present: BTreeSet<String> = batch
         .symbols
@@ -246,7 +246,7 @@ fn backfill_referenced_symbols(
     // reference loop is O(1) instead of a linear scan (issues.md #26).
     let mut overlay_by_id: std::collections::HashMap<
         String,
-        &groundgraph_core::language_batch::SymbolArtifact,
+        &graphity_core::language_batch::SymbolArtifact,
     > = std::collections::HashMap::with_capacity(overlay_symbols.len());
     for sym in overlay_symbols {
         overlay_by_id.entry(sym.id.to_string()).or_insert(sym);
@@ -263,7 +263,7 @@ fn backfill_referenced_symbols(
                 // gap-fill never introduces a dangling `contains` edge.
                 let mut sym = sym.clone();
                 sym.parent_symbol_id = None;
-                batch.symbol_ranges.push(groundgraph_core::SymbolRange {
+                batch.symbol_ranges.push(graphity_core::SymbolRange {
                     file_path: sym.path.clone(),
                     symbol_id: sym.id.clone(),
                     start_line: sym.start_line,
@@ -306,7 +306,7 @@ fn is_structural_dart_id(id: &str) -> bool {
 /// both.
 fn reconcile_misparsed_callables(
     batch: &mut LanguageIndexBatch,
-    overlay_symbols: &[groundgraph_core::language_batch::SymbolArtifact],
+    overlay_symbols: &[graphity_core::language_batch::SymbolArtifact],
 ) {
     if overlay_symbols.is_empty() {
         return;
@@ -324,7 +324,7 @@ fn reconcile_misparsed_callables(
     let present_ids: BTreeSet<String> = batch.symbols.iter().map(|s| s.id.to_string()).collect();
 
     let mut phantom_ids: BTreeSet<String> = BTreeSet::new();
-    let mut substitutes: Vec<groundgraph_core::language_batch::SymbolArtifact> = Vec::new();
+    let mut substitutes: Vec<graphity_core::language_batch::SymbolArtifact> = Vec::new();
     let mut substitute_ids: BTreeSet<String> = BTreeSet::new();
 
     for s in &batch.symbols {
@@ -335,7 +335,7 @@ fn reconcile_misparsed_callables(
             continue; // overlay agrees: real top-level function.
         }
         // Does the overlay reclassify this (path, name) as a method/ctor?
-        let replacements: Vec<&groundgraph_core::language_batch::SymbolArtifact> = overlay_symbols
+        let replacements: Vec<&graphity_core::language_batch::SymbolArtifact> = overlay_symbols
             .iter()
             .filter(|a| {
                 matches!(a.kind, NodeKind::DartMethod | NodeKind::DartConstructor)
@@ -361,7 +361,7 @@ fn reconcile_misparsed_callables(
 
     // Re-home any parent class the structural pass missed (the misparse
     // usually drops the enclosing class node entirely).
-    let mut parent_adds: Vec<groundgraph_core::language_batch::SymbolArtifact> = Vec::new();
+    let mut parent_adds: Vec<graphity_core::language_batch::SymbolArtifact> = Vec::new();
     let mut parent_ids: BTreeSet<String> = BTreeSet::new();
     for sub in &substitutes {
         let Some(parent) = &sub.parent_symbol_id else {
@@ -396,7 +396,7 @@ fn reconcile_misparsed_callables(
     for cls in parent_adds {
         let cid = cls.id.to_string();
         if now_present.insert(cid) {
-            batch.symbol_ranges.push(groundgraph_core::SymbolRange {
+            batch.symbol_ranges.push(graphity_core::SymbolRange {
                 file_path: cls.path.clone(),
                 symbol_id: cls.id.clone(),
                 start_line: cls.start_line,
@@ -418,7 +418,7 @@ fn reconcile_misparsed_callables(
                 sub.parent_symbol_id = None;
             }
         }
-        batch.symbol_ranges.push(groundgraph_core::SymbolRange {
+        batch.symbol_ranges.push(graphity_core::SymbolRange {
             file_path: sub.path.clone(),
             symbol_id: sub.id.clone(),
             start_line: sub.start_line,
@@ -471,7 +471,7 @@ fn build_reference_evidence_json(line: u32, snippet: &str, resolver: &str) -> St
 /// One ingestion rule for both bulk and incremental reference writers.
 /// Name-based resolution is a candidate even if it has only one match.
 fn reference_assertion(
-    reference: &groundgraph_core::ReferenceEdge,
+    reference: &graphity_core::ReferenceEdge,
     indexer_name: &str,
 ) -> EdgeAssertion {
     let mut edge = EdgeAssertion::fact(
@@ -483,9 +483,9 @@ fn reference_assertion(
     let heuristic =
         reference.resolver.contains("heuristic") || reference.resolver == "dart_lightweight";
     if heuristic {
-        edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-        edge.status = groundgraph_core::EdgeStatus::Proposed;
-        edge.confidence = groundgraph_core::Confidence::new(0.5);
+        edge.certainty = graphity_core::EdgeCertainty::Candidate;
+        edge.status = graphity_core::EdgeStatus::Proposed;
+        edge.confidence = graphity_core::Confidence::new(0.5);
     }
     edge.indexer = Some(indexer_name.into());
     if !reference.source_file.is_empty() {
@@ -611,7 +611,7 @@ fn ingest(
             )
         } else {
             EdgeAssertion::fact(
-                groundgraph_core::artifact_id::file_id(&symbol.path),
+                graphity_core::artifact_id::file_id(&symbol.path),
                 symbol.id.clone(),
                 EdgeKind::Contains,
                 EdgeSource::LanguageAdapter,
@@ -635,7 +635,7 @@ fn ingest(
         let parent_id = test
             .parent_symbol_id
             .clone()
-            .unwrap_or_else(|| groundgraph_core::artifact_id::file_id(&test.path));
+            .unwrap_or_else(|| graphity_core::artifact_id::file_id(&test.path));
         let mut contains = EdgeAssertion::fact(
             parent_id,
             test.id.clone(),
@@ -649,7 +649,7 @@ fn ingest(
     for import in &batch.imports {
         let mut edge = EdgeAssertion::fact(
             import.from_file.clone(),
-            groundgraph_core::artifact_id::file_id(&import.to_path),
+            graphity_core::artifact_id::file_id(&import.to_path),
             EdgeKind::Imports,
             EdgeSource::LanguageAdapter,
         );
@@ -697,7 +697,7 @@ fn ingest(
         store.upsert_symbol_range(range)?;
     }
     for symbol in &batch.symbols {
-        store.upsert_symbol_range(&groundgraph_core::SymbolRange {
+        store.upsert_symbol_range(&graphity_core::SymbolRange {
             file_path: symbol.path.clone(),
             symbol_id: symbol.id.clone(),
             start_line: symbol.start_line,
@@ -708,7 +708,7 @@ fn ingest(
         })?;
     }
     for test in &batch.tests {
-        store.upsert_symbol_range(&groundgraph_core::SymbolRange {
+        store.upsert_symbol_range(&graphity_core::SymbolRange {
             file_path: test.path.clone(),
             symbol_id: test.id.clone(),
             start_line: test.start_line,
@@ -792,7 +792,7 @@ pub fn ingest_language_batch_minimal(
             )
         } else {
             EdgeAssertion::fact(
-                groundgraph_core::artifact_id::file_id(&symbol.path),
+                graphity_core::artifact_id::file_id(&symbol.path),
                 symbol.id.clone(),
                 EdgeKind::Contains,
                 EdgeSource::LanguageAdapter,
@@ -813,7 +813,7 @@ pub fn ingest_language_batch_minimal(
         let parent_id = test
             .parent_symbol_id
             .clone()
-            .unwrap_or_else(|| groundgraph_core::artifact_id::file_id(&test.path));
+            .unwrap_or_else(|| graphity_core::artifact_id::file_id(&test.path));
         let mut contains = EdgeAssertion::fact(
             parent_id,
             test.id.clone(),
@@ -827,7 +827,7 @@ pub fn ingest_language_batch_minimal(
     for import in &batch.imports {
         let mut edge = EdgeAssertion::fact(
             import.from_file.clone(),
-            groundgraph_core::artifact_id::file_id(&import.to_path),
+            graphity_core::artifact_id::file_id(&import.to_path),
             EdgeKind::Imports,
             EdgeSource::LanguageAdapter,
         );
@@ -854,11 +854,11 @@ pub fn ingest_language_batch_minimal(
     store.upsert_nodes_bulk(&nodes)?;
     store.upsert_edges_bulk(&edges)?;
 
-    let mut ranges: Vec<groundgraph_core::SymbolRange> =
+    let mut ranges: Vec<graphity_core::SymbolRange> =
         Vec::with_capacity(batch.symbol_ranges.len() + batch.symbols.len() + batch.tests.len());
     ranges.extend(batch.symbol_ranges.iter().cloned());
     for symbol in &batch.symbols {
-        ranges.push(groundgraph_core::SymbolRange {
+        ranges.push(graphity_core::SymbolRange {
             file_path: symbol.path.clone(),
             symbol_id: symbol.id.clone(),
             start_line: symbol.start_line,
@@ -869,7 +869,7 @@ pub fn ingest_language_batch_minimal(
         });
     }
     for test in &batch.tests {
-        ranges.push(groundgraph_core::SymbolRange {
+        ranges.push(graphity_core::SymbolRange {
             file_path: test.path.clone(),
             symbol_id: test.id.clone(),
             start_line: test.start_line,
@@ -886,12 +886,12 @@ pub fn ingest_language_batch_minimal(
 #[cfg(test)]
 mod reconcile_tests {
     use super::*;
-    use groundgraph_core::artifact_id::{dart_class_id, dart_function_id, dart_method_id};
-    use groundgraph_core::language_batch::{SymbolArtifact, SymbolRange};
-    use groundgraph_core::NodeKind;
+    use graphity_core::artifact_id::{dart_class_id, dart_function_id, dart_method_id};
+    use graphity_core::language_batch::{SymbolArtifact, SymbolRange};
+    use graphity_core::NodeKind;
 
     fn sym(
-        id: groundgraph_core::ArtifactId,
+        id: graphity_core::ArtifactId,
         kind: NodeKind,
         path: &str,
         name: &str,
@@ -1053,7 +1053,7 @@ mod reconcile_tests {
             "_showSnackBar",
         );
         method.qualified_name = "_GameScreenState._showSnackBar".into();
-        method.parent_symbol_id = Some(groundgraph_core::ArtifactId::new(
+        method.parent_symbol_id = Some(graphity_core::ArtifactId::new(
             "dart_extension::lib/game_screen_editor.dart#_GameScreenState".to_string(),
         ));
         let overlay = vec![method.clone()];
@@ -1213,7 +1213,7 @@ mod glob_tests {
 #[cfg(test)]
 mod ingest_tests {
     use super::*;
-    use groundgraph_core::{
+    use graphity_core::{
         artifact_id::{dart_method_id, file_id},
         EdgeKind, FileArtifact, LanguageIndexBatch, ReferenceEdge,
     };
@@ -1224,7 +1224,7 @@ mod ingest_tests {
         // References / Calls. If a future kind sneaks in we must not
         // corrupt the store; the loop should just `continue`.
         let tmp = tempfile::TempDir::new().unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("g.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("g.db")).unwrap();
         store.migrate().unwrap();
         let mut batch = LanguageIndexBatch {
             language: "dart".into(),
@@ -1261,9 +1261,9 @@ mod ingest_tests {
 
     #[test]
     fn ingest_accepts_calls_and_references_normally() {
-        use groundgraph_core::artifact_id::dart_class_id;
+        use graphity_core::artifact_id::dart_class_id;
         let tmp = tempfile::TempDir::new().unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("g.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("g.db")).unwrap();
         store.migrate().unwrap();
         let mut batch = LanguageIndexBatch {
             language: "dart".into(),
@@ -1307,7 +1307,7 @@ mod ingest_tests {
     #[test]
     fn ingest_uses_analyzer_resolver_as_node_indexer_when_batch_came_from_sidecar() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("g.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("g.db")).unwrap();
         store.migrate().unwrap();
         let mut batch = LanguageIndexBatch {
             language: "dart".into(),
@@ -1346,9 +1346,9 @@ mod ingest_tests {
     fn ingest_normalises_symbol_without_parent_to_file_contains() {
         // Symbol with `parent_symbol_id == None` should be parented under
         // the file via a synthesised contains edge.
-        use groundgraph_core::{artifact_id::dart_function_id, SymbolArtifact};
+        use graphity_core::{artifact_id::dart_function_id, SymbolArtifact};
         let tmp = tempfile::TempDir::new().unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("g.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("g.db")).unwrap();
         store.migrate().unwrap();
         let mut batch = LanguageIndexBatch {
             language: "dart".into(),
@@ -1363,7 +1363,7 @@ mod ingest_tests {
         let fn_id = dart_function_id("x.dart", "top");
         batch.symbols.push(SymbolArtifact {
             id: fn_id.clone(),
-            kind: groundgraph_core::NodeKind::DartFunction,
+            kind: graphity_core::NodeKind::DartFunction,
             path: "x.dart".into(),
             name: "top".into(),
             qualified_name: "top".into(),
@@ -1388,7 +1388,7 @@ mod ingest_tests {
         std::fs::create_dir_all(tmp.path().join("lib")).unwrap();
         std::fs::write(tmp.path().join("lib/keep.dart"), "class Keep {}\n").unwrap();
         std::fs::write(tmp.path().join("lib/skip.g.dart"), "class Skip {}\n").unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("g.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("g.db")).unwrap();
         store.migrate().unwrap();
         let result = index_dart(
             &mut store,
@@ -1438,9 +1438,9 @@ mod ingest_tests {
     fn p63_ingest_propagates_evidence_to_edge_assertion() {
         // End-to-end: ReferenceEdge with line + snippet flows into the
         // store via EdgeAssertion.evidence_json + EdgeAssertion.source_file.
-        use groundgraph_core::artifact_id::dart_class_id;
+        use graphity_core::artifact_id::dart_class_id;
         let tmp = tempfile::TempDir::new().unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("g.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("g.db")).unwrap();
         store.migrate().unwrap();
         let mut batch = LanguageIndexBatch {
             language: "dart".into(),

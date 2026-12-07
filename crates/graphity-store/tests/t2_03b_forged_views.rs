@@ -3,7 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use groundgraph_store::registry::{Registry, SourceKind, ViewKind};
+use graphity_store::registry::{Registry, SourceKind, ViewKind};
 
 fn git(dir: &Path, args: &[&str]) -> bool {
     Command::new("git")

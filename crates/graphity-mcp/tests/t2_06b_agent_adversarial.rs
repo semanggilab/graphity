@@ -1,8 +1,8 @@
 //! T2.06.B: adversarial MCP agent-tool calls must fail closed and stay in scope.
 use assert_cmd::Command;
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 use serde_json::{json, Value};
 use std::os::unix::fs::PermissionsExt;
 
@@ -12,7 +12,7 @@ fn call(home: &std::path::Path, calls: &[(&str, Value)]) -> Vec<Value> {
         .enumerate()
         .map(|(i, (n, a))| format!("{}\n", json!({"jsonrpc":"2.0","id":i+1,"method":"tools/call","params":{"name":n,"arguments":a}})))
         .collect();
-    let out = Command::cargo_bin("groundgraph-mcp")
+    let out = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home)

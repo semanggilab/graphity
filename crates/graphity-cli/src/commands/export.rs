@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use groundgraph_engine::{export, ExportFormat, ExportOptions, ExportOutcome};
+use graphity_engine::{export, ExportFormat, ExportOptions, ExportOutcome};
 
 pub fn run(repo_root: &Path, format: ExportFormat) -> Result<()> {
     let outcome = export(ExportOptions {
@@ -18,7 +18,7 @@ fn print_outcome(repo_root: &Path, outcome: &ExportOutcome) {
         .strip_prefix(repo_root)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| outcome.bundle_dir.to_string_lossy().into_owned());
-    println!("GroundGraph export written to {bundle}");
+    println!("Graphity export written to {bundle}");
     for file in &outcome.files {
         let rel = file
             .strip_prefix(repo_root)

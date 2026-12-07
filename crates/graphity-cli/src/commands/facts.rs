@@ -1,11 +1,11 @@
-//! `groundgraph facts` — behavioural fact extraction (P24 gap #1) and
-//! `groundgraph purity` — node purity classification (P24 gap #6).
+//! `graphity facts` — behavioural fact extraction (P24 gap #1) and
+//! `graphity purity` — node purity classification (P24 gap #6).
 //!
 //! ```text
-//! groundgraph facts                      # branches/returns/compares + evidence lines
-//! groundgraph facts --purity pure        # only pure callables (great seeds for tests)
-//! groundgraph facts --json               # machine-readable for an agent
-//! groundgraph purity                     # pure / impure / unknown census + reasons
+//! graphity facts                      # branches/returns/compares + evidence lines
+//! graphity facts --purity pure        # only pure callables (great seeds for tests)
+//! graphity facts --json               # machine-readable for an agent
+//! graphity purity                     # pure / impure / unknown census + reasons
 //! ```
 //!
 //! Both render the same engine report; `purity` is a compact census view.
@@ -13,7 +13,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::symbol_facts::{
+use graphity_engine::symbol_facts::{
     analyze_symbol_facts, Purity, SymbolFact, SymbolFactsOptions, SymbolFactsReport,
 };
 
@@ -88,7 +88,7 @@ pub fn run_purity(args: PurityRunArgs) -> Result<()> {
 }
 
 fn print_facts_human(report: &SymbolFactsReport) {
-    println!("GroundGraph 行为事实 (schema v{})", report.schema_version);
+    println!("Graphity 行为事实 (schema v{})", report.schema_version);
     println!(
         "分析 {} · 有源码 {} · 纯 {} · 有副作用 {} · 未知 {} · 输出 {}{}",
         report.stats.analyzed,
@@ -142,7 +142,7 @@ fn print_fact(f: &SymbolFact) {
 }
 
 fn print_purity_human(report: &SymbolFactsReport) {
-    println!("GroundGraph 纯度普查 (schema v{})", report.schema_version);
+    println!("Graphity 纯度普查 (schema v{})", report.schema_version);
     println!(
         "分析 {} · 纯 {} · 有副作用 {} · 未知 {}",
         report.stats.analyzed, report.stats.pure, report.stats.impure, report.stats.unknown,

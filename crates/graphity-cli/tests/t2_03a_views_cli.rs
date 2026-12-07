@@ -19,7 +19,7 @@ fn git(dir: &Path, args: &[&str]) -> bool {
 }
 
 fn cli(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(args)
@@ -34,7 +34,7 @@ fn hits(home: &Path, extra: &[&str], q: &str) -> Vec<String> {
     let mut args = vec!["query", "--workspace", "w"];
     args.extend_from_slice(extra);
     args.push(q);
-    let a = Command::cargo_bin("groundgraph")
+    let a = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(&args)

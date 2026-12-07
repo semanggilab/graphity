@@ -7,8 +7,8 @@
 //! ever fetched, and every input is bounded ([`Limits`]); truncation is recorded
 //! on the file node, never silent. Only the store writes graph data.
 
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_store::{FulltextRow, SourceBatch};
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_store::{FulltextRow, SourceBatch};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -1203,7 +1203,7 @@ mod tests {
 
     #[test]
     fn batches_feed_the_incremental_store_and_a_noop_calls_nothing() {
-        use groundgraph_store::{ScannedFile, Store};
+        use graphity_store::{ScannedFile, Store};
         let dir = tempfile::tempdir().unwrap();
         let mut store = Store::open(dir.path().join("g.sqlite")).unwrap();
         store.migrate().unwrap();

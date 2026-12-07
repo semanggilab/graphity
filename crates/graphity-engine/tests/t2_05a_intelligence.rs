@@ -1,6 +1,6 @@
 //! T2.05.A (R17/V17): traceability coverage, drift, conservative test selection,
 //! architecture and security checks. Pure-graph tests plus an indexed e2e.
-use groundgraph_engine::intelligence::*;
+use graphity_engine::intelligence::*;
 
 fn n(id: &str, kind: &str, path: &str, name: &str, hash: &str) -> GNode {
     GNode {

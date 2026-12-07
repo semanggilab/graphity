@@ -13,15 +13,13 @@
 
 use std::path::{Path, PathBuf};
 
-use groundgraph_engine::checks::{run_checks, CheckOptions};
-use groundgraph_engine::docs_indexer::{index_docs, DocsIndexOptions};
-use groundgraph_engine::fulltext_indexer::rebuild_fulltext_index;
-use groundgraph_engine::init::{init_repository, InitOptions};
-use groundgraph_engine::requirements_md_indexer::{
-    index_requirements_md, RequirementsMdIndexOptions,
-};
-use groundgraph_engine::{index_rust, RustIndexOptions};
-use groundgraph_store::Store;
+use graphity_engine::checks::{run_checks, CheckOptions};
+use graphity_engine::docs_indexer::{index_docs, DocsIndexOptions};
+use graphity_engine::fulltext_indexer::rebuild_fulltext_index;
+use graphity_engine::init::{init_repository, InitOptions};
+use graphity_engine::requirements_md_indexer::{index_requirements_md, RequirementsMdIndexOptions};
+use graphity_engine::{index_rust, RustIndexOptions};
+use graphity_store::Store;
 
 fn write(root: &Path, rel: &str, contents: &str) {
     let path = root.join(rel);
@@ -90,7 +88,7 @@ C/C++ 裸头文件名 `archive.h` 与 `zlib.h` 通常指系统/第三方头，�
 多词裸调用 `engine_start_helper()` 信息量足够，图中与源码内容都没有时应当报告。
 多词平台 API `computeLuminance()` 虽无定义节点，但源码体内有调用点，不应报告。
 省略前缀的路径 `core/util.rs` 能按后缀对齐到已索引的 `src/core/util.rs`，不应报告。
-    GroundGraph 运行时产物 `.groundgraph/candidates/business_logic.yaml` 不应报告。
+    Graphity 运行时产物 `.groundgraph/candidates/business_logic.yaml` 不应报告。
 
 ```text
 围栏代码块里的 `src/fake_in_fence.rs` 是示例，不应报告。
@@ -112,7 +110,7 @@ C/C++ 裸头文件名 `archive.h` 与 `zlib.h` 通常指系统/第三方头，�
 
     init_repository(InitOptions::new(root)).unwrap();
     let cfg_path = root.join(".groundgraph.yaml");
-    let mut cfg: groundgraph_engine::config::EngineConfig =
+    let mut cfg: graphity_engine::config::EngineConfig =
         serde_norway::from_str(&std::fs::read_to_string(&cfg_path).unwrap()).unwrap();
     cfg.checks.doc_drift_ignore = vec!["legacy/**".into()];
     std::fs::write(&cfg_path, serde_norway::to_string(&cfg).unwrap()).unwrap();

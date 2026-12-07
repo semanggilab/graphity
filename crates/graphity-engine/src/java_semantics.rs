@@ -1,10 +1,10 @@
 //! Java source inventory plus optional javac bindings. No build or source execution.
 //! File metadata owns call records; graph edges and exports are projections of it.
 use anyhow::{Context, Result};
-use groundgraph_core::{
+use graphity_core::{
     ArtifactId, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus, Node, NodeKind,
 };
-use groundgraph_store::Store;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -164,7 +164,7 @@ fn inventory(path: &str, source: &str, nodes: &mut [Node]) -> Result<JavaAnalysi
                 .filter(|(start, end, _)| *start <= n.start_byte() && *end >= n.end_byte())
                 .min_by_key(|(start, end, _)| end - start)
                 .map(|(_, _, id)| id.clone())
-                .unwrap_or_else(|| groundgraph_core::artifact_id::file_id(path).to_string());
+                .unwrap_or_else(|| graphity_core::artifact_id::file_id(path).to_string());
             analysis.calls.push(CallSite {
                 id: format!("java_call::{path}::{}:{}", n.start_byte(), n.end_byte()),
                 path: path.into(),
@@ -625,7 +625,7 @@ pub(crate) fn index_java_calls(store: &mut Store, root: &Path, files: &[String])
                 if call.resolution == "candidate" {
                     edge.certainty = EdgeCertainty::Candidate;
                     edge.status = EdgeStatus::Proposed;
-                    edge.confidence = groundgraph_core::Confidence::new(0.75);
+                    edge.confidence = graphity_core::Confidence::new(0.75);
                 }
                 edge.indexer = Some("java_semantics".into());
                 edge.source_file = Some(call.path.clone());
@@ -678,7 +678,7 @@ pub(crate) fn index_java_calls(store: &mut Store, root: &Path, files: &[String])
     )?);
     store.upsert_edges_bulk(&edges)?;
     for (path, analysis) in analyses {
-        let id = groundgraph_core::artifact_id::file_id(&path);
+        let id = graphity_core::artifact_id::file_id(&path);
         let Some(mut node) = store.find_node(&id)? else {
             continue;
         };

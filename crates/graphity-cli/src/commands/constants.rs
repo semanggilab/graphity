@@ -1,16 +1,16 @@
-//! `groundgraph constants` — constants & literals catalogue (P24 gap #2).
+//! `graphity constants` — constants & literals catalogue (P24 gap #2).
 //!
 //! ```text
-//! groundgraph constants                       # magic ints/floats/strings, most-repeated first
-//! groundgraph constants --kind str            # only string literals
-//! groundgraph constants --min-occurrences 3   # values that repeat ≥3 times
-//! groundgraph constants --json                # machine-readable for an agent
+//! graphity constants                       # magic ints/floats/strings, most-repeated first
+//! graphity constants --kind str            # only string literals
+//! graphity constants --min-occurrences 3   # values that repeat ≥3 times
+//! graphity constants --json                # machine-readable for an agent
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::constants::{
+use graphity_engine::constants::{
     analyze_constants, ConstantsOptions, ConstantsReport, LiteralKind,
 };
 
@@ -63,7 +63,7 @@ pub fn run(args: ConstantsRunArgs) -> Result<()> {
 
 fn print_human(report: &ConstantsReport) {
     println!(
-        "GroundGraph 常量 / 字面量目录 (schema v{})",
+        "Graphity 常量 / 字面量目录 (schema v{})",
         report.schema_version
     );
     println!(

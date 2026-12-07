@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 fn run(home: &Path, cwd: &Path) -> Command {
-    let mut c = Command::cargo_bin("groundgraph").unwrap();
+    let mut c = Command::cargo_bin("graphity").unwrap();
     c.current_dir(cwd).env("GRAPHITY_HOME", home);
     c
 }

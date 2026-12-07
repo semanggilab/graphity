@@ -1,8 +1,8 @@
 //! T2.03.A: all views of a workspace share one graph database and therefore one
 //! writer lock; a second writer fails closed (never interleaves), then succeeds.
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_store::WriterLock;
-use groundgraph_store::{Store, StoreError};
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_store::WriterLock;
+use graphity_store::{Store, StoreError};
 
 const BASE: &str = "11111111-1111-4111-8111-111111111111";
 const VIEW: &str = "22222222-2222-4222-8222-222222222222";

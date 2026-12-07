@@ -15,10 +15,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_engine::index::index_repository;
-use groundgraph_engine::{IndexOptions, IndexResult};
-use groundgraph_store::Store;
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_engine::index::index_repository;
+use graphity_engine::{IndexOptions, IndexResult};
+use graphity_store::Store;
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -65,7 +65,7 @@ fn opened_store(root: &Path) -> Store {
     store
 }
 
-fn edge_debug(edges: &[groundgraph_core::EdgeAssertion]) -> String {
+fn edge_debug(edges: &[graphity_core::EdgeAssertion]) -> String {
     format!(
         "{:?}",
         edges
@@ -75,7 +75,7 @@ fn edge_debug(edges: &[groundgraph_core::EdgeAssertion]) -> String {
     )
 }
 
-fn has(nodes: &[groundgraph_core::Node], kind: NodeKind, name: &str) -> bool {
+fn has(nodes: &[graphity_core::Node], kind: NodeKind, name: &str) -> bool {
     nodes
         .iter()
         .any(|n| n.kind == kind && n.name.as_deref() == Some(name))

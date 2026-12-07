@@ -1,10 +1,10 @@
 //! T2.04.B independent adversarial checks for snapshots/history. Synthetic data.
 use std::collections::BTreeSet;
 
-use groundgraph_engine::history::query_snapshot;
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::resolver::{resolve_workspace, ResolveOptions};
-use groundgraph_store::Store;
+use graphity_engine::history::query_snapshot;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::resolver::{resolve_workspace, ResolveOptions};
+use graphity_store::Store;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 const T: &str = "22222222-2222-4222-8222-222222222222";

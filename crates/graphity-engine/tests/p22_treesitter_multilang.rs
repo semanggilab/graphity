@@ -9,14 +9,14 @@
 use std::fs;
 use std::path::Path;
 
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_engine::config::DeadCodeConfig;
-use groundgraph_engine::dead_code::{
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_engine::config::DeadCodeConfig;
+use graphity_engine::dead_code::{
     analyze_dead_code_with_store, DeadCodeConfidence, DeadCodeOptions,
 };
-use groundgraph_engine::index::index_repository;
-use groundgraph_engine::{IndexOptions, IndexResult};
-use groundgraph_store::Store;
+use graphity_engine::index::index_repository;
+use graphity_engine::{IndexOptions, IndexResult};
+use graphity_store::Store;
 
 fn write(root: &Path, rel: &str, body: &str) {
     let p = root.join(rel);

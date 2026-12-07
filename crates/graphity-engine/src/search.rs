@@ -12,7 +12,7 @@
 //!
 //! 1. **Keywords** — free-form text, whitespace-tokenised. Score is
 //!    deterministic (see [`SCORE_*`](#scoring)). Suitable for a human
-//!    operator typing `groundgraph search "login auth session"`.
+//!    operator typing `graphity search "login auth session"`.
 //!
 //! 2. **Code snippet** — the operator pastes a fragment of code; we
 //!    extract identifiers, string literals and PascalCase/camelCase
@@ -25,7 +25,7 @@
 //!
 //! For every match we emit `match_reasons: Vec<String>` so the calling
 //! agent can explain why it found the result. The follow-up
-//! `graph_commands` field embeds a `groundgraph graph --focus …`
+//! `graph_commands` field embeds a `graphity graph --focus …`
 //! invocation the agent can hand back to the operator for visual
 //! drill-down.
 
@@ -33,8 +33,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{ArtifactId, EdgeAssertion, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeAssertion, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::business_candidates::load_business_candidates;
@@ -148,7 +148,7 @@ pub struct SearchOptions {
     pub limit: usize,
     /// When `true`, neighbour expansion keeps framework-noise edges
     /// (toString / build / dispose / …). Off by default to mirror
-    /// `groundgraph graph`.
+    /// `graphity graph`.
     pub include_noise: bool,
 }
 
@@ -172,7 +172,7 @@ pub struct SearchResult {
     pub matches: Vec<SearchMatch>,
     pub subgraph: SearchSubgraph,
     /// Ready-to-run CLI suggestions the agent can hand back to the
-    /// operator — first entry is always a `groundgraph graph --focus …`
+    /// operator — first entry is always a `graphity graph --focus …`
     /// for the top hit so visual drill-down is one paste away.
     pub graph_commands: Vec<String>,
     /// Engine-side warnings collected during ranking
@@ -249,7 +249,7 @@ pub struct SearchEdge {
 /// 30 seconds.
 pub const HTML_DEFAULT_FOCUS_BUDGET: usize = 25;
 
-/// Bundle that drives `groundgraph search --format html`. Schema is
+/// Bundle that drives `graphity search --format html`. Schema is
 /// versioned so the HTML JS payload contract is explicit.
 ///
 /// **Schema 2 additions** (search-driven reader, expand/collapse):
@@ -702,7 +702,7 @@ fn apply_content_layer(
     };
     if !available {
         warnings.push(
-            "warn: 当前索引缺少全文内容层（由旧版本生成）。重新运行 `groundgraph index` 后，\
+            "warn: 当前索引缺少全文内容层（由旧版本生成）。重新运行 `graphity index` 后，\
              代码正文/注释/文档内容才会参与搜索排序。"
                 .to_string(),
         );
@@ -967,7 +967,7 @@ fn merge_candidate_evidence_edges(
 
 /// Build the search-driven HTML payload: a per-match focus card with
 /// trimmed canvas (≤ `focus_budget` nodes), edge inspectors, tests and
-/// candidate descriptions. Drives `groundgraph search --format html`.
+/// candidate descriptions. Drives `graphity search --format html`.
 pub fn run_search_html(options: SearchOptions) -> EngineResult<SearchHtmlPayload> {
     let config = load_config(&options.repo_root)?;
     let db_path = resolve_storage_path(&options.repo_root, &config)?;
@@ -2016,7 +2016,7 @@ fn build_graph_commands(matches: &[SearchMatch], repo_root: &Path) -> Vec<String
     let mut out: Vec<String> = Vec::new();
     if let Some(top) = matches.first() {
         out.push(format!(
-            "groundgraph --repo-root {} graph --view focus --focus {} --format html",
+            "graphity --repo-root {} graph --view focus --focus {} --format html",
             shell_quote(&repo_root.to_string_lossy()),
             shell_quote(&top.id)
         ));
@@ -2052,10 +2052,10 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{
+    use graphity_core::{
         Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
     };
-    use groundgraph_store::Store;
+    use graphity_store::Store;
 
     fn empty_store() -> (Store, tempfile::TempDir) {
         let dir = tempfile::TempDir::new().unwrap();
@@ -2081,7 +2081,7 @@ mod tests {
         };
         store.upsert_node(&node).unwrap();
         store
-            .upsert_symbol_range(&groundgraph_core::SymbolRange {
+            .upsert_symbol_range(&graphity_core::SymbolRange {
                 file_path: file.into(),
                 symbol_id: ArtifactId::new(id.clone()),
                 start_line: line.0,

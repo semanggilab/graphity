@@ -4,9 +4,9 @@
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::artifact_id::scoped_id;
-use groundgraph_core::ArtifactId;
-use groundgraph_core::{EdgeAssertion, Evidence, Node};
+use graphity_core::artifact_id::scoped_id;
+use graphity_core::ArtifactId;
+use graphity_core::{EdgeAssertion, Evidence, Node};
 use rusqlite::params;
 
 use crate::{FulltextRow, Store, StoreError, StoreResult};
@@ -428,7 +428,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{EdgeKind, EdgeSource, EvidenceKind, NodeKind};
+    use graphity_core::{EdgeKind, EdgeSource, EvidenceKind, NodeKind};
 
     const A: &str = "11111111-1111-4111-8111-111111111111";
     const B: &str = "22222222-2222-4222-8222-222222222222";

@@ -7,7 +7,7 @@ use assert_cmd::Command;
 
 fn run_in_empty(args: &[&str]) -> assert_cmd::assert::Assert {
     let tmp = tempfile::TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(args)
@@ -70,7 +70,7 @@ fn valid_format_values_are_accepted_at_parse_time() {
     // Positive control: the documented values parse cleanly (exit 0 or a
     // non-format error), proving ValueEnum did not over-restrict.
     let tmp = tempfile::TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["features", "--format", "json"])

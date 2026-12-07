@@ -990,7 +990,7 @@ MVP 阶段不要过度拆 crate。
 groundgraph/
   Cargo.toml
   crates/
-    groundgraph-core/
+    graphity-core/
       src/
         artifact_id.rs
         node.rs
@@ -999,13 +999,13 @@ groundgraph/
         result_types.rs
         language_batch.rs
 
-    groundgraph-store/
+    graphity-store/
       src/
         sqlite.rs
         migrations.rs
         repositories.rs
 
-    groundgraph-lang-dart/
+    graphity-lang-dart/
       src/
         dart_adapter.rs
         lightweight_parser.rs
@@ -1014,7 +1014,7 @@ groundgraph/
         links_manifest_indexer.rs
         symbol_range_mapper.rs
 
-    groundgraph-engine/
+    graphity-engine/
       src/
         config.rs
         docs_indexer.rs
@@ -1025,7 +1025,7 @@ groundgraph/
         context_pack.rs
         export.rs
 
-    groundgraph-cli/
+    graphity-cli/
       src/
         main.rs
         commands/
@@ -1047,7 +1047,7 @@ groundgraph-slice
 groundgraph-impact
 groundgraph-checks
 groundgraph-context
-groundgraph-mcp
+graphity-mcp
 ```
 
 ---
@@ -1568,7 +1568,7 @@ Rust MVP 必须保留：
 | Phase 5 | GraphRAG / Semantic Query | 后续 |
 | Phase 6 | SCIP / 多语言 / 高性能图存储 | 后续（✅ 已落地 v0.2.0+） |
 
-> **实现状态对照（v0.2.0+，2026-06）**：本表的"后续"指**优先级**而非"尚未实现"。截至 v0.2.0，Phase 2（Review Workflow，`candidate review`）、Phase 3（Dart analyzer sidecar）、Phase 4（MCP / Agent 集成，`groundgraph-mcp`）、**Phase 6（SCIP overlay 自动调用 + 12 门 tree-sitter 多语言 + 高性能图存储：WAL + checkpoint + bulk upsert + FTS5）均已落地**。仅 **Phase 5（GraphRAG / Semantic Query）仍为规划项**。
+> **实现状态对照（v0.2.0+，2026-06）**：本表的"后续"指**优先级**而非"尚未实现"。截至 v0.2.0，Phase 2（Review Workflow，`candidate review`）、Phase 3（Dart analyzer sidecar）、Phase 4（MCP / Agent 集成，`graphity-mcp`）、**Phase 6（SCIP overlay 自动调用 + 12 门 tree-sitter 多语言 + 高性能图存储：WAL + checkpoint + bulk upsert + FTS5）均已落地**。仅 **Phase 5（GraphRAG / Semantic Query）仍为规划项**。
 
 ---
 

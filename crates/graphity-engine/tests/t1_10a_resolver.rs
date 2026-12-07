@@ -1,9 +1,9 @@
 //! V10: resolver edges carry file-owned provenance and invalidate atomically.
-use groundgraph_core::EvidenceKind;
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::resolver::{resolve_workspace, ResolveOptions};
-use groundgraph_store::reconciliation::{ClaimInput, ClaimMethod, EvidenceInput};
-use groundgraph_store::Store;
+use graphity_core::EvidenceKind;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::resolver::{resolve_workspace, ResolveOptions};
+use graphity_store::reconciliation::{ClaimInput, ClaimMethod, EvidenceInput};
+use graphity_store::Store;
 use std::collections::BTreeSet;
 
 const A: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -136,7 +136,7 @@ fn resolver_refresh_preserves_independent_support_from_another_source() {
         artifact_id: format!("{C}::file::support.md"),
         revision: None,
         locator: "section:independent".into(),
-        content_hash: groundgraph_engine::structured_extract::content_hash(body.as_bytes()),
+        content_hash: graphity_engine::structured_extract::content_hash(body.as_bytes()),
         extractor_version: "fixture-1".into(),
         kind: EvidenceKind::DocSection,
     };

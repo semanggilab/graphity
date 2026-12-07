@@ -143,7 +143,7 @@ fn home_dir() -> Result<PathBuf> {
 fn mcp_server_config(args: Vec<String>) -> Value {
     json!({
         "type": "stdio",
-        "command": "groundgraph-mcp",
+        "command": "graphity-mcp",
         "args": args,
     })
 }
@@ -160,7 +160,7 @@ fn write_mcp_json(path: &Path, server_config: &Value, dry_run: bool) -> Result<F
         .as_object_mut()
         .with_context(|| format!("`mcpServers` in {} must be an object", path.display()))?;
 
-    let before = mcp_servers.get("groundgraph");
+    let before = mcp_servers.get("graphity");
     let action = if before == Some(server_config) {
         FileAction::Unchanged
     } else if existed {
@@ -169,7 +169,7 @@ fn write_mcp_json(path: &Path, server_config: &Value, dry_run: bool) -> Result<F
         FileAction::Created
     };
     if action != FileAction::Unchanged && !dry_run {
-        mcp_servers.insert("groundgraph".to_string(), server_config.clone());
+        mcp_servers.insert("graphity".to_string(), server_config.clone());
         write_json(path, &value)?;
     }
     Ok(FileReport {
@@ -223,13 +223,13 @@ fn write_claude_permissions(path: &Path, dry_run: bool) -> Result<FileReport> {
 
 fn groundgraph_permissions() -> &'static [&'static str] {
     &[
-        "mcp__groundgraph__search_graph",
-        "mcp__groundgraph__explain_symbol",
-        "mcp__groundgraph__get_subgraph",
-        "mcp__groundgraph__context_pack",
-        "mcp__groundgraph__impact",
-        "mcp__groundgraph__check_drift",
-        "mcp__groundgraph__dead_code",
+        "mcp__graphity__search_graph",
+        "mcp__graphity__explain_symbol",
+        "mcp__graphity__get_subgraph",
+        "mcp__graphity__context_pack",
+        "mcp__graphity__impact",
+        "mcp__graphity__check_drift",
+        "mcp__graphity__dead_code",
     ]
 }
 
@@ -283,7 +283,7 @@ fn write_codex_toml(path: &Path, dry_run: bool) -> Result<FileReport> {
 fn build_codex_toml_block() -> String {
     [
         "[mcp_servers.groundgraph]".to_string(),
-        format!("command = {}", toml_string("groundgraph-mcp")),
+        format!("command = {}", toml_string("graphity-mcp")),
         "args = []".to_string(),
     ]
     .join("\n")
@@ -362,7 +362,7 @@ fn print_report(location: InstallLocation, dry_run: bool, reports: &[FileReport]
         InstallLocation::Local => "local",
         InstallLocation::Global => "global",
     };
-    println!("GroundGraph agent install ({location})");
+    println!("Graphity agent install ({location})");
     if dry_run {
         println!("dry run: no files written");
     }

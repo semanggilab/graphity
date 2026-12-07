@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use groundgraph_store::Store;
+use graphity_store::Store;
 
 use crate::rust_treesitter::RUST_SPEC;
 use crate::treesitter::{index_repo_with_spec, TsIndexOptions};
@@ -57,7 +57,7 @@ pub fn index_rust(store: &mut Store, options: &RustIndexOptions) -> Result<RustI
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{EdgeKind, NodeKind};
+    use graphity_core::{EdgeKind, NodeKind};
     use std::path::Path;
 
     fn open_temp_store(root: &Path) -> Store {
@@ -120,7 +120,7 @@ mod tests {
 
         // The resolved import points at the real sibling module file …
         let imports = store
-            .list_edges_by_kind(groundgraph_core::EdgeKind::Imports)
+            .list_edges_by_kind(graphity_core::EdgeKind::Imports)
             .unwrap();
         assert!(
             imports

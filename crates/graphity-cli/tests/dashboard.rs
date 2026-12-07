@@ -1,4 +1,4 @@
-//! `groundgraph dashboard` — self-contained HTML management panel.
+//! `graphity dashboard` — self-contained HTML management panel.
 //!
 //! One command aggregates the whole analysis surface (overview, business
 //! modules, feature clusters, checks, dead code, questions, purity) into a
@@ -39,13 +39,13 @@ fn bootstrap(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -58,7 +58,7 @@ fn dashboard_writes_self_contained_html_with_all_sections() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["dashboard"])
@@ -112,7 +112,7 @@ fn dashboard_honours_custom_out_path() {
     bootstrap(tmp.path());
 
     let custom = tmp.path().join("panel.html");
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["dashboard", "--out", custom.to_str().unwrap()])

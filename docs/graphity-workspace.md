@@ -99,7 +99,7 @@ groundgraph restore /new/bundle-dir /new/home-dir
 
 ## MCP
 
-`groundgraph-mcp --graphity` exposes the same query service; see
+`graphity-mcp --graphity` exposes the same query service; see
 [graphity-mcp.md](graphity-mcp.md). Updates are disabled unless
 `GRAPHITY_MCP_ALLOW_WRITE=1` and `GRAPHITY_MCP_WRITE_WORKSPACES` (comma-separated
 workspace UUIDs) are set.

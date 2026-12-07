@@ -15,8 +15,8 @@ TARGET=${CARGO_TARGET_DIR:-"$ROOT/target"}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/graphity-pilot/bin"
-install -m 0755 "$TARGET/release/groundgraph" "$WORK/graphity-pilot/bin/groundgraph"
-install -m 0755 "$TARGET/release/groundgraph-mcp" "$WORK/graphity-pilot/bin/groundgraph-mcp"
+install -m 0755 "$TARGET/release/graphity" "$WORK/graphity-pilot/bin/graphity"
+install -m 0755 "$TARGET/release/graphity-mcp" "$WORK/graphity-pilot/bin/graphity-mcp"
 cp README.md LICENSE-MIT LICENSE-APACHE Cargo.lock "$WORK/graphity-pilot/"
 {
   printf 'purpose=local pilot only; not a release\n'
@@ -25,7 +25,7 @@ cp README.md LICENSE-MIT LICENSE-APACHE Cargo.lock "$WORK/graphity-pilot/"
   printf 'rustc='; rustc --version
   printf 'platform='; uname -sm
   printf 'third_party_license_review=required before distribution\n'
-  sha256sum "$TARGET/release/groundgraph" "$TARGET/release/groundgraph-mcp"
+  sha256sum "$TARGET/release/graphity" "$TARGET/release/graphity-mcp"
 } > "$WORK/graphity-pilot/BUILD-INFO"
 tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -czf "$OUT/graphity-pilot-linux-x86_64.tar.gz" -C "$WORK" graphity-pilot
 (cd "$OUT" && sha256sum graphity-pilot-linux-x86_64.tar.gz > graphity-pilot-linux-x86_64.tar.gz.sha256)

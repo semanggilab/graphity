@@ -1,9 +1,9 @@
-//! P3 — `groundgraph logic` 输出业务逻辑可信度报告。
+//! P3 — `graphity logic` 输出业务逻辑可信度报告。
 
 use std::path::Path;
 
 use anyhow::Result;
-use groundgraph_engine::{
+use graphity_engine::{
     run_logic_confidence, LogicConfidenceItem, LogicConfidenceKind, LogicConfidenceOptions,
     LogicConfidenceReport, LogicConfidenceSource,
 };
@@ -43,7 +43,7 @@ fn print_human(report: &LogicConfidenceReport) {
         }
     }
     let s = &report.summary;
-    println!("GroundGraph 逻辑可信度报告");
+    println!("Graphity 逻辑可信度报告");
     println!("仓库: {}", report.repo_root);
     println!(
         "汇总: 已确认 {} / 需复核 {} / 需补充 {} / 缺测试 {} / 缺文档 {} / 未关联 {} / 候选 {} / 已拒绝 {} / 未知 {}",

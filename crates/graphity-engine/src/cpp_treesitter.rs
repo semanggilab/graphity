@@ -22,7 +22,7 @@ use crate::treesitter::{
     no_src_roots, no_test_of, no_text, node_text, resolve_c_include, simple_type_name,
     strip_quotes, CallKind, LangSpec, RefKind, SymKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 fn cpp_language() -> tree_sitter::Language {
     tree_sitter_cpp::LANGUAGE.into()

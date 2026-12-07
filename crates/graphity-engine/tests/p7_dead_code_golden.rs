@@ -1,4 +1,4 @@
-//! P7 — `groundgraph dead-code` golden against PixCraft IAP fixture.
+//! P7 — `graphity dead-code` golden against PixCraft IAP fixture.
 //!
 //! Verifies the real end-to-end flow:
 //!   - index PixCraft via Dart sidecar
@@ -11,9 +11,9 @@
 
 mod common;
 
-use groundgraph_engine::config::DeadCodeConfig;
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions};
-use groundgraph_engine::dead_code::{
+use graphity_engine::config::DeadCodeConfig;
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions};
+use graphity_engine::dead_code::{
     analyze_dead_code_with_store, DeadCodeConfidence, DeadCodeOptions,
 };
 
@@ -36,7 +36,7 @@ fn p7_dead_code_lists_unreached_pixcraft_symbols_with_confidence() {
     let Some(tmp) = setup_indexed_repo() else {
         return;
     };
-    let store = groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     let report = analyze_dead_code_with_store(
         &store,
         DeadCodeOptions {
@@ -107,8 +107,7 @@ fn p7_dead_code_respects_ignore_glob_for_codegen_files() {
         "// Generated file — should be ignored by default.\nclass _FakeGen {\n  void neverUsed() {}\n}\n",
     )
     .unwrap();
-    let mut store =
-        groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let mut store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     let _ = index_dart(
         &mut store,
         &DartIndexOptions {
@@ -148,7 +147,7 @@ fn p7_public_api_roots_demote_high_to_medium() {
     let Some(tmp) = setup_indexed_repo() else {
         return;
     };
-    let store = groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     let cfg_no_public = default_config();
     let mut cfg_public = default_config();
     cfg_public.public_api_roots = vec!["lib/**".into()];

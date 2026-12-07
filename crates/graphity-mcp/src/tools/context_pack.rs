@@ -1,15 +1,15 @@
 //! `context_pack` — assemble an agent-ready context pack for a
 //! requirement, business candidate or code symbol.
 //!
-//! Mirrors `groundgraph context` for requirement_id, then extends to
+//! Mirrors `graphity context` for requirement_id, then extends to
 //! candidate / symbol modes that the CLI does not currently expose.
 
 use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::{bail, Context, Result};
-use groundgraph_core::ArtifactId;
-use groundgraph_engine::{build_context, ContextOptions};
+use graphity_core::ArtifactId;
+use graphity_engine::{build_context, ContextOptions};
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -33,7 +33,7 @@ pub fn descriptor() -> ToolDescriptor {
         name: "context_pack",
         description: "Build an agent-ready context pack. Supply exactly one of \
             `requirement_id`, `candidate_id` or `symbol_id`. For requirements \
-            this mirrors `groundgraph context` (slice + docs + tests + \
+            this mirrors `graphity context` (slice + docs + tests + \
             implementation snippets). For candidates and symbols we \
             synthesize the equivalent: anchor metadata, neighbours, \
             tests, and optionally inline source snippets.",
@@ -118,7 +118,7 @@ fn build_candidate_pack(
     candidate_id: &str,
     include_snippets: bool,
 ) -> Result<Value> {
-    let doc = groundgraph_engine::load_business_candidates(repo_root)
+    let doc = graphity_engine::load_business_candidates(repo_root)
         .context("loading business candidates")?;
     let candidate = doc
         .document
@@ -174,10 +174,10 @@ fn build_candidate_pack(
             "description": candidate.description,
             "confidence": candidate.confidence,
             "status": candidate.review_status().map(|s| match s {
-                groundgraph_engine::ReviewStatus::Accepted => "accepted",
-                groundgraph_engine::ReviewStatus::Rejected => "rejected",
-                groundgraph_engine::ReviewStatus::NeedsChanges => "needs_changes",
-                groundgraph_engine::ReviewStatus::Pending => "pending",
+                graphity_engine::ReviewStatus::Accepted => "accepted",
+                graphity_engine::ReviewStatus::Rejected => "rejected",
+                graphity_engine::ReviewStatus::NeedsChanges => "needs_changes",
+                graphity_engine::ReviewStatus::Pending => "pending",
             }).unwrap_or("unreviewed"),
             "risks": candidate.risks,
             "recommendation": candidate.recommendation,
@@ -224,7 +224,7 @@ fn build_symbol_pack(repo_root: &Path, symbol_id: &str, include_snippets: bool) 
             if edge.kind.as_str() == "declares_verification"
                 && matches!(
                     n.kind,
-                    groundgraph_core::NodeKind::TestCase | groundgraph_core::NodeKind::TestGroup
+                    graphity_core::NodeKind::TestCase | graphity_core::NodeKind::TestGroup
                 )
             {
                 tests.push(json!({
@@ -297,7 +297,7 @@ fn build_symbol_pack(repo_root: &Path, symbol_id: &str, include_snippets: bool) 
     }))
 }
 
-fn read_snippet(repo_root: &Path, node: &groundgraph_core::Node) -> Result<Option<String>> {
+fn read_snippet(repo_root: &Path, node: &graphity_core::Node) -> Result<Option<String>> {
     let Some(rel_path) = &node.path else {
         return Ok(None);
     };
@@ -320,7 +320,7 @@ fn read_snippet(repo_root: &Path, node: &groundgraph_core::Node) -> Result<Optio
     {
         return Ok(None);
     }
-    let abs = match groundgraph_engine::source_text::resolve_source_path(repo_root, rel_path) {
+    let abs = match graphity_engine::source_text::resolve_source_path(repo_root, rel_path) {
         Ok(path) => path,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
@@ -348,7 +348,7 @@ fn read_snippet(repo_root: &Path, node: &groundgraph_core::Node) -> Result<Optio
 #[cfg(test)]
 mod tests {
     use super::{build_symbol_pack, read_snippet, MAX_PACK_NEIGHBORS, SNIPPET_MAX_FILE_BYTES};
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
 
     /// #88: a snippet must not slurp a multi-MB file into memory. An oversized
     /// file yields no snippet; a small one with the same range still does.
@@ -449,7 +449,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
         std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
         let mut store =
-            groundgraph_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let hub = ArtifactId::new("java::Hub.java#Hub.m".to_string());

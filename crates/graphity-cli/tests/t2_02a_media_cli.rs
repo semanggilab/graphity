@@ -25,7 +25,7 @@ fn setup(images: usize) -> (tempfile::TempDir, std::path::PathBuf) {
         std::fs::write(src.join(format!("diagram{i}.png")), b).unwrap();
     }
     let run = |args: &[&str]| {
-        Command::cargo_bin("groundgraph")
+        Command::cargo_bin("graphity")
             .unwrap()
             .env("GRAPHITY_HOME", &home)
             .args(args)
@@ -34,7 +34,7 @@ fn setup(images: usize) -> (tempfile::TempDir, std::path::PathBuf) {
     };
     run(&["workspace", "create", "w"]);
     run(&["project", "add", "--workspace", "w", "p"]);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", &home)
         .args([
@@ -57,7 +57,7 @@ fn setup(images: usize) -> (tempfile::TempDir, std::path::PathBuf) {
 const WORKER: &str = "cat >/dev/null; echo '{\"regions\":[{\"bbox\":[1,2,30,20],\"kind\":\"diagram_node\",\"label\":\"gateway quasar\"}]}'";
 
 fn ingest(home: &std::path::Path, extra: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(["ingest", "--workspace", "w", "--source", "media", "--json"])
@@ -79,7 +79,7 @@ fn worker_args(consent: bool) -> Vec<String> {
 }
 
 fn q(home: &std::path::Path, term: &str) -> String {
-    let out = Command::cargo_bin("groundgraph")
+    let out = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(["query", "--workspace", "w", term])

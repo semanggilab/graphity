@@ -1,6 +1,6 @@
 # Workspace-scoped Graphity MCP tools
 
-Start `groundgraph-mcp --graphity` with `GRAPHITY_HOME` set to the local
+Start `graphity-mcp --graphity` with `GRAPHITY_HOME` set to the local
 registry home. Graphity mode excludes the legacy repository-scoped tools.
 `query_graph` and `search_nodes` accept a workspace, query, optional project and
 source, and bounded result/depth limits. They share the same query service and

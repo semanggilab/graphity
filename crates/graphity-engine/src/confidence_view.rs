@@ -10,11 +10,11 @@
 //! Spec: `docs/superpowers/specs/2026-05-22-v030-a-confidence-plumbing-design.md`.
 
 use anyhow::{Context, Result};
-use groundgraph_core::{
+use graphity_core::{
     edge::{EdgeAssertion, EdgeKind, EdgeStatus},
     ArtifactId,
 };
-use groundgraph_store::Store;
+use graphity_store::Store;
 use std::collections::BTreeMap;
 
 use crate::edge_confidence::{confidence_for_edge, EdgeConfidence};
@@ -238,7 +238,7 @@ pub fn neighbors_of(store: &Store, node_id: &str, cap: usize) -> Result<Vec<Neig
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{
+    use graphity_core::{
         edge::{EdgeAssertion, EdgeSource, EdgeStatus},
         ArtifactId, Node, NodeKind,
     };

@@ -5,13 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "SQLite-backed graph store for GroundGraph."
+description = "SQLite-backed graph store for Graphity."
 
 [lib]
-name = "groundgraph_store"
+name = "graphity_store"
 
 [dependencies]
-groundgraph-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 rusqlite = { workspace = true }

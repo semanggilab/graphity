@@ -14,15 +14,15 @@
 //!     map line numbers through the stripped text, so a swallowed `\n` would
 //!     silently misattribute every downstream fact.
 
-use groundgraph_core::language_traits::Language;
-use groundgraph_engine::constants::scan_literals;
-use groundgraph_engine::fts_text::fts_tokens;
-use groundgraph_engine::schema_indexer::{
+use graphity_core::language_traits::Language;
+use graphity_engine::constants::scan_literals;
+use graphity_engine::fts_text::fts_tokens;
+use graphity_engine::schema_indexer::{
     extract_sql_table_refs, parse_dart_consumed_calls, parse_dart_route_constants,
     parse_gin_routes, parse_go_routes, parse_http_routes, parse_mapper_stmts, parse_python_routes,
     parse_sql_tables, parse_ts_consumed_calls, parse_ts_server_routes,
 };
-use groundgraph_engine::source_text::{identifier_tokens, strip_noise};
+use graphity_engine::source_text::{identifier_tokens, strip_noise};
 use proptest::prelude::*;
 
 /// The host languages whose source the hand-rolled scanners run on.

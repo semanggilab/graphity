@@ -10,11 +10,11 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use groundgraph_engine::graph::{
+use graphity_engine::graph::{
     build_graph_view, GraphEdge, GraphNode, GraphOptions, GraphView, GraphViewModel,
 };
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
 use tempfile::TempDir;
 
 fn write(path: &Path, body: &str) {
@@ -477,7 +477,7 @@ fn check_20_lightweight_calls_and_references_are_candidates() {
     for e in &view.edges {
         if e.kind == "calls" || e.kind == "references" {
             assert!(
-                matches!(e.layer, groundgraph_engine::graph::GraphLayer::Candidate),
+                matches!(e.layer, graphity_engine::graph::GraphLayer::Candidate),
                 "{:?} heuristic edge must stay in Candidate layer: {:?}",
                 e.kind,
                 e

@@ -22,8 +22,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::language_traits::{is_code_symbol, language_of, Language};
-use groundgraph_store::Store;
+use graphity_core::language_traits::{is_code_symbol, language_of, Language};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -825,11 +825,11 @@ mod tests {
             "class M {\n  factory M.fromJson(j) => M(c: j['count'] ?? 0);\n  Map toJson() => {'count': c};\n  int read(j) => j['count'] ?? 1;\n}",
         )
         .unwrap();
-        let mut store = groundgraph_store::Store::open(tmp.path().join("graph.db")).unwrap();
+        let mut store = graphity_store::Store::open(tmp.path().join("graph.db")).unwrap();
         store.migrate().unwrap();
-        let mut n = groundgraph_core::Node::new(
-            groundgraph_core::ArtifactId::new("dart::lib/model.dart#M"),
-            groundgraph_core::NodeKind::DartClass,
+        let mut n = graphity_core::Node::new(
+            graphity_core::ArtifactId::new("dart::lib/model.dart#M"),
+            graphity_core::NodeKind::DartClass,
         );
         n.path = Some("lib/model.dart".to_string());
         n.start_line = Some(1);

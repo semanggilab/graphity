@@ -1,6 +1,6 @@
 //! Stable artifact identifiers.
 //!
-//! Every node and edge in GroundGraph has a deterministic string ID built from
+//! Every node and edge in Graphity has a deterministic string ID built from
 //! its kind, source path and stable key (e.g. a requirement ID, a class name,
 //! a file path). The IDs are stable across reruns so that idempotent upsert is
 //! straightforward.

@@ -1,6 +1,6 @@
-# GroundGraph for agents and MCP clients
+# Graphity for agents and MCP clients
 
-GroundGraph is intended to be used by agents as a local, non-invasive code graph.
+Graphity is intended to be used by agents as a local, non-invasive code graph.
 The MCP server exposes structured JSON tools over stdio so an agent can answer
 repository-navigation questions without falling back to broad grep/read scans.
 
@@ -9,32 +9,32 @@ repository-navigation questions without falling back to broad grep/read scans.
 Run these once per target repository:
 
 ```bash
-groundgraph --repo-root /path/to/repo init
-groundgraph --repo-root /path/to/repo index
-groundgraph --repo-root /path/to/repo check
+graphity --repo-root /path/to/repo init
+graphity --repo-root /path/to/repo index
+graphity --repo-root /path/to/repo check
 ```
 
 `init` writes `.groundgraph.yaml` and a rebuildable `.groundgraph/` workspace.
-`index` populates `.groundgraph/graph.db`. GroundGraph never annotates or edits
+`index` populates `.groundgraph/graph.db`. Graphity never annotates or edits
 source files.
 
 ## Auto-configure agents
 
-GroundGraph can write MCP config for supported local agents:
+Graphity can write MCP config for supported local agents:
 
 ```bash
 # Project-local configs:
 # - Cursor: .cursor/mcp.json
 # - Claude Code: .mcp.json
-groundgraph --repo-root /path/to/repo install --agent cursor,claude
+graphity --repo-root /path/to/repo install --agent cursor,claude
 
 # Codex CLI has no project-local MCP config, so it is global only:
 # - Codex: ~/.codex/config.toml
-groundgraph --repo-root /path/to/repo install --location global --agent codex
+graphity --repo-root /path/to/repo install --location global --agent codex
 ```
 
 Use `--dry-run` to inspect the planned writes. Use `--auto-allow` with Claude
-Code if you want the installer to add allow-list entries for GroundGraph MCP
+Code if you want the installer to add allow-list entries for Graphity MCP
 tools.
 
 ## Keep the graph fresh
@@ -42,7 +42,7 @@ tools.
 During active agent work, run the watcher in the repository:
 
 ```bash
-groundgraph --repo-root /path/to/repo watch
+graphity --repo-root /path/to/repo watch
 ```
 
 The watcher runs an initial `index`, then polls repository files and re-indexes
@@ -53,15 +53,15 @@ after debounced changes. It ignores generated/cache directories including
 Useful flags:
 
 ```bash
-groundgraph watch --no-initial-index
-groundgraph watch --interval-ms 1000 --debounce-ms 750
-groundgraph watch --once --no-initial-index
+graphity watch --no-initial-index
+graphity watch --interval-ms 1000 --debounce-ms 750
+graphity watch --once --no-initial-index
 ```
 
 ## Start the MCP server
 
 ```bash
-groundgraph-mcp --repo-root /path/to/repo
+graphity-mcp --repo-root /path/to/repo
 ```
 
 The server speaks newline-delimited JSON-RPC over stdio. Logs go to stderr;
@@ -74,9 +74,9 @@ Desktop, Claude Code, Codex, Continue, or similar agent runtimes:
 ```jsonc
 {
   "mcpServers": {
-    "groundgraph": {
+    "graphity": {
       "type": "stdio",
-      "command": "groundgraph-mcp",
+      "command": "graphity-mcp",
       "args": ["--repo-root", "/path/to/repo"]
     }
   }
@@ -105,7 +105,7 @@ Desktop, Claude Code, Codex, Continue, or similar agent runtimes:
 - Run `check_drift` after changing docs, requirements, tests, or public API
   surfaces.
 - Treat AI business logic as candidate until a human accepts it through the
-  GroundGraph candidate workflow.
+  Graphity candidate workflow.
 
 Example MCP `tools/call` payload for uncommitted-change impact:
 

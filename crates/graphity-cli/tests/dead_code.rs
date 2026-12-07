@@ -1,4 +1,4 @@
-//! P7 — `groundgraph dead-code` CLI integration test.
+//! P7 — `graphity dead-code` CLI integration test.
 //!
 //! Uses the watermark fixture (no Dart sidecar required) to exercise
 //! the new command end-to-end. The lightweight indexer captures
@@ -39,13 +39,13 @@ fn bootstrap(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -58,14 +58,14 @@ fn dead_code_default_text_output_has_chinese_header_and_stats() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["dead-code"])
         .assert()
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
-    assert!(stdout.contains("GroundGraph dead-code"));
+    assert!(stdout.contains("Graphity dead-code"));
     assert!(stdout.contains("总符号"));
     assert!(stdout.contains("入口点"));
     assert!(stdout.contains("最低置信度"));
@@ -76,7 +76,7 @@ fn dead_code_json_emits_schema_v1_and_sorted_candidates() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["dead-code", "--json", "--min-confidence", "low"])
@@ -121,7 +121,7 @@ fn dead_code_json_emits_schema_v1_and_sorted_candidates() {
 fn dead_code_min_confidence_high_filters_lower_buckets() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["dead-code", "--json", "--min-confidence", "high"])

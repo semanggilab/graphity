@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::intelligence::{analyze, IntelRequest, Rules};
-use groundgraph_store::registry::Registry;
+use graphity_engine::intelligence::{analyze, IntelRequest, Rules};
+use graphity_store::registry::Registry;
 
 #[derive(Debug, clap::Args)]
 pub struct IntelArgs {

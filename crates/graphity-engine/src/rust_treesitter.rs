@@ -10,7 +10,7 @@ use crate::treesitter::{
     self, body_from_field, keep_callable_kind, name_from_field, no_call_test, no_text, node_text,
     normalise_ws, simple_type_name, CallKind, LangSpec, RefKind, SymKind, TestKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 // Re-export the generic scan types under their historical Rust names so
 // existing call sites / tests keep compiling unchanged.
@@ -178,7 +178,7 @@ fn rust_crate_root_of<'a>(from_file: &str, src_roots: &'a [String]) -> Option<&'
 }
 
 /// Crate name derived from a src root (`crates/graphity-engine/src` →
-/// `groundgraph_engine`), normalised the way `use` paths spell it.
+/// `graphity_engine`), normalised the way `use` paths spell it.
 fn rust_crate_name(root: &str) -> Option<String> {
     let dir = root.strip_suffix("/src").unwrap_or(root);
     let name = dir.rsplit('/').next().unwrap_or(dir);
@@ -627,7 +627,7 @@ use super::bar::*;
     fn workspace_files() -> Vec<String> {
         [
             "crates/graphity-cli/src/app.rs",
-            "crates/graphity-cli/src/bin/groundgraph.rs",
+            "crates/graphity-cli/src/bin/graphity.rs",
             "crates/graphity-cli/src/commands/mod.rs",
             "crates/graphity-cli/src/commands/search.rs",
             "crates/graphity-cli/src/commands/graph_mermaid.rs",

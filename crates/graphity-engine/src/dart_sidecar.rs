@@ -10,7 +10,7 @@
 //!
 //! On any failure (missing Dart SDK, sidecar JSON malformed, non-zero
 //! exit) the engine falls back to the heuristic Dart adapter
-//! ([`groundgraph_lang_dart::index_dart_paths`]) silently, preserving the
+//! ([`graphity_lang_dart::index_dart_paths`]) silently, preserving the
 //! pre-P7 behaviour. The fallback path emits a `dart_sidecar_unavailable`
 //! diagnostic on the returned [`SidecarOutcome`] so the engine can
 //! surface the reason in `DartIndexResult.resolver_used`.
@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result};
-use groundgraph_core::language_batch::LanguageIndexBatch;
+use graphity_core::language_batch::LanguageIndexBatch;
 use serde::{Deserialize, Serialize};
 
 /// Environment variable used to opt in to the sidecar.
@@ -46,7 +46,7 @@ pub const ENV_ENABLE: &str = "GROUNDGRAPH_DART_ANALYZER";
 pub const ENV_BIN: &str = "GROUNDGRAPH_DART_ANALYZER_BIN";
 
 /// Override the sidecar wall-clock budget (seconds, default 600). A hung
-/// analyzer otherwise blocked `groundgraph index` forever (issues2.md #48).
+/// analyzer otherwise blocked `graphity index` forever (issues2.md #48).
 pub const ENV_TIMEOUT_SECS: &str = "GROUNDGRAPH_DART_ANALYZER_TIMEOUT_SECS";
 
 /// Default workspace location of the sidecar entry point. Kept in sync
@@ -190,7 +190,7 @@ pub fn try_run(
 
         // Reader threads keep both pipes drained (a full pipe would deadlock
         // the child) while the main thread enforces a wall-clock budget — a
-        // hung analyzer must not hang `groundgraph index` forever
+        // hung analyzer must not hang `graphity index` forever
         // (issues2.md #48).
         let stdout_pipe = child.stdout.take();
         let stderr_pipe = child.stderr.take();
@@ -337,14 +337,14 @@ fn is_enabled() -> bool {
 fn probe_locations(repo_root: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     out.push(repo_root.join(DEFAULT_SIDECAR_REL));
-    // Co-located alongside the `groundgraph` binary — works for a
+    // Co-located alongside the `graphity` binary — works for a
     // pre-packaged install where the sidecar source is shipped next to
     // the executable.
     if let Ok(exe) = std::env::current_exe() {
         if let Some(parent) = exe.parent() {
             out.push(parent.join(DEFAULT_SIDECAR_REL));
             out.push(parent.join("groundgraph_dart_analyzer.dart"));
-            // …/target/<profile>/groundgraph → walk back to the workspace
+            // …/target/<profile>/graphity → walk back to the workspace
             // root so a developer running `cargo run -- index` from any
             // subdirectory still finds the source tree.
             if let Some(grandparent) = parent.parent() {
@@ -552,7 +552,7 @@ fn parse_response(stdout: &[u8]) -> SidecarOutcome {
     for (family, count) in dropped {
         batch
             .diagnostics
-            .push(groundgraph_core::language_batch::AdapterDiagnostic {
+            .push(graphity_core::language_batch::AdapterDiagnostic {
                 path: String::new(),
                 message: format!("sidecar response: dropped {count} invalid {family} row(s)"),
             });
@@ -803,7 +803,7 @@ mod tests {
     fn probe_locations_includes_repo_root_and_binary_neighbour_and_home() {
         // Defence-in-depth: even when the repo doesn't ship the
         // sidecar source, an operator who dropped it next to the
-        // `groundgraph` binary OR under a user-scoped analyzer directory
+        // `graphity` binary OR under a user-scoped analyzer directory
         // should hit one of these probes without setting any env var.
         let tmp = tempfile::TempDir::new().unwrap();
         let probes = probe_locations(tmp.path());

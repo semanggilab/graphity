@@ -2,10 +2,10 @@
 //! verification planning, engineering intelligence and historical snapshots.
 //! They never index, snapshot, delete or register anything.
 use anyhow::{anyhow, Result};
-use groundgraph_engine::history::query_snapshot;
-use groundgraph_engine::intelligence::{analyze, IntelRequest, Rules};
-use groundgraph_engine::orchestration::{status_event, verification_plan, VerificationRequest};
-use groundgraph_store::Store;
+use graphity_engine::history::query_snapshot;
+use graphity_engine::intelligence::{analyze, IntelRequest, Rules};
+use graphity_engine::orchestration::{status_event, verification_plan, VerificationRequest};
+use graphity_store::Store;
 use serde_json::{json, Value};
 
 use super::{graphity_registry, object_schema};
@@ -85,7 +85,7 @@ pub fn descriptors() -> Vec<ToolDescriptor> {
     ]
 }
 
-fn store(registry: &groundgraph_store::registry::Registry, workspace: &str) -> Result<Store> {
+fn store(registry: &graphity_store::registry::Registry, workspace: &str) -> Result<Store> {
     let ws = registry.resolve_workspace(workspace)?;
     let path = registry.workspace_db_path_checked(&ws)?;
     if !path.is_file() {

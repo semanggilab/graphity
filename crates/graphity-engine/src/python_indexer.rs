@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_store::Store;
+use graphity_store::Store;
 
 use crate::treesitter::{self, TsIndexOptions};
 
@@ -106,7 +106,7 @@ pub fn index_python(store: &mut Store, options: &PythonIndexOptions) -> Result<P
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::NodeKind;
+    use graphity_core::NodeKind;
     use std::path::Path;
     use tempfile::tempdir;
 
@@ -204,7 +204,7 @@ mod tests {
 
         let edges = store.list_all_edges().unwrap();
         let imports_target_greeter = edges.iter().any(|e| {
-            e.kind == groundgraph_core::EdgeKind::Imports
+            e.kind == graphity_core::EdgeKind::Imports
                 && e.from_id.as_str() == "file::tests/test_greeter.py"
                 && e.to_id.as_str() == "file::app/greeter.py"
         });

@@ -1,6 +1,6 @@
 //! Scoped Graphity status and relationship access.
 use anyhow::{anyhow, Result};
-use groundgraph_engine::workspace_query::{
+use graphity_engine::workspace_query::{
     get_source_evidence, impact_analysis, query_workspace, workspace_stats, workspace_status,
     QueryRequest,
 };

@@ -21,7 +21,7 @@ pub const DEFAULT_DB_FILENAME: &str = "graph.db";
 
 /// Schema version of the `.groundgraph.yaml` contract this build understands
 /// (#72). Bump on any breaking change to a config key's name or semantics, and
-/// add the matching migration / warning. Every other external GroundGraph
+/// add the matching migration / warning. Every other external Graphity
 /// contract is versioned (evidence, candidates, questions, the DB `schema_version`
 /// table); the config file is the last one that was not.
 pub const CONFIG_SCHEMA_VERSION: u32 = 1;
@@ -306,8 +306,8 @@ impl EngineConfig {
 pub fn config_schema_notice(declared: Option<u32>, supported: u32) -> Option<String> {
     match declared {
         Some(v) if v > supported => Some(format!(
-            ".groundgraph.yaml declares schema_version {v}, but this groundgraph supports up to \
-             {supported}; upgrade groundgraph or some config keys may be misinterpreted"
+            ".groundgraph.yaml declares schema_version {v}, but this graphity supports up to \
+             {supported}; upgrade graphity or some config keys may be misinterpreted"
         )),
         _ => None,
     }
@@ -464,7 +464,7 @@ pub fn load_config(repo_root: &Path) -> EngineResult<EngineConfig> {
 ///
 /// Empty / whitespace-only falls back to `.groundgraph/graph.db`. Everything
 /// else delegates to the shared confinement policy
-/// ([`groundgraph_core::confine_under_root`]): absolute paths are honoured
+/// ([`graphity_core::confine_under_root`]): absolute paths are honoured
 /// verbatim (explicit operator override), relative paths join under the repo
 /// root, and a `..` escape from a poisoned `.groundgraph.yaml` is refused
 /// (surfaced as a `Config` error — the file is malformed, not absent).
@@ -475,7 +475,7 @@ pub fn resolve_storage_path(repo_root: &Path, config: &EngineConfig) -> EngineRe
     } else {
         config.storage.path.as_str()
     };
-    groundgraph_core::confine_under_root(repo_root, raw).map_err(|e| EngineError::Config {
+    graphity_core::confine_under_root(repo_root, raw).map_err(|e| EngineError::Config {
         message: format!("resolving config `storage.path` ({raw}): {e}"),
         path: None,
     })
@@ -728,7 +728,7 @@ fn default_requirement_hint_level() -> String {
     "info".into()
 }
 
-/// Configuration consumed by `groundgraph dead-code` (P7).
+/// Configuration consumed by `graphity dead-code` (P7).
 ///
 /// All sections are optional. Defaults give a useful zero-config
 /// experience on a Flutter app: `lib/main.dart` is the entry, common
@@ -829,7 +829,7 @@ mod tests {
 
     /// The storage-path contract every CLI/MCP entry point shares
     /// (#145/#242/#263). The generic confinement policy itself is pinned by
-    /// table-driven tests in `groundgraph_core::paths`; these cases pin the
+    /// table-driven tests in `graphity_core::paths`; these cases pin the
     /// storage-specific wrapper (empty fallback + error context).
     #[test]
     fn resolve_storage_path_contract() {

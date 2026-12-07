@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use groundgraph_core::{EdgeAssertion, Node};
-use groundgraph_store::Store;
+use graphity_core::{EdgeAssertion, Node};
+use graphity_store::Store;
 use serde::Serialize;
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -88,7 +88,7 @@ pub fn network_from_graph(
         out.push(NetworkNode {
             id: id.to_string(),
             // File-level call inventories are already exported in java_analysis.
-            metadata_json: (n.kind != groundgraph_core::NodeKind::File)
+            metadata_json: (n.kind != graphity_core::NodeKind::File)
                 .then(|| n.metadata_json.clone())
                 .flatten(),
             kind: n.kind.as_str().to_string(),
@@ -191,7 +191,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, NodeKind};
 
     fn node(id: &str, kind: NodeKind, name: &str, path: &str, line: u32) -> Node {
         let mut n = Node::new(ArtifactId::new(id.to_string()), kind);

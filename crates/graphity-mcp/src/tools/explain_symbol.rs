@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use anyhow::{anyhow, Context, Result};
-use groundgraph_core::ArtifactId;
+use graphity_core::ArtifactId;
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -108,7 +108,7 @@ pub fn call(server: &Server, args: &Value) -> Result<Value> {
             if let Some(n) = &neighbor {
                 if matches!(
                     n.kind,
-                    groundgraph_core::NodeKind::TestCase | groundgraph_core::NodeKind::TestGroup
+                    graphity_core::NodeKind::TestCase | graphity_core::NodeKind::TestGroup
                 ) {
                     tests.push(json!({
                         "id": n.id.to_string(),
@@ -166,18 +166,18 @@ pub fn call(server: &Server, args: &Value) -> Result<Value> {
     // Look for business candidates whose evidence cites this symbol.
     let mut candidate_refs: Vec<Value> = Vec::new();
     {
-        let doc = groundgraph_engine::load_business_candidates(&repo_root)?;
+        let doc = graphity_engine::load_business_candidates(&repo_root)?;
         for c in doc.document.candidates {
             if c.evidence.iter().any(|e| e == &symbol_id) {
                 candidate_refs.push(json!({
-                    "id": groundgraph_engine::candidate_artifact_id(&c.id),
+                    "id": graphity_engine::candidate_artifact_id(&c.id),
                     "candidate_id": c.id,
                     "name": c.name,
                     "status": c.review_status().map(|s| match s {
-                        groundgraph_engine::ReviewStatus::Accepted => "accepted",
-                        groundgraph_engine::ReviewStatus::Rejected => "rejected",
-                        groundgraph_engine::ReviewStatus::NeedsChanges => "needs_changes",
-                        groundgraph_engine::ReviewStatus::Pending => "pending",
+                        graphity_engine::ReviewStatus::Accepted => "accepted",
+                        graphity_engine::ReviewStatus::Rejected => "rejected",
+                        graphity_engine::ReviewStatus::NeedsChanges => "needs_changes",
+                        graphity_engine::ReviewStatus::Pending => "pending",
                     }).unwrap_or("unreviewed"),
                     "confidence": c.confidence,
                     "description": c.description,
@@ -228,7 +228,7 @@ pub fn call(server: &Server, args: &Value) -> Result<Value> {
 mod tests {
     use super::{call, MAX_EXPLAIN_EDGES};
     use crate::server::Server;
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
     use serde_json::json;
 
     /// A hub with a downstream fan-out far past the budget, plus exactly one
@@ -238,7 +238,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
         std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
         let mut store =
-            groundgraph_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let hub = ArtifactId::new("java::Hub.java#Hub.equals".to_string());
@@ -307,7 +307,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
         std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
         let mut store =
-            groundgraph_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let hub = ArtifactId::new("java::Hub.java#Hub.work".to_string());

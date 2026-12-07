@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use anyhow::Result;
-use groundgraph_engine::slice::SliceFanoutOptions;
-use groundgraph_engine::{slice_requirement, FeatureSlice, SliceItem, SliceOptions};
+use graphity_engine::slice::SliceFanoutOptions;
+use graphity_engine::{slice_requirement, FeatureSlice, SliceItem, SliceOptions};
 
 pub fn run(repo_root: &Path, requirement: &str, json: bool, call_depth: usize) -> Result<()> {
     let slice = slice_requirement(SliceOptions {

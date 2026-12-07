@@ -2,18 +2,18 @@
 
 use std::path::PathBuf;
 
-use groundgraph_core::{
+use graphity_core::{
     artifact_id::{dart_class_id, requirement_id},
     EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind,
 };
-use groundgraph_engine::checks::{compute_checks, CheckSeverity};
-use groundgraph_engine::context_pack::{node_kind_counts, ContextOptions};
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions};
-use groundgraph_engine::docs_indexer::{index_docs, DocsIndexOptions};
-use groundgraph_engine::impact::ImpactReport;
-use groundgraph_engine::links_indexer::{index_links, LinksIndexOptions};
-use groundgraph_engine::{build_context, EngineConfig};
-use groundgraph_store::Store;
+use graphity_engine::checks::{compute_checks, CheckSeverity};
+use graphity_engine::context_pack::{node_kind_counts, ContextOptions};
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions};
+use graphity_engine::docs_indexer::{index_docs, DocsIndexOptions};
+use graphity_engine::impact::ImpactReport;
+use graphity_engine::links_indexer::{index_links, LinksIndexOptions};
+use graphity_engine::{build_context, EngineConfig};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn fixture_path() -> PathBuf {

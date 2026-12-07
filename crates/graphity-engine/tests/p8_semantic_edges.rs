@@ -21,12 +21,12 @@
 
 mod common;
 
-use groundgraph_engine::graph::{build_graph_view, GraphOptions, GraphView};
+use graphity_engine::graph::{build_graph_view, GraphOptions, GraphView};
 
 /// Materialise the `pixcraft_iap` fixture, index it through the Dart analyzer
 /// sidecar, and return the Code graph view. Soft-skips when the sidecar is
 /// unavailable.
-fn analyze_pixcraft_with_sidecar() -> Option<groundgraph_engine::graph::GraphViewModel> {
+fn analyze_pixcraft_with_sidecar() -> Option<graphity_engine::graph::GraphViewModel> {
     let tmp =
         common::setup_indexed_dart_repo("p8_semantic_edges", "pixcraft_iap", &["lib", "test"])?;
     Some(

@@ -1,8 +1,8 @@
-//! CLI e2e tests for `groundgraph graph` (P6).
+//! CLI e2e tests for `graphity graph` (P6).
 //!
 //! All tests share one fixture: the bundled watermark Flutter app, which
 //! already ships with a fully-linked `.groundgraph/links.yaml` manifest. The CLI is
-//! exercised through the real `groundgraph` binary so flag parsing and exit
+//! exercised through the real `graphity` binary so flag parsing and exit
 //! codes stay covered.
 
 use std::path::{Path, PathBuf};
@@ -42,13 +42,13 @@ fn bootstrap(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -61,7 +61,7 @@ fn graph_json_prints_view_model() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json"])
@@ -90,7 +90,7 @@ fn graph_json_focus_filters_to_focused_neighbourhood() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--focus", "REQ-WATERMARK-001"])
@@ -114,7 +114,7 @@ fn graph_json_writes_to_out_path_when_given() {
     bootstrap(tmp.path());
     let out = tmp.path().join("graph.json");
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--out"])
@@ -146,7 +146,7 @@ fn graph_mermaid_prints_flowchart() {
     // Default (overview) mermaid honours the view's visible surface: a bounded
     // set of top-level module boxes, not a dump of the whole graph. It must
     // still be a valid flowchart with aliased ids (no raw artifact ids).
-    let overview = Command::cargo_bin("groundgraph")
+    let overview = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "mermaid"])
@@ -162,7 +162,7 @@ fn graph_mermaid_prints_flowchart() {
 
     // `--view business` is the relationship surface: requirements plus their
     // one-hop evidence, so the diagram has labelled edges.
-    let business = Command::cargo_bin("groundgraph")
+    let business = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "mermaid", "--view", "business"])
@@ -188,7 +188,7 @@ fn graph_html_writes_self_contained_file_to_default_path() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "html"])
@@ -203,7 +203,7 @@ fn graph_html_writes_self_contained_file_to_default_path() {
     );
     let body = std::fs::read_to_string(&out).unwrap();
     assert!(body.starts_with("<!doctype html>"), "missing doctype");
-    assert!(body.contains("GroundGraph"));
+    assert!(body.contains("Graphity"));
     assert!(body.contains("<script id=\"groundgraph-data\""));
     assert!(body.contains("REQ-WATERMARK-001"));
     // Offline-only: no remote dependencies allowed.
@@ -223,7 +223,7 @@ fn graph_html_supports_explicit_out_path() {
     bootstrap(tmp.path());
     let out = tmp.path().join("custom/graph.html");
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "html", "--out"])
@@ -238,7 +238,7 @@ fn graph_json_default_visibility_only_marks_top_level_modules_in_overview() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json"])
@@ -267,14 +267,14 @@ fn graph_json_business_view_emits_no_business_finding_when_pixcraft_style() {
     let manifest = tmp.path().join(".groundgraph/links.yaml");
     std::fs::write(&manifest, "requirements: {}\n").unwrap();
     // Re-index to reflect the change.
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--view", "business"])
@@ -299,7 +299,7 @@ fn graph_json_business_view_emits_no_business_finding_when_pixcraft_style() {
 fn graph_html_renders_three_pane_explorer_with_tree_canvas_detail() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "html"])
@@ -329,14 +329,14 @@ fn graph_html_business_view_embeds_no_business_finding_when_empty() {
         "requirements: {}\n",
     )
     .unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "html", "--view", "business"])
@@ -379,13 +379,13 @@ fn bootstrap_pixcraft(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    let index = Command::cargo_bin("groundgraph")
+    let index = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .env("GROUNDGRAPH_DART_ANALYZER", "1")
@@ -411,7 +411,7 @@ fn graph_focus_on_iap_module_returns_file_and_class_nodes() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap_pixcraft(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--focus", "lib/core/iap"])
@@ -441,7 +441,7 @@ fn graph_focus_on_apply_purchase_emits_calls_and_references_chain() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap_pixcraft(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([
@@ -496,7 +496,7 @@ fn graph_json_default_view_includes_calls_and_references_edge_kinds() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap_pixcraft(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json"])
@@ -519,7 +519,7 @@ fn graph_json_max_nodes_emits_truncation_finding() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--max-nodes", "2"])
@@ -542,7 +542,7 @@ fn graph_json_pretty_flag_emits_indented_output() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--pretty"])
@@ -563,7 +563,7 @@ fn graph_mermaid_writes_to_out_path_when_given() {
     bootstrap(tmp.path());
     let out = tmp.path().join("graph.mmd");
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "mermaid", "--out"])
@@ -579,7 +579,7 @@ fn graph_focus_unknown_id_emits_focus_not_found_finding() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--focus", "no-such-id-here"])
@@ -603,7 +603,7 @@ fn graph_command_fails_when_no_groundgraph_workspace_present() {
     let tmp = tempfile::TempDir::new().unwrap();
     // Do NOT init or index — there's no .groundgraph/ directory.
 
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json"])
@@ -612,7 +612,7 @@ fn graph_command_fails_when_no_groundgraph_workspace_present() {
     assert!(!output.status.success(), "expected non-zero exit code");
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(
-        stderr.contains("no GroundGraph workspace") && stderr.contains("groundgraph init"),
+        stderr.contains("no Graphity workspace") && stderr.contains("graphity init"),
         "stderr did not explain missing workspace: {stderr}"
     );
 }
@@ -622,7 +622,7 @@ fn graph_view_code_default_visible_is_modules_only() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["graph", "--format", "json", "--view", "code"])

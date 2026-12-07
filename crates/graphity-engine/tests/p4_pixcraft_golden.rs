@@ -10,10 +10,10 @@
 //!
 //! This file *golden-pins* the closed-loop result that an end user
 //! sees when they run, in order:
-//!   1. `groundgraph init`       (P0)
-//!   2. `groundgraph index`      (P2 — dart_analyzer sidecar)
-//!   3. `groundgraph candidate list / review`   (P1 + P5)
-//!   4. `groundgraph logic`                     (P3)
+//!   1. `graphity init`       (P0)
+//!   2. `graphity index`      (P2 — dart_analyzer sidecar)
+//!   3. `graphity candidate list / review`   (P1 + P5)
+//!   4. `graphity logic`                     (P3)
 //!
 //! It exists primarily as a regression net: when somebody changes the
 //! sidecar walker or the candidate schema, this test tells them
@@ -25,16 +25,14 @@
 
 mod common;
 
-use groundgraph_engine::business_candidates::{
+use graphity_engine::business_candidates::{
     apply_review, candidate_artifact_id, list_for_review, load_business_candidates, ReviewStatus,
     ReviewVerdict,
 };
-use groundgraph_engine::graph::{
-    build_graph_view, GraphLayer, GraphOptions, GraphStatus, GraphView,
-};
-use groundgraph_engine::impact::{compute_impact_with_policy, merge_confirmed_candidates};
-use groundgraph_engine::init::{init_repository, InitOptions};
-use groundgraph_engine::logic_confidence::{
+use graphity_engine::graph::{build_graph_view, GraphLayer, GraphOptions, GraphStatus, GraphView};
+use graphity_engine::impact::{compute_impact_with_policy, merge_confirmed_candidates};
+use graphity_engine::init::{init_repository, InitOptions};
+use graphity_engine::logic_confidence::{
     compute_logic_confidence, LogicConfidenceKind, LogicConfidenceSource,
 };
 
@@ -341,7 +339,7 @@ fn p4_logic_confidence_report_reflects_review_outcomes() {
     )
     .unwrap();
 
-    let store = groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     let report = compute_logic_confidence(&store, tmp.path()).unwrap();
 
     // Sanity: every item is a BusinessCandidate (no Requirements in
@@ -359,7 +357,7 @@ fn p4_logic_confidence_report_reflects_review_outcomes() {
         "every YAML candidate must appear in the confidence report; report ids = {candidates_in_report:?}"
     );
 
-    let by_id: std::collections::HashMap<String, &groundgraph_engine::LogicConfidenceItem> =
+    let by_id: std::collections::HashMap<String, &graphity_engine::LogicConfidenceItem> =
         report.items.iter().map(|i| (i.id.clone(), i)).collect();
 
     // Accepted with linked evidence -> confirmed_link.
@@ -567,20 +565,20 @@ fn p4_impact_surfaces_accepted_candidate_when_its_evidence_changes() {
     // (which the accepted candidate's evidence references). We don't
     // need git here — `compute_impact_with_policy` works on a
     // pre-parsed `ChangedFile` list directly.
-    let changed = vec![groundgraph_engine::git_diff::ChangedFile {
+    let changed = vec![graphity_engine::git_diff::ChangedFile {
         path: "lib/features/paywall/paywall_screen.dart".into(),
-        status: groundgraph_engine::git_diff::ChangeStatus::Modified,
-        hunks: vec![groundgraph_engine::git_diff::Hunk {
+        status: graphity_engine::git_diff::ChangeStatus::Modified,
+        hunks: vec![graphity_engine::git_diff::Hunk {
             new_start: 1,
             new_end: 999,
         }],
     }];
 
-    let store = groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     let mut report = compute_impact_with_policy(
         &store,
         &changed,
-        groundgraph_engine::impact::ImpactPolicy::default(),
+        graphity_engine::impact::ImpactPolicy::default(),
     )
     .unwrap();
     merge_confirmed_candidates(&mut report, tmp.path()).unwrap();

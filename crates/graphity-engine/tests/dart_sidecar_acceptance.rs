@@ -13,11 +13,11 @@
 
 mod common;
 
-use groundgraph_engine::dart_indexer::{
+use graphity_engine::dart_indexer::{
     index_dart, DartIndexOptions, RESOLVER_DART_ANALYZER, RESOLVER_DART_LIGHTWEIGHT,
 };
-use groundgraph_engine::graph::{build_graph_view, GraphOptions, GraphView};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::graph::{build_graph_view, GraphOptions, GraphView};
+use graphity_engine::init::{init_repository, InitOptions};
 
 #[test]
 fn p7_fallback_path_still_indexes_when_sidecar_disabled() {
@@ -31,8 +31,7 @@ fn p7_fallback_path_still_indexes_when_sidecar_disabled() {
     })
     .unwrap();
     common::copy_fixture_into(&common::fixture_dir("pixcraft_iap"), tmp.path());
-    let mut store =
-        groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let mut store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     store.migrate().unwrap();
     let result = index_dart(
         &mut store,
@@ -98,8 +97,7 @@ fn p7_sidecar_runs_when_enabled_and_tags_edges_dart_analyzer() {
         Some(&format!("dart run {}", common::sidecar_path().display())),
     );
 
-    let mut store =
-        groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let mut store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
     store.migrate().unwrap();
     let result = index_dart(
         &mut store,

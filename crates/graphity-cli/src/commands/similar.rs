@@ -1,4 +1,4 @@
-//! `groundgraph similar` — P18 tier 1 + tier 2 duplicate report.
+//! `graphity similar` — P18 tier 1 + tier 2 duplicate report.
 //!
 //! Tier 1 (`exact_ast`): function / method bodies that collapse to
 //! identical normalized token streams after stripping identifiers,
@@ -11,17 +11,17 @@
 //! Output is always a candidate list — never an auto-merge instruction.
 //!
 //! ```text
-//! groundgraph similar
-//! groundgraph similar --mode exact
-//! groundgraph similar --mode near --min-score 0.8
-//! groundgraph similar --node python::app/foo.py::bar
-//! groundgraph similar --format json
+//! graphity similar
+//! graphity similar --mode exact
+//! graphity similar --mode near --min-score 0.8
+//! graphity similar --node python::app/foo.py::bar
+//! graphity similar --format json
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::similarity::{
+use graphity_engine::similarity::{
     analyze_similarity, SimilarityCluster, SimilarityMode, SimilarityOptions, SimilarityReport,
 };
 
@@ -65,7 +65,7 @@ pub fn run(args: SimilarRunArgs) -> Result<()> {
 }
 
 fn print_text(report: &SimilarityReport) {
-    println!("GroundGraph similar (tier 1 结构指纹 + tier 2 SimHash 近似)");
+    println!("Graphity similar (tier 1 结构指纹 + tier 2 SimHash 近似)");
     println!(
         "扫描函数 {} · 跳过 {} · 输出簇 {} (exact {} · near {})",
         report.stats.symbols_scanned,
@@ -83,7 +83,7 @@ fn print_text(report: &SimilarityReport) {
     if report.clusters.is_empty() {
         println!("(没有发现满足阈值的相似代码簇)");
         println!(
-            "提示: tier 3 业务重复 (graph 邻域) 仍在后续迭代；先用 `groundgraph search` 与 `groundgraph graph --focus <id>` 复核单点上下文。"
+            "提示: tier 3 业务重复 (graph 邻域) 仍在后续迭代；先用 `graphity search` 与 `graphity graph --focus <id>` 复核单点上下文。"
         );
         return;
     }
@@ -92,7 +92,7 @@ fn print_text(report: &SimilarityReport) {
     }
     println!();
     println!(
-        "提示: 报告仅作为候选列表 — 请用 `groundgraph graph --focus <id>` 或 `groundgraph search` 查看上下文后再决定是否合并 / 删除。"
+        "提示: 报告仅作为候选列表 — 请用 `graphity graph --focus <id>` 或 `graphity search` 查看上下文后再决定是否合并 / 删除。"
     );
 }
 
@@ -129,7 +129,7 @@ fn print_cluster(index: usize, cluster: &SimilarityCluster) {
 
 #[cfg(test)]
 mod tests {
-    use groundgraph_engine::similarity::{
+    use graphity_engine::similarity::{
         SimilarityCluster, SimilarityMember, SimilarityReport, SimilarityStats,
         SIMILARITY_SCHEMA_VERSION,
     };

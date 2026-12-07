@@ -7,12 +7,10 @@ use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::office_extract::{
-    extract, OcrHandle, OcrProvider, OfficeError, OfficeLimits,
-};
-use groundgraph_engine::structured_extract::Limits;
-use groundgraph_store::{SourceBatch, Store};
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::office_extract::{extract, OcrHandle, OcrProvider, OfficeError, OfficeLimits};
+use graphity_engine::structured_extract::Limits;
+use graphity_store::{SourceBatch, Store};
 use serde_json::Value;
 
 const S: &str = "22222222-2222-4222-8222-222222222222";
@@ -49,7 +47,7 @@ fn run(path: &str, bytes: &[u8]) -> Result<SourceBatch, OfficeError> {
     )
 }
 
-fn meta_of(n: &groundgraph_core::Node) -> Value {
+fn meta_of(n: &graphity_core::Node) -> Value {
     serde_json::from_str(n.metadata_json.as_deref().unwrap()).unwrap()
 }
 

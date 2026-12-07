@@ -4,20 +4,20 @@
 //! Goals:
 //! - Be cheap and predictable. Dart's full grammar is out of scope.
 //! - Produce stable artifact IDs and line ranges good enough for PR Impact.
-//! - Ignore comments completely. GroundGraph is non-invasive and must not
+//! - Ignore comments completely. Graphity is non-invasive and must not
 //!   depend on tool-specific annotations in business code.
 //!
 //! Non-goals: typedef, mixins, enums, extension methods, type parameters,
 //! async modifiers — they are accepted but not modelled as separate kinds.
 
-use groundgraph_core::artifact_id::{
+use graphity_core::artifact_id::{
     dart_class_id, dart_constructor_id, dart_function_id, dart_group_id, dart_method_id,
     dart_test_id, file_id, slugify,
 };
-use groundgraph_core::language_batch::{
+use graphity_core::language_batch::{
     AdapterDiagnostic, FileArtifact, ImportEdge, SymbolArtifact, SymbolRange, TestArtifact,
 };
-use groundgraph_core::{ArtifactId, NodeKind};
+use graphity_core::{ArtifactId, NodeKind};
 
 pub struct ParseResult {
     pub file: FileArtifact,

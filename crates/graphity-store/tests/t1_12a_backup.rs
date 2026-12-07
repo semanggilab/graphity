@@ -1,4 +1,4 @@
-use groundgraph_store::{
+use graphity_store::{
     backup::{backup_workspace, restore_workspace_backup},
     registry::{Registry, SourceKind},
     Store,

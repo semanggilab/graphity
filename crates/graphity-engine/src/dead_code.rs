@@ -1,6 +1,6 @@
 //! P7 — dead-code detection.
 //!
-//! `groundgraph dead-code` returns *possibly_dead* candidates with an
+//! `graphity dead-code` returns *possibly_dead* candidates with an
 //! explicit confidence score and a list of human-readable reasons.
 //! The goal is **never** to recommend deletion automatically — it is
 //! to surface symbols that no in-repo caller or framework root can
@@ -35,8 +35,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, DeadCodeConfig, EngineConfig};
@@ -154,12 +154,12 @@ pub fn analyze_dead_code_with_store(
     let nodes = store.list_all_nodes().context("listing nodes")?;
     let edges = store.list_all_edges().context("listing edges")?;
 
-    let node_index: HashMap<String, &groundgraph_core::Node> =
+    let node_index: HashMap<String, &graphity_core::Node> =
         nodes.iter().map(|n| (n.id.to_string(), n)).collect();
 
     // Precompute outbound usage edges per node.
-    let mut outbound: HashMap<&str, Vec<&groundgraph_core::EdgeAssertion>> = HashMap::new();
-    let mut inbound: HashMap<&str, Vec<&groundgraph_core::EdgeAssertion>> = HashMap::new();
+    let mut outbound: HashMap<&str, Vec<&graphity_core::EdgeAssertion>> = HashMap::new();
+    let mut inbound: HashMap<&str, Vec<&graphity_core::EdgeAssertion>> = HashMap::new();
     for edge in &edges {
         if !is_usage_edge(edge.kind) {
             continue;
@@ -237,7 +237,7 @@ pub fn analyze_dead_code_with_store(
             for parent in parents {
                 let parent_is_container = node_index
                     .get(*parent)
-                    .is_some_and(|n| groundgraph_core::language_traits::is_module_or_file(n.kind));
+                    .is_some_and(|n| graphity_core::language_traits::is_module_or_file(n.kind));
                 if (parent_is_container || current_is_ctor) && !reachable.contains(*parent) {
                     queue.push_back((*parent).to_string());
                 }
@@ -265,8 +265,8 @@ pub fn analyze_dead_code_with_store(
             if let Some(parents) = contains_parents.get(id.as_str()) {
                 for parent in parents {
                     let parent_is_container = node_index.get(*parent).is_some_and(|n| {
-                        groundgraph_core::language_traits::is_type(n.kind)
-                            || groundgraph_core::language_traits::is_module_or_file(n.kind)
+                        graphity_core::language_traits::is_type(n.kind)
+                            || graphity_core::language_traits::is_module_or_file(n.kind)
                     });
                     if parent_is_container && reachable.insert((*parent).to_string()) {
                         up_queue.push_back((*parent).to_string());
@@ -292,7 +292,7 @@ pub fn analyze_dead_code_with_store(
                 continue;
             }
             total_code += 1;
-            let outbound_for: &[&groundgraph_core::EdgeAssertion] = outbound
+            let outbound_for: &[&graphity_core::EdgeAssertion] = outbound
                 .get(id_str.as_str())
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
@@ -320,7 +320,7 @@ pub fn analyze_dead_code_with_store(
                 continue;
             }
         }
-        let inbound_for: &[&groundgraph_core::EdgeAssertion] = inbound
+        let inbound_for: &[&graphity_core::EdgeAssertion] = inbound
             .get(id_str.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
@@ -466,8 +466,8 @@ pub fn analyze_dead_code_with_store(
 /// seeds reachability from it and questions suppresses orphan prompts with
 /// it, so the two analyses can never disagree about what a framework drives.
 pub fn implicit_entry_ids(
-    nodes: &[groundgraph_core::Node],
-    edges: &[groundgraph_core::EdgeAssertion],
+    nodes: &[graphity_core::Node],
+    edges: &[graphity_core::EdgeAssertion],
 ) -> BTreeSet<String> {
     let mut entry_ids: BTreeSet<String> = BTreeSet::new();
     for n in nodes {
@@ -659,8 +659,8 @@ fn is_code_kind(kind: NodeKind) -> bool {
     // worth following reachability into. We route through the
     // `language_traits` predicates so adding a new language gives the
     // dead-code analyzer free coverage instead of silent drift.
-    groundgraph_core::language_traits::is_code_symbol(kind)
-        || groundgraph_core::language_traits::is_test(kind)
+    graphity_core::language_traits::is_code_symbol(kind)
+        || graphity_core::language_traits::is_test(kind)
 }
 
 /// Flutter / Dart names that look like framework callbacks. Anything
@@ -813,7 +813,7 @@ fn parse_swift_inherits(metadata_json: &str) -> Option<Vec<String>> {
 /// Compute the set of in-repo Swift type *names* that are framework
 /// instantiated — i.e. whose transitive supertype closure (following in-repo
 /// supers by name) reaches a [`SWIFT_FRAMEWORK_INSTANTIATED_BASES`] entry.
-fn swift_framework_instantiated_types(nodes: &[groundgraph_core::Node]) -> BTreeSet<String> {
+fn swift_framework_instantiated_types(nodes: &[graphity_core::Node]) -> BTreeSet<String> {
     // name -> direct supertype names, merged across (partial-class) decls.
     let mut supers: HashMap<String, BTreeSet<String>> = HashMap::new();
     for n in nodes {
@@ -1004,7 +1004,7 @@ fn is_test_path(path: &str) -> bool {
 
 fn seed_config_entrypoints(
     entrypoints: &[String],
-    nodes: &[groundgraph_core::Node],
+    nodes: &[graphity_core::Node],
     sink: &mut BTreeSet<String>,
 ) {
     // Each entrypoint path is a *file*. Promote any top-level
@@ -1022,14 +1022,14 @@ fn seed_config_entrypoints(
 }
 
 fn classify(
-    node: &groundgraph_core::Node,
-    inbound: &[&groundgraph_core::EdgeAssertion],
+    node: &graphity_core::Node,
+    inbound: &[&graphity_core::EdgeAssertion],
     public_set: &GlobSet,
     reachable: &BTreeSet<String>,
 ) -> (DeadCodeConfidence, Vec<String>) {
     let mut reasons: Vec<String> = Vec::new();
     let mitigating_factors: Vec<String> = collect_mitigating_factors(node, public_set);
-    let inbound_usage: Vec<&&groundgraph_core::EdgeAssertion> = inbound
+    let inbound_usage: Vec<&&graphity_core::EdgeAssertion> = inbound
         .iter()
         .filter(|e| {
             matches!(
@@ -1046,11 +1046,11 @@ fn classify(
         .collect();
     // Some edges (e.g. Contains from a file to a class) are not
     // "usage"; exclude them from the inbound count too.
-    let live_inbound: Vec<&&&groundgraph_core::EdgeAssertion> = inbound_usage
+    let live_inbound: Vec<&&&graphity_core::EdgeAssertion> = inbound_usage
         .iter()
         .filter(|e| reachable.contains(e.from_id.as_str()))
         .collect();
-    let dead_island_inbound: Vec<&&&groundgraph_core::EdgeAssertion> = inbound_usage
+    let dead_island_inbound: Vec<&&&graphity_core::EdgeAssertion> = inbound_usage
         .iter()
         .filter(|e| !reachable.contains(e.from_id.as_str()))
         .collect();
@@ -1106,7 +1106,7 @@ fn classify(
     (confidence, reasons)
 }
 
-fn reason_unreached(node: &groundgraph_core::Node) -> String {
+fn reason_unreached(node: &graphity_core::Node) -> String {
     match node.kind {
         NodeKind::DartMethod | NodeKind::DartFunction | NodeKind::DartConstructor => {
             "未被 main / 路由 / Provider / 测试 / lifecycle 任一入口点可达".into()
@@ -1143,7 +1143,7 @@ fn reason_unreached(node: &groundgraph_core::Node) -> String {
 /// analyzer's precise `dart_ctor::` node carries the real construction edges,
 /// leaving this twin without inbound — so it must never be a *high*-confidence
 /// deletion candidate, mirroring the explicit `DartConstructor` demotion.
-fn is_dart_constructor_shaped_method(node: &groundgraph_core::Node) -> bool {
+fn is_dart_constructor_shaped_method(node: &graphity_core::Node) -> bool {
     if node.kind != NodeKind::DartMethod {
         return false;
     }
@@ -1157,7 +1157,7 @@ fn is_dart_constructor_shaped_method(node: &groundgraph_core::Node) -> bool {
     }
 }
 
-fn collect_mitigating_factors(node: &groundgraph_core::Node, public_set: &GlobSet) -> Vec<String> {
+fn collect_mitigating_factors(node: &graphity_core::Node, public_set: &GlobSet) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     if let Some(p) = node.path.as_deref() {
         if matches_set(public_set, p) {
@@ -1182,8 +1182,8 @@ fn collect_mitigating_factors(node: &groundgraph_core::Node, public_set: &GlobSe
 }
 
 fn orphan_test_candidate(
-    node: &groundgraph_core::Node,
-    outbound: &[&groundgraph_core::EdgeAssertion],
+    node: &graphity_core::Node,
+    outbound: &[&graphity_core::EdgeAssertion],
 ) -> Option<DeadCodeCandidate> {
     if outbound
         .iter()
@@ -1238,11 +1238,11 @@ pub fn group_by_confidence(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{
+    use graphity_core::{
         ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
         Node, NodeKind,
     };
-    use groundgraph_store::Store;
+    use graphity_store::Store;
     use tempfile::TempDir;
 
     fn empty_store() -> (Store, TempDir) {

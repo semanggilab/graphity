@@ -20,8 +20,8 @@
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read};
 
-use groundgraph_core::{ArtifactId, EdgeSource};
-use groundgraph_store::SourceBatch;
+use graphity_core::{ArtifactId, EdgeSource};
+use graphity_store::SourceBatch;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use serde_json::{json, Value};

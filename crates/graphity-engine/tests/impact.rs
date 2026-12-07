@@ -2,17 +2,17 @@
 
 use std::path::PathBuf;
 
-use groundgraph_core::edge::EdgeKind;
-use groundgraph_core::node::NodeKind;
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeSource, Node, SymbolRange};
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions};
-use groundgraph_engine::docs_indexer::{index_docs, DocsIndexOptions};
-use groundgraph_engine::git_diff::{ChangeStatus, ChangedFile, Hunk};
-use groundgraph_engine::impact::{
+use graphity_core::edge::EdgeKind;
+use graphity_core::node::NodeKind;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeSource, Node, SymbolRange};
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions};
+use graphity_engine::docs_indexer::{index_docs, DocsIndexOptions};
+use graphity_engine::git_diff::{ChangeStatus, ChangedFile, Hunk};
+use graphity_engine::impact::{
     compute_impact, compute_impact_with_policy, ImpactPolicy, ImpactPropagation,
 };
-use groundgraph_engine::links_indexer::{index_links, LinksIndexOptions};
-use groundgraph_store::Store;
+use graphity_engine::links_indexer::{index_links, LinksIndexOptions};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn fixture_path() -> PathBuf {

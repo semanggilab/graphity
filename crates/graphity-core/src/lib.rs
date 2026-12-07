@@ -1,4 +1,4 @@
-//! GroundGraph core types.
+//! Graphity core types.
 //!
 //! Defines the shared vocabulary used by every other crate: artifact IDs,
 //! node kinds, edge assertions, evidence, language adapter batches.

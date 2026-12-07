@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic T1 baseline; outputs raw samples, not a release or speedup claim.
 set -euo pipefail
-if [ "$#" -ne 2 ]; then echo "usage: $0 <groundgraph-binary> <new-output-directory>" >&2; exit 64; fi
+if [ "$#" -ne 2 ]; then echo "usage: $0 <graphity-binary> <new-output-directory>" >&2; exit 64; fi
 BIN=$(realpath "$1")
 [ -x "$BIN" ] || { echo 'binary must be executable' >&2; exit 2; }
 mkdir "$2"

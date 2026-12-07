@@ -6,8 +6,8 @@ use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
 
-use groundgraph_core::{EdgeCertainty, EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{EdgeCertainty, EdgeKind, NodeKind};
+use graphity_store::Store;
 
 use crate::trace::{TraceNode, TraceResult};
 
@@ -313,7 +313,7 @@ pub fn writers_with_store(store: &Store, table: &str) -> anyhow::Result<WritersR
     })
 }
 
-fn writer_entry_kind(node: &groundgraph_core::Node) -> Option<&'static str> {
+fn writer_entry_kind(node: &graphity_core::Node) -> Option<&'static str> {
     if node.kind == NodeKind::HttpRoute {
         return Some("HTTP");
     }
@@ -580,11 +580,11 @@ pub fn analyze_transactions(trace: &TraceResult) -> TransactionAnalysis {
 #[cfg(test)]
 mod tests {
     use super::writers_with_store;
-    use groundgraph_core::{
+    use graphity_core::{
         ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
         Node, NodeKind,
     };
-    use groundgraph_store::Store;
+    use graphity_store::Store;
     use serde_json::json;
 
     #[test]

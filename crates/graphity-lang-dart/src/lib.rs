@@ -19,8 +19,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::language_batch::LanguageIndexBatch;
-use groundgraph_core::ArtifactId;
+use graphity_core::language_batch::LanguageIndexBatch;
+use graphity_core::ArtifactId;
 use sha2::{Digest, Sha256};
 
 pub const DART_LANGUAGE_ID: &str = "dart";

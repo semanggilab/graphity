@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use groundgraph_engine::prelude::*;
+use graphity_engine::prelude::*;
 
 #[test]
 fn prelude_exposes_embedded_library_surface() {

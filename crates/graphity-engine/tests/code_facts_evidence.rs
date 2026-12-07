@@ -10,9 +10,9 @@
 
 use std::path::Path;
 
-use groundgraph_engine::graph::{build_graph_view, GraphOptions, GraphView, GraphViewModel};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::graph::{build_graph_view, GraphOptions, GraphView, GraphViewModel};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
 use tempfile::TempDir;
 
 fn write(path: &Path, body: &str) {

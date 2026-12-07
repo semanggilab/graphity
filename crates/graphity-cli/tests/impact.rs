@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph impact`. Uses a temp git repository.
+//! CLI e2e tests for `graphity impact`. Uses a temp git repository.
 
 use std::path::{Path, PathBuf};
 use std::process::Command as StdCommand;
@@ -44,7 +44,7 @@ fn init_repo(tmp: &Path) {
     run_git(tmp, &["init", "-q", "-b", "main"]);
     run_git(tmp, &["config", "user.email", "test@example.com"]);
     run_git(tmp, &["config", "user.name", "Test"]);
-    // Ignore the GroundGraph runtime so commits stay clean across `init` runs.
+    // Ignore the Graphity runtime so commits stay clean across `init` runs.
     std::fs::write(tmp.join(".gitignore"), ".groundgraph/\n").unwrap();
     run_git(tmp, &["add", "."]);
     run_git(tmp, &["commit", "-q", "-m", "baseline"]);
@@ -55,7 +55,7 @@ fn impact_reports_changed_method_and_affected_requirement() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_repo(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
@@ -75,7 +75,7 @@ fn impact_reports_changed_method_and_affected_requirement() {
     run_git(tmp.path(), &["add", "."]);
     run_git(tmp.path(), &["commit", "-q", "-m", "edit impl"]);
 
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["impact", "--base", "HEAD~1", "--head", "HEAD", "--json"])
@@ -101,7 +101,7 @@ fn impact_worktree_reports_uncommitted_changes_without_a_commit() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_repo(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
@@ -123,7 +123,7 @@ fn impact_worktree_reports_uncommitted_changes_without_a_commit() {
 
     // Committed-range diff against HEAD sees nothing (the change isn't
     // committed) — this is the throwaway-commit pain point `--worktree` fixes.
-    let committed = Command::cargo_bin("groundgraph")
+    let committed = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["impact", "--base", "HEAD", "--head", "HEAD", "--json"])
@@ -140,7 +140,7 @@ fn impact_worktree_reports_uncommitted_changes_without_a_commit() {
     );
 
     // `--worktree` diffs HEAD against the working tree and finds the edit.
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["impact", "--base", "HEAD", "--worktree", "--json"])
@@ -172,7 +172,7 @@ fn impact_reports_changed_doc_section_and_linked_implementation() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_repo(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
@@ -186,7 +186,7 @@ fn impact_reports_changed_doc_section_and_linked_implementation() {
     run_git(tmp.path(), &["add", "."]);
     run_git(tmp.path(), &["commit", "-q", "-m", "edit doc"]);
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["impact", "--base", "HEAD~1", "--head", "HEAD"])

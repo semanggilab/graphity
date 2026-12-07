@@ -8,12 +8,12 @@
 //! It also confirms `init` scaffolds the directory (non-invasive: only under
 //! `.groundgraph/`).
 
-use groundgraph_core::artifact_id::requirement_id;
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_engine::config::DEFAULT_CONFIG_FILE_NAME;
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
-use groundgraph_store::Store;
+use graphity_core::artifact_id::requirement_id;
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_engine::config::DEFAULT_CONFIG_FILE_NAME;
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 /// Unified P23.7 config: Dart structure via tree-sitter, analyzer overlay off

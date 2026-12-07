@@ -8,13 +8,11 @@ use std::cell::Cell;
 use std::path::Path;
 use std::time::Duration;
 
-use groundgraph_engine::command_provider::CommandProvider;
-use groundgraph_engine::controller::{Controller, Mode, RoutePolicy};
-use groundgraph_engine::ingest::{ingest_semantic, IngestOptions, IngestReport};
-use groundgraph_engine::semantic_adapter::{
-    Policy, ProviderError, SemanticAdapter, SemanticProvider,
-};
-use groundgraph_store::Store;
+use graphity_engine::command_provider::CommandProvider;
+use graphity_engine::controller::{Controller, Mode, RoutePolicy};
+use graphity_engine::ingest::{ingest_semantic, IngestOptions, IngestReport};
+use graphity_engine::semantic_adapter::{Policy, ProviderError, SemanticAdapter, SemanticProvider};
+use graphity_store::Store;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 

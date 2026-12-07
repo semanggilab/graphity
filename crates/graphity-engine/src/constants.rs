@@ -19,8 +19,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::language_traits::{is_callable, is_type, lex_syntax, Language};
-use groundgraph_store::Store;
+use graphity_core::language_traits::{is_callable, is_type, lex_syntax, Language};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -543,7 +543,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, Node, NodeKind};
+    use graphity_core::{ArtifactId, Node, NodeKind};
 
     fn vals(src: &str, lang: Language) -> Vec<(LiteralKind, String)> {
         scan_literals(src, lang)

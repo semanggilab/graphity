@@ -4,7 +4,7 @@
 
 ## Project overview
 
-**GroundGraph (upstream foundation; Graphity evolves from it)** is a non-invasive code-context layer tool. The current code builds a code graph (nodes/edges/evidence) under the `.groundgraph/` directory of the target repository. **Graphity goal: store runtime data in `~/.graphity/` (see the parent AGENTS.md §11.2 and docs/spec/03-data-model.md) and stop writing into indexed repositories; `.groundgraph/` is legacy upstream behavior, to be migrated in T1.03.**
+**Graphity (upstream foundation; Graphity evolves from it)** is a non-invasive code-context layer tool. The current code builds a code graph (nodes/edges/evidence) under the `.groundgraph/` directory of the target repository. **Graphity goal: store runtime data in `~/.graphity/` (see the parent AGENTS.md §11.2 and docs/spec/03-data-model.md) and stop writing into indexed repositories; `.groundgraph/` is legacy upstream behavior, to be migrated in T1.03.**
 
 - **Languages**: Rust (workspace of 6 crates) + Dart sidecar + webui (vanilla JS + 3d-force-graph)
 - **Core constraints**: no `unsafe`, zero clippy warnings, non-invasive (do not modify indexed source/Git state; runtime data is written only to `~/.graphity/`; the legacy upstream `.groundgraph/` awaits migration in T1.03), test-driven (TDD), commit messages in English
@@ -15,7 +15,7 @@
 
 ### Code review workflow
 
-GroundGraph uses a **multi-round parallel agent review** pattern. The user drives each round of the "find new issues → verify → archive" loop:
+Graphity uses a **multi-round parallel agent review** pattern. The user drives each round of the "find new issues → verify → archive" loop:
 
 1. **Dispatch agents**: when the user says "find N new ones", the lead reviewer dispatches 3-5 parallel agents (split by module or angle); each agent receives a summary list of previous batches to avoid duplicates
 2. **Cross-deduplicate**: the lead reviewer merges candidates from all agents, removes items duplicating earlier batches, and selects up to the target count

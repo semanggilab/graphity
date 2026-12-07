@@ -26,9 +26,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use groundgraph_core::language_traits::{is_callable, is_type, Language};
-use groundgraph_core::EdgeKind;
-use groundgraph_store::Store;
+use graphity_core::language_traits::{is_callable, is_type, Language};
+use graphity_core::EdgeKind;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -304,14 +304,14 @@ fn propagate_impurity(store: &Store, facts: &mut [SymbolFact]) -> Result<()> {
 // Scanning
 // ---------------------------------------------------------------------------
 
-fn line_range(node: &groundgraph_core::Node) -> Option<(u32, u32)> {
+fn line_range(node: &graphity_core::Node) -> Option<(u32, u32)> {
     match (node.start_line, node.end_line) {
         (Some(s), Some(e)) => Some((s, e)),
         _ => None,
     }
 }
 
-fn language_token(kind: groundgraph_core::NodeKind) -> Option<String> {
+fn language_token(kind: graphity_core::NodeKind) -> Option<String> {
     kind.language().map(|s| s.to_string())
 }
 
@@ -337,11 +337,7 @@ const CATCH_WORDS: &[&str] = &["catch", "except", "rescue", "recover"];
 const NULL_WORDS: &[&str] = &["null", "nil", "None", "undefined"];
 
 /// Build a [`SymbolFact`] from a recovered source span.
-pub fn build_fact(
-    node: &groundgraph_core::Node,
-    src: &NodeSource,
-    max_evidence: usize,
-) -> SymbolFact {
+pub fn build_fact(node: &graphity_core::Node, src: &NodeSource, max_evidence: usize) -> SymbolFact {
     let stripped = strip_noise(&src.raw, src.language);
     let tokens = identifier_tokens(&stripped);
     let mut counts = BehaviorCounts::default();
@@ -699,7 +695,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, Node, NodeKind};
+    use graphity_core::{ArtifactId, Node, NodeKind};
 
     fn write(tmp: &Path, rel: &str, body: &str) {
         let abs = tmp.join(rel);
@@ -851,7 +847,7 @@ mod tests {
 
     #[test]
     fn impurity_propagates_through_call_edges() {
-        use groundgraph_core::{EdgeAssertion, EdgeKind, EdgeSource};
+        use graphity_core::{EdgeAssertion, EdgeKind, EdgeSource};
         let tmp = tempfile::TempDir::new().unwrap();
         write(
             tmp.path(),

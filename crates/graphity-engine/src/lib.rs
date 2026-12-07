@@ -1,7 +1,7 @@
-//! Embeddable GroundGraph engine.
+//! Embeddable Graphity engine.
 //!
-//! This crate contains the library surface behind the `groundgraph` CLI and
-//! the `groundgraph-mcp` server. External applications should start with
+//! This crate contains the library surface behind the `graphity` CLI and
+//! the `graphity-mcp` server. External applications should start with
 //! [`prelude`], which re-exports the stable high-level workflow functions
 //! (`init`, `index`, `search`, `check`, `impact`, context packs) plus the core
 //! graph model and store handle.
@@ -238,20 +238,20 @@ pub use typescript_indexer::{
     index_typescript, TypescriptIndexOptions, TypescriptIndexResult, TYPESCRIPT_LANGUAGE_ID,
 };
 
-/// Recommended imports for applications embedding GroundGraph.
+/// Recommended imports for applications embedding Graphity.
 ///
 /// Prefer this module over importing lower-level adapter modules directly. It
 /// keeps caller code focused on the supported workflows while still exposing
 /// the shared graph model (`Node`, `EdgeAssertion`, `NodeKind`, …) and the
-/// SQLite [`groundgraph_store::Store`] for advanced read-only integrations.
+/// SQLite [`graphity_store::Store`] for advanced read-only integrations.
 pub mod prelude {
-    pub use groundgraph_core::{
+    pub use graphity_core::{
         AdapterDiagnostic, ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind,
         EdgeSource, EdgeStatus, Evidence, EvidenceKind, FileArtifact, ImportEdge, Language,
         LanguageIndexBatch, Node, NodeKind, ReferenceEdge, SymbolArtifact, SymbolFamily,
         SymbolRange, TestArtifact,
     };
-    pub use groundgraph_store::{Store, StoreError, StoreResult};
+    pub use graphity_store::{Store, StoreError, StoreResult};
 
     pub use crate::{
         analyze_constants, analyze_data_contract, analyze_dead_code, analyze_feature_map,

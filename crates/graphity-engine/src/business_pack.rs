@@ -1,9 +1,9 @@
-//! P24 — Business evidence pack (`groundgraph propose`).
+//! P24 — Business evidence pack (`graphity propose`).
 //!
 //! The product goal is *building business documentation from code*. The
 //! P9 layer already defines the on-disk shape for AI-authored business
 //! claims (`.groundgraph/candidates/business_logic.yaml`) and the human
-//! review loop (`groundgraph candidate review`), but the *generation* of
+//! review loop (`graphity candidate review`), but the *generation* of
 //! those candidates was manual: an analyst had to trawl the graph by
 //! hand. `connect propose` (P1) only emits a flat, link-oriented pack
 //! (orphan symbols/tests) and is too slow on real repos to be usable
@@ -33,23 +33,23 @@
 //! The pack is the input to the existing P9 → human-confirmation loop:
 //!
 //! ```text
-//! groundgraph propose            (this module: code facts -> evidence pack + prompt)
+//! graphity propose            (this module: code facts -> evidence pack + prompt)
 //!   -> AI writes business_logic.yaml   (grounded in the pack)
-//!   -> groundgraph candidate review      (human confirms / rejects)
+//!   -> graphity candidate review      (human confirms / rejects)
 //!   -> confirmed business graph + business doc export
 //! ```
 //!
 //! The whole pass is a single in-memory load of the graph (like
-//! `groundgraph features` after its P23.13 fix), so it stays sub-second on
+//! `graphity features` after its P23.13 fix), so it stays sub-second on
 //! large repos where `connect propose` timed out.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use groundgraph_core::language_traits;
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::language_traits;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -2302,7 +2302,7 @@ fn build_evidence_list(
 }
 
 fn prompt_text() -> String {
-    r#"你是 GroundGraph 的业务逻辑提炼器。下面的 `modules` 是按业务模块（feature）聚合的**代码事实证据**（入口符号、路由、Provider、存储、测试、文档、模块依赖）。
+    r#"你是 Graphity 的业务逻辑提炼器。下面的 `modules` 是按业务模块（feature）聚合的**代码事实证据**（入口符号、路由、Provider、存储、测试、文档、模块依赖）。
 
 请基于这些证据，为每个值得记录的业务模块写出**中文业务逻辑候选**，输出 `business_logic.yaml`，schema 如下：
 
@@ -2328,7 +2328,7 @@ candidates:
 1. 只能引用证据包里**真实出现过的 id / 路径**，严禁臆造任何 path / name / id。
 2. 信息不足时，写入 `open_questions` 或调低 `confidence`，不要编造高置信描述。
 3. 描述聚焦"业务做什么、为什么"，不是"代码怎么写"；用产品/领域语言。
-4. 所有候选 `status: proposed`；是否确认由人工 `groundgraph candidate review` 决定，绝不冒充人工确认。
+4. 所有候选 `status: proposed`；是否确认由人工 `graphity candidate review` 决定，绝不冒充人工确认。
 5. 把生成结果写入 `.groundgraph/candidates/business_logic.yaml`。"#
         .to_string()
 }
@@ -2344,7 +2344,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{Confidence, EdgeCertainty, EdgeSource, EdgeStatus};
+    use graphity_core::{Confidence, EdgeCertainty, EdgeSource, EdgeStatus};
     use tempfile::TempDir;
 
     fn empty_store() -> (Store, TempDir) {
@@ -2786,7 +2786,7 @@ mod tests {
 
     #[test]
     fn partition_splits_workspace_member_containers() {
-        // Regression (groundgraph dogfood): `crates/graphity-core` symbols are
+        // Regression (graphity dogfood): `crates/graphity-core` symbols are
         // referenced by every other crate, so one community spanned
         // engine+core+store and the report showed 3 modules for a 5-crate
         // workspace. `crates/<member>` / `packages/<member>` are publication

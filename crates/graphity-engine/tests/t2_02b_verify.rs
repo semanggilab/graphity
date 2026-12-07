@@ -6,12 +6,12 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use groundgraph_engine::ingest::{ingest_structural, ingest_structural_media, IngestOptions};
-use groundgraph_engine::media_extract::{
+use graphity_engine::ingest::{ingest_structural, ingest_structural_media, IngestOptions};
+use graphity_engine::media_extract::{
     extract, MediaError, MediaInfo, MediaLimits, MediaOp, MediaPolicy, MediaWorker,
 };
-use groundgraph_engine::structured_extract::Limits;
-use groundgraph_store::{SourceBatch, Store};
+use graphity_engine::structured_extract::Limits;
+use graphity_store::{SourceBatch, Store};
 use serde_json::Value;
 
 const S: &str = "33333333-3333-4333-8333-333333333333";
@@ -116,7 +116,7 @@ fn run(path: &str, bytes: &[u8], p: &MediaPolicy) -> Result<SourceBatch, MediaEr
     run_lim(path, bytes, p, &MediaLimits::default())
 }
 
-fn meta_of(n: &groundgraph_core::Node) -> Value {
+fn meta_of(n: &graphity_core::Node) -> Value {
     serde_json::from_str(n.metadata_json.as_deref().unwrap()).unwrap()
 }
 fn fmeta(b: &SourceBatch) -> Value {
@@ -506,7 +506,7 @@ fn ingest_media(
     id: &str,
     root: &std::path::Path,
     o: &IngestOptions,
-) -> anyhow::Result<groundgraph_engine::ingest::IngestReport> {
+) -> anyhow::Result<graphity_engine::ingest::IngestReport> {
     ingest_structural_media(s, id, root, o)
 }
 

@@ -1,4 +1,4 @@
-//! Subprocess lifecycle helpers shared by every external tool GroundGraph spawns
+//! Subprocess lifecycle helpers shared by every external tool Graphity spawns
 //! (LSP servers, SCIP indexers, the Dart sidecar, LSP probes).
 //!
 //! Two robustness guarantees, both learned the hard way (issues.md #68, #77):
@@ -7,7 +7,7 @@
 //!    routinely fork grandchildren (analysis servers, build tools). std's
 //!    [`std::process::Child::kill`] signals only the *direct* child, so the
 //!    grandchildren are orphaned — they keep burning CPU and holding SDK/index
-//!    locks after a Ctrl+C or a timeout, blocking the next `groundgraph index`.
+//!    locks after a Ctrl+C or a timeout, blocking the next `graphity index`.
 //!    We put each child in its own process group at spawn
 //!    ([`detach_process_group`]) and signal the whole group on teardown
 //!    ([`kill_tree`]).
@@ -97,7 +97,7 @@ pub(crate) fn kill_and_reap(child: &mut Child, budget: Duration) -> bool {
 
 // ---- #217: subprocess retry executor ----------------------------------------
 //
-// Every external tool GroundGraph spawns (SCIP indexers, LSP servers, the
+// Every external tool Graphity spawns (SCIP indexers, LSP servers, the
 // Dart sidecar) can flake on a *first* run for reasons unrelated to the repo:
 // a JVM cold-start OOM, a Node ESM resolution race, a PATH race while
 // `rustup` / `dart pub` finishes installing a tool. Previously one such flake
@@ -126,7 +126,7 @@ const RETRY_BACKOFF_ENV: &str = "GROUNDGRAPH_SUBPROCESS_RETRY_BACKOFF_MS";
 const DEFAULT_RETRY_ATTEMPTS: u32 = 2;
 const DEFAULT_BACKOFF_MS: u64 = 200;
 /// Cap a single backoff (and the parsed override) so a misconfigured env knob
-/// can never stall `groundgraph index` for minutes between retries. Kept in
+/// can never stall `graphity index` for minutes between retries. Kept in
 /// ms so the parser can clamp without a u128→u64 cast.
 const MAX_BACKOFF_MILLIS: u64 = 30_000;
 const MAX_BACKOFF: Duration = Duration::from_millis(MAX_BACKOFF_MILLIS);
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn parse_retry_backoff_caps_a_runaway_override() {
-        // A misconfigured 10-minute backoff must never stall `groundgraph index`.
+        // A misconfigured 10-minute backoff must never stall `graphity index`.
         let parsed = parse_retry_backoff(Some("600000"));
         assert!(
             parsed <= Duration::from_secs(60),

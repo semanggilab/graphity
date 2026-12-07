@@ -1,11 +1,11 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::effects::{EffectsCard, WritersResult};
-use groundgraph_engine::trace::TraceOptions;
+use graphity_engine::effects::{EffectsCard, WritersResult};
+use graphity_engine::trace::TraceOptions;
 
 pub fn run_effects(root: &Path, query: &str, json: bool) -> Result<()> {
-    let card = groundgraph_engine::effects::run_effects(TraceOptions::new(root, query))
+    let card = graphity_engine::effects::run_effects(TraceOptions::new(root, query))
         .context("analyzing business effects")?;
     if json {
         println!("{}", serde_json::to_string_pretty(&card)?);
@@ -44,7 +44,7 @@ fn print_card(card: &EffectsCard) {
 }
 
 pub fn run_writers(root: &Path, table: &str, json: bool) -> Result<()> {
-    let result = groundgraph_engine::effects::run_writers(root, table).context("finding table writers")?;
+    let result = graphity_engine::effects::run_writers(root, table).context("finding table writers")?;
     if json { println!("{}", serde_json::to_string_pretty(&result)?); } else { print_writers(&result); }
     Ok(())
 }

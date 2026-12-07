@@ -25,14 +25,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{anyhow, Result};
-use groundgraph_core::EvidenceKind;
-use groundgraph_core::{
+use graphity_core::EvidenceKind;
+use graphity_core::{
     ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
 };
-use groundgraph_store::reconciliation::{
-    ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput,
-};
-use groundgraph_store::{RefRow, Resolution, Store, RESOLVER_INDEXER};
+use graphity_store::reconciliation::{ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput};
+use graphity_store::{RefRow, Resolution, Store, RESOLVER_INDEXER};
 use serde::Serialize;
 
 use crate::fts_text::fts_tokens;

@@ -1,6 +1,6 @@
 //! P19 base — derive an AI-readable confidence tier for every edge.
 //!
-//! GroundGraph already stores rich provenance on each edge:
+//! Graphity already stores rich provenance on each edge:
 //! `(EdgeKind, EdgeSource, EdgeCertainty, indexer)`. Consumers
 //! (humans, AI agents, MCP clients) shouldn't have to parse that
 //! tuple every time. This module collapses it into a three-tier
@@ -45,7 +45,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use groundgraph_core::edge::{EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus};
+use graphity_core::edge::{EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus};
 
 /// Three-tier label exported next to the numeric `confidence`
 /// field. Stable string form is `"high" | "medium" | "low"`.
@@ -387,8 +387,8 @@ mod tests {
     #[test]
     fn confidence_for_edge_wraps_derive_correctly() {
         let mut edge = EdgeAssertion::fact(
-            groundgraph_core::ArtifactId::new("a"),
-            groundgraph_core::ArtifactId::new("b"),
+            graphity_core::ArtifactId::new("a"),
+            graphity_core::ArtifactId::new("b"),
             EdgeKind::Calls,
             EdgeSource::LanguageAdapter,
         );

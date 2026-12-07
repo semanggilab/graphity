@@ -5,13 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Lightweight Dart language adapter for GroundGraph."
+description = "Lightweight Dart language adapter for Graphity."
 
 [lib]
-name = "groundgraph_lang_dart"
+name = "graphity_lang_dart"
 
 [dependencies]
-groundgraph-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
 anyhow = { workspace = true }
 walkdir = { workspace = true }
 sha2 = { workspace = true }

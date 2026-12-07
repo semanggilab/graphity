@@ -4,7 +4,7 @@
 //! indexer per language (which would be six near-identical files), every
 //! language is reduced to a data-driven [`LangSpec`]: a grammar, a set of
 //! file extensions, and a handful of small functions that map this
-//! grammar's node kinds onto GroundGraph [`NodeKind`]s. The generic
+//! grammar's node kinds onto Graphity [`NodeKind`]s. The generic
 //! [`extract`] walker and [`index_repo_with_spec`] indexer are written
 //! and tested once and shared by all languages.
 //!
@@ -25,12 +25,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use groundgraph_core::artifact_id::{file_id, ArtifactId};
-use groundgraph_core::language_batch::{
+use graphity_core::artifact_id::{file_id, ArtifactId};
+use graphity_core::language_batch::{
     FileArtifact, ImportEdge, LanguageIndexBatch, ReferenceEdge, SymbolArtifact, TestArtifact,
 };
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_store::Store;
 
 use crate::dart_indexer::ingest_language_batch_minimal;
 
@@ -79,7 +79,7 @@ pub struct ScannedSymbol {
 }
 
 /// Coarse test role used to classify a declaration or a call-based test
-/// case onto a GroundGraph [`NodeKind`].
+/// case onto a Graphity [`NodeKind`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TestKind {
     /// A single test case (`def test_x`, Go `TestX`, JUnit `@Test`, JS `it`).
@@ -2308,7 +2308,7 @@ mod driver_capability_tests {
 
     #[test]
     fn oversized_source_files_are_skipped() {
-        use groundgraph_store::Store;
+        use graphity_store::Store;
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         std::fs::write(root.join("Small.java"), "class Small { void run() {} }").unwrap();
@@ -2682,9 +2682,9 @@ describe('outer', () => {
 
     #[test]
     fn index_repo_resolves_internal_imports_drops_external_and_persists_tests() {
-        use groundgraph_core::artifact_id::file_id;
-        use groundgraph_core::EdgeKind;
-        use groundgraph_store::Store;
+        use graphity_core::artifact_id::file_id;
+        use graphity_core::EdgeKind;
+        use graphity_store::Store;
 
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -2751,7 +2751,7 @@ describe('outer', () => {
 
     #[test]
     fn discovery_prunes_hidden_build_and_cache_dirs() {
-        use groundgraph_store::Store;
+        use graphity_store::Store;
 
         // A real iOS repo (invis) hid 2368 SwiftPM/DerivedData sources under a
         // `.derivedData-codex/` dir; the walker descended into it and indexed
@@ -2803,7 +2803,7 @@ describe('outer', () => {
 
     #[test]
     fn discovery_prunes_embedded_git_repositories() {
-        use groundgraph_store::Store;
+        use graphity_store::Store;
 
         // A real repo (nest) vendored two full upstream repos under
         // `references/<dep>/` — each keeping its own `.git/` directory. Git does
@@ -2860,8 +2860,8 @@ describe('outer', () => {
     // file→file import edge, so the file graph/import stats are unchanged).
     #[test]
     fn java_wildcard_package_import_resolves_called_symbol() {
-        use groundgraph_core::EdgeKind;
-        use groundgraph_store::Store;
+        use graphity_core::EdgeKind;
+        use graphity_store::Store;
 
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -2925,8 +2925,8 @@ describe('outer', () => {
         // equals the caller's own method name AND lives behind an *explicit*
         // single-type import. The controller→interface Calls edge must exist so
         // `trace <route>` doesn't dead-end at the controller.
-        use groundgraph_core::EdgeKind;
-        use groundgraph_store::Store;
+        use graphity_core::EdgeKind;
+        use graphity_store::Store;
 
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -2988,8 +2988,8 @@ describe('outer', () => {
     // handler→service→repo call dead-ended at the package boundary.
     #[test]
     fn go_cross_package_call_resolves_into_non_representative_file() {
-        use groundgraph_core::EdgeKind;
-        use groundgraph_store::Store;
+        use graphity_core::EdgeKind;
+        use graphity_store::Store;
 
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -3061,8 +3061,8 @@ describe('outer', () => {
     // produced no call edge.
     #[test]
     fn go_self_named_call_resolves_to_imported_method_not_dropped() {
-        use groundgraph_core::EdgeKind;
-        use groundgraph_store::Store;
+        use graphity_core::EdgeKind;
+        use graphity_store::Store;
 
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();

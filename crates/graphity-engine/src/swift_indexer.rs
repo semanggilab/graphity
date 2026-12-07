@@ -18,9 +18,9 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_core::language_batch::LanguageIndexBatch;
-use groundgraph_core::NodeKind;
-use groundgraph_store::Store;
+use graphity_core::language_batch::LanguageIndexBatch;
+use graphity_core::NodeKind;
+use graphity_store::Store;
 
 use crate::dart_indexer::ingest_language_batch_minimal;
 use crate::lsp_client::LspSymbolKind;

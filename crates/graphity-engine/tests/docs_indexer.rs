@@ -2,12 +2,12 @@
 
 use std::path::PathBuf;
 
-use groundgraph_core::{
+use graphity_core::{
     artifact_id::{doc_section_id, file_id},
     EdgeKind, NodeKind,
 };
-use groundgraph_engine::docs_indexer::{index_docs, DocsIndexOptions, DOCS_INDEXER_NAME};
-use groundgraph_store::Store;
+use graphity_engine::docs_indexer::{index_docs, DocsIndexOptions, DOCS_INDEXER_NAME};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn fixture_path() -> PathBuf {

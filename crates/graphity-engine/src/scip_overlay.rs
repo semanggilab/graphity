@@ -11,7 +11,7 @@
 //! D2 "single structural source").
 //!
 //! Binding is purely positional, so the SCIP `symbol` string is never
-//! translated into our [`ArtifactId`](groundgraph_core::ArtifactId): every SCIP
+//! translated into our [`ArtifactId`](graphity_core::ArtifactId): every SCIP
 //! occurrence carries a `range`, and we map that range's *line* to the
 //! innermost [`SymbolRange`] that contains it (the symbol whose body the line
 //! lives in). A *definition* occurrence therefore names the **defined** node;
@@ -28,10 +28,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::edge::EdgeKind;
-use groundgraph_core::language_batch::{ReferenceEdge, SymbolRange};
-use groundgraph_core::{EdgeAssertion, EdgeSource};
-use groundgraph_store::Store;
+use graphity_core::edge::EdgeKind;
+use graphity_core::language_batch::{ReferenceEdge, SymbolRange};
+use graphity_core::{EdgeAssertion, EdgeSource};
+use graphity_store::Store;
 use prost::Message;
 
 use crate::scip_proto::{Index, Occurrence};
@@ -384,9 +384,9 @@ fn evidence_json(lines: &[u32], resolver: &str) -> String {
 mod tests {
     use super::*;
     use crate::scip_proto::{Document, Metadata, Occurrence};
-    use groundgraph_core::artifact_id::ArtifactId;
-    use groundgraph_core::edge::EdgeKind;
-    use groundgraph_core::NodeKind;
+    use graphity_core::artifact_id::ArtifactId;
+    use graphity_core::edge::EdgeKind;
+    use graphity_core::NodeKind;
 
     fn range(file: &str, id: &str, start: u32, end: u32, kind: NodeKind) -> SymbolRange {
         SymbolRange {
@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn ingest_writes_high_confidence_scip_edge_from_disk() {
         use crate::edge_confidence::{confidence_for_edge, EdgeConfidence};
-        use groundgraph_core::{Node, NodeKind};
+        use graphity_core::{Node, NodeKind};
 
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = dir.path();
@@ -674,7 +674,7 @@ mod tests {
     /// module is invisible and zero edges land.
     #[test]
     fn ingest_rebases_submodule_paths_by_project_root() {
-        use groundgraph_core::{Node, NodeKind};
+        use graphity_core::{Node, NodeKind};
 
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = dir.path();
@@ -749,7 +749,7 @@ mod tests {
     /// a file SCIP never analysed, the heuristic edge survives as gap-fill.
     #[test]
     fn ingest_suppresses_heuristic_edges_only_on_scip_covered_files() {
-        use groundgraph_core::Node;
+        use graphity_core::Node;
 
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = dir.path();

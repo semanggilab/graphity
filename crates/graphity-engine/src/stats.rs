@@ -2,7 +2,7 @@
 //!
 //! Every CLI invocation records one [`CommandStat`] (command name, wall-clock
 //! duration, success flag, and any command-specific metrics) appended as a JSON
-//! line to `<repo_root>/.groundgraph/stats.jsonl`. `groundgraph stats` then
+//! line to `<repo_root>/.groundgraph/stats.jsonl`. `graphity stats` then
 //! aggregates the ledger into per-command call counts / total+avg+max duration /
 //! error counts / summed metrics.
 //!
@@ -25,7 +25,7 @@ pub const STATS_REL_PATH: &str = "stats.jsonl";
 
 /// Rotate the ledger once it reaches this size so an append-only file on a
 /// long-lived repo (years of CI) cannot grow without bound and force a huge
-/// read at `groundgraph stats` time (#250). The previous ledger is kept as a
+/// read at `graphity stats` time (#250). The previous ledger is kept as a
 /// single `.1` sibling, so at most ~2× this is retained on disk.
 pub const MAX_STATS_BYTES: u64 = 8 * 1024 * 1024;
 
@@ -133,7 +133,7 @@ fn append_stat_inner(
     line.push('\n');
     let mut f = OpenOptions::new().create(true).append(true).open(path)?;
     // Exclusive lock for the append: `write_all` may split into several
-    // `write` syscalls (large metrics maps), and concurrent groundgraph
+    // `write` syscalls (large metrics maps), and concurrent graphity
     // processes (CI: index + search + impact on one repo) would interleave
     // bytes mid-line (issues2.md #35). Released when `f` drops.
     f.lock()?;
@@ -260,7 +260,7 @@ pub fn summarize(stats: &[CommandStat]) -> StatsSummary {
 }
 
 /// Stream a single JSONL ledger into a [`StatsSummary`] without materialising
-/// every record — the memory-safe path for `groundgraph stats` (#250).
+/// every record — the memory-safe path for `graphity stats` (#250).
 pub fn summarize_file(path: &Path) -> std::io::Result<StatsSummary> {
     summarize_files(&[path])
 }

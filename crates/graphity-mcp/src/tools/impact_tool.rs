@@ -1,7 +1,7 @@
 //! `impact` — PR impact analysis from a git diff.
 
 use anyhow::{Context, Result};
-use groundgraph_engine::{run_impact, ImpactOptions};
+use graphity_engine::{run_impact, ImpactOptions};
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -14,7 +14,7 @@ pub fn descriptor() -> ToolDescriptor {
         name: "impact",
         description: "Compute which requirements, docs, tests, implementations \
             and confirmed business candidates are affected by the diff \
-            between two git refs. Equivalent to `groundgraph impact` — \
+            between two git refs. Equivalent to `graphity impact` — \
             ideal for PR/CI use.",
         input_schema: object_schema(
             json!({

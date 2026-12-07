@@ -1,17 +1,17 @@
-//! `groundgraph dead-code` — reports symbols that no entry point can
+//! `graphity dead-code` — reports symbols that no entry point can
 //! reach, with explicit confidence + reasons. Never auto-deletes.
 //!
 //! ```text
-//! groundgraph dead-code                       # default: medium+
-//! groundgraph dead-code --json                # JSON for agents
-//! groundgraph dead-code --min-confidence high # only confident hits
-//! groundgraph dead-code --include-tests       # also report orphan tests
+//! graphity dead-code                       # default: medium+
+//! graphity dead-code --json                # JSON for agents
+//! graphity dead-code --min-confidence high # only confident hits
+//! graphity dead-code --include-tests       # also report orphan tests
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::dead_code::{
+use graphity_engine::dead_code::{
     analyze_dead_code, DeadCodeCandidate, DeadCodeConfidence, DeadCodeOptions, DeadCodeReport,
 };
 
@@ -42,7 +42,7 @@ pub fn run(args: DeadCodeRunArgs) -> Result<()> {
 }
 
 fn print_human(report: &DeadCodeReport) {
-    println!("GroundGraph dead-code");
+    println!("Graphity dead-code");
     println!(
         "总符号 {} · 入口点 {} · 可达 {} · 可能死 {} · 被 ignore 过滤 {}",
         report.stats.total_code_symbols,
@@ -68,7 +68,7 @@ fn print_human(report: &DeadCodeReport) {
     }
     println!();
     println!(
-        "提示: 该报告不会自动删除任何文件。先用 `groundgraph graph --focus <id>` 或 `groundgraph search` 确认符号没有被反射 / 代码生成 / 外部消费者使用，再做删除决策。"
+        "提示: 该报告不会自动删除任何文件。先用 `graphity graph --focus <id>` 或 `graphity search` 确认符号没有被反射 / 代码生成 / 外部消费者使用，再做删除决策。"
     );
     let block = render_warnings_block(&report.warnings);
     if !block.is_empty() {

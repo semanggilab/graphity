@@ -1,16 +1,16 @@
-//! CLI e2e tests for `groundgraph init`.
+//! CLI e2e tests for `graphity init`.
 
 use assert_cmd::Command;
 use assert_fs::prelude::*;
 use predicates::str::contains;
 
-/// Running `groundgraph init` in an empty directory generates the GroundGraph
+/// Running `graphity init` in an empty directory generates the Graphity
 /// config file and graph database under the primary `.groundgraph` namespace.
 #[test]
 fn init_creates_config_and_graph_db_in_empty_directory() {
     let repo = assert_fs::TempDir::new().expect("create tempdir");
 
-    let mut cmd = Command::cargo_bin("groundgraph").expect("locate groundgraph binary");
+    let mut cmd = Command::cargo_bin("graphity").expect("locate graphity binary");
     cmd.current_dir(repo.path())
         .arg("init")
         .assert()
@@ -29,7 +29,7 @@ fn init_creates_config_and_graph_db_in_empty_directory() {
         .assert(predicates::path::is_file());
 }
 
-/// MVP-0 acceptance: repeatedly running `groundgraph init` must not clobber an
+/// MVP-0 acceptance: repeatedly running `graphity init` must not clobber an
 /// existing config nor lose existing data in the graph database.
 #[test]
 fn init_is_idempotent_and_preserves_existing_config() {
@@ -46,7 +46,7 @@ storage:
         .write_str(custom_config)
         .expect("seed existing config");
 
-    let mut cmd = Command::cargo_bin("groundgraph").expect("locate groundgraph binary");
+    let mut cmd = Command::cargo_bin("graphity").expect("locate graphity binary");
     cmd.current_dir(repo.path())
         .arg("init")
         .assert()

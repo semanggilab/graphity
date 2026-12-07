@@ -1,5 +1,5 @@
 use assert_cmd::Command;
-use groundgraph_store::{registry::Registry, Store};
+use graphity_store::{registry::Registry, Store};
 
 #[test]
 fn cli_backup_and_restore_are_scoped_and_do_not_overwrite() {
@@ -11,7 +11,7 @@ fn cli_backup_and_restore_are_scoped_and_do_not_overwrite() {
     graph.migrate().unwrap();
     let bundle = root.path().join("bundle");
     let restore = root.path().join("restore");
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root.path())
         .env("GRAPHITY_HOME", &home)
@@ -20,7 +20,7 @@ fn cli_backup_and_restore_are_scoped_and_do_not_overwrite() {
         .arg(&bundle)
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root.path())
         .arg("restore")
@@ -28,7 +28,7 @@ fn cli_backup_and_restore_are_scoped_and_do_not_overwrite() {
         .arg(&restore)
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root.path())
         .arg("restore")

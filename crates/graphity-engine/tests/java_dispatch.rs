@@ -1,6 +1,6 @@
-use groundgraph_core::{EdgeCertainty, EdgeStatus};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_store::Store;
+use graphity_core::{EdgeCertainty, EdgeStatus};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_store::Store;
 use serde_json::Value;
 use std::path::Path;
 
@@ -22,7 +22,7 @@ fn index(root: &Path) -> Store {
     index_repository(IndexOptions::all(root)).unwrap();
     Store::open(root.join(".groundgraph/graph.db")).unwrap()
 }
-fn dispatch_edges(store: &Store) -> Vec<groundgraph_core::EdgeAssertion> {
+fn dispatch_edges(store: &Store) -> Vec<graphity_core::EdgeAssertion> {
     store
         .list_all_edges()
         .unwrap()

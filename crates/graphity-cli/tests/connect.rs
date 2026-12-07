@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph connect`.
+//! CLI e2e tests for `graphity connect`.
 
 use std::path::PathBuf;
 
@@ -42,13 +42,13 @@ fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
 
 fn bootstrap(tmp_root: &std::path::Path) {
     copy_fixture_without_manifest(tmp_root);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -61,7 +61,7 @@ fn connect_propose_emits_evidence_pack_json() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["connect", "propose"])
@@ -81,7 +81,7 @@ fn connect_propose_writes_to_file_when_out_given() {
     bootstrap(tmp.path());
     let out = tmp.path().join("evidence.json");
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["connect", "propose", "--out"])
@@ -105,7 +105,7 @@ fn connect_apply_writes_links_manifest_from_validated_candidates() {
     )
     .unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["connect", "apply", "--candidates"])
@@ -130,7 +130,7 @@ fn connect_apply_dry_run_emits_json_outcome_without_writing() {
     )
     .unwrap();
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["connect", "apply", "--dry-run", "--json", "--candidates"])
@@ -157,7 +157,7 @@ fn connect_apply_mixed_outcome_exits_nonzero_and_prints_rejected_section() {
     )
     .unwrap();
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["connect", "apply", "--candidates"])
@@ -185,7 +185,7 @@ fn connect_apply_exits_nonzero_when_every_candidate_rejected() {
     )
     .unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["connect", "apply", "--candidates"])

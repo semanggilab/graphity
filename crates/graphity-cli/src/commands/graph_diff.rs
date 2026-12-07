@@ -1,9 +1,9 @@
-//! `groundgraph graph-diff` — P19 graph snapshot diff.
+//! `graphity graph-diff` — P19 graph snapshot diff.
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::graph_diff::{diff_graphs, GraphDiff, GraphDiffOptions};
+use graphity_engine::graph_diff::{diff_graphs, GraphDiff, GraphDiffOptions};
 
 use super::output::TextJsonFormat;
 
@@ -39,7 +39,7 @@ pub fn run(args: GraphDiffRunArgs) -> Result<()> {
 }
 
 fn print_text(r: &GraphDiff) {
-    println!("GroundGraph graph-diff");
+    println!("Graphity graph-diff");
     println!(
         "base: {} 节点 / {} 边 → head: {} 节点 / {} 边",
         r.stats.base_nodes, r.stats.base_edges, r.stats.head_nodes, r.stats.head_edges

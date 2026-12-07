@@ -1,9 +1,7 @@
 //! Opt-in string-id dispatch projection. Registration scopes are references, not execution proof.
 use crate::java_semantics::{CallSite, JavaAnalysis};
 use anyhow::{ensure, Result};
-use groundgraph_core::{
-    ArtifactId, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
-};
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};

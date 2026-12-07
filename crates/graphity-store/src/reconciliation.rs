@@ -1,6 +1,6 @@
 //! Internal claim/evidence reconciliation within one workspace graph.
-use groundgraph_core::artifact_id::{scoped_id, ArtifactId};
-use groundgraph_core::EvidenceKind;
+use graphity_core::artifact_id::{scoped_id, ArtifactId};
+use graphity_core::EvidenceKind;
 use rusqlite::{params, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
@@ -172,7 +172,7 @@ impl Store {
     ) -> StoreResult<Option<ClaimReview>> {
         let scope = source_scope_json(allowed)?;
         let scoped = ArtifactId::new(&claim.subject_id);
-        let Some((source_id, _)) = groundgraph_core::artifact_id::split_scoped(&scoped) else {
+        let Some((source_id, _)) = graphity_core::artifact_id::split_scoped(&scoped) else {
             return Ok(None);
         };
         if !allowed.contains(source_id) {

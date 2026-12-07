@@ -5,7 +5,7 @@
 //! source files with no inventory, no `--help` listing, and no docs page —
 //! operators had to `grep` the source to discover `GROUNDGRAPH_PARSE_BUDGET_MS`
 //! could rescue a slow parse. This module is the single source of truth: the
-//! same `REGISTRY` feeds both the `Environment:` block on `groundgraph --help`
+//! same `REGISTRY` feeds both the `Environment:` block on `graphity --help`
 //! (via [`render_environment_help`]) and `docs/environment.md`.
 //!
 //! The CLI/engine still read each variable at its original call site (the
@@ -147,7 +147,7 @@ pub static REGISTRY: &[EnvSpec] = &[
         name: "GROUNDGRAPH_REPO_ROOT",
         default: "current working directory",
         category: EnvCategory::Server,
-        help: "Default workspace root for the groundgraph-mcp stdio server when \
+        help: "Default workspace root for the graphity-mcp stdio server when \
                no --repo-root is given; a per-call root still wins.",
     },
     EnvSpec {
@@ -179,7 +179,7 @@ fn category_label(category: EnvCategory) -> &'static str {
     }
 }
 
-/// Render the `Environment:` block for `groundgraph --help`.
+/// Render the `Environment:` block for `graphity --help`.
 ///
 /// Variables are grouped by [`EnvCategory`] in a fixed order. Test-only
 /// variables (category [`EnvCategory::Test`]) are omitted — they are not part

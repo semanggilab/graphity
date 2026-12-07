@@ -110,8 +110,8 @@ mod tests {
     fn rust_log_passthrough_preserves_complex_directive() {
         // A scoped directive must survive verbatim into EnvFilter.
         assert_eq!(
-            log_directive(0, false, Some("groundgraph=debug,warn")),
-            "groundgraph=debug,warn"
+            log_directive(0, false, Some("graphity=debug,warn")),
+            "graphity=debug,warn"
         );
     }
 }

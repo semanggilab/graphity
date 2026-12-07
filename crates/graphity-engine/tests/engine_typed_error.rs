@@ -8,11 +8,11 @@
 
 use std::path::Path;
 
-use groundgraph_engine::{
+use graphity_engine::{
     run_search, slice_from_store, slice_requirement, EngineError, ErrorKind, SearchOptions,
     SearchQuery, SliceOptions,
 };
-use groundgraph_store::Store;
+use graphity_store::Store;
 
 fn search_opts(repo: &Path) -> SearchOptions {
     SearchOptions {
@@ -45,7 +45,7 @@ fn no_workspace_message_keeps_the_init_hint() {
     let tmp = tempfile::tempdir().unwrap();
     let err = run_search(search_opts(tmp.path())).unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("groundgraph init"), "{msg}");
+    assert!(msg.contains("graphity init"), "{msg}");
 }
 
 /// A present-but-malformed config is still a user error, just a different

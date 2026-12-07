@@ -7,12 +7,12 @@
 
 use std::path::Path;
 
-use groundgraph_engine::graph::{
+use graphity_engine::graph::{
     build_graph_view, GraphFinding, GraphLayer, GraphOptions, GraphStatus, GraphView,
     GraphViewModel,
 };
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
 use tempfile::TempDir;
 
 fn write(path: &Path, body: &str) {
@@ -120,7 +120,7 @@ fn second_requirement_workspace() -> TempDir {
     tmp
 }
 
-fn find_node<'a>(view: &'a GraphViewModel, id: &str) -> &'a groundgraph_engine::graph::GraphNode {
+fn find_node<'a>(view: &'a GraphViewModel, id: &str) -> &'a graphity_engine::graph::GraphNode {
     view.nodes
         .iter()
         .find(|n| n.id == id)
@@ -373,7 +373,7 @@ fn overview_view_emits_module_nodes_with_child_counts() {
     .unwrap();
     assert_eq!(view.view, "overview");
 
-    let modules: Vec<&groundgraph_engine::graph::GraphNode> =
+    let modules: Vec<&graphity_engine::graph::GraphNode> =
         view.nodes.iter().filter(|n| n.kind == "module").collect();
     assert!(!modules.is_empty(), "no module nodes emitted");
     let module_paths: Vec<&str> = modules
@@ -452,7 +452,7 @@ fn overview_default_visible_marks_only_top_level_modules() {
         },
     )
     .unwrap();
-    let visible: Vec<&groundgraph_engine::graph::GraphNode> =
+    let visible: Vec<&graphity_engine::graph::GraphNode> =
         view.nodes.iter().filter(|n| n.default_visible).collect();
     assert!(!visible.is_empty(), "no nodes visible by default");
     for n in &visible {
@@ -520,7 +520,7 @@ fn business_view_with_manifest_shows_requirement_plus_neighbours() {
         },
     )
     .unwrap();
-    let visible: Vec<&groundgraph_engine::graph::GraphNode> =
+    let visible: Vec<&graphity_engine::graph::GraphNode> =
         view.nodes.iter().filter(|n| n.default_visible).collect();
     let req = visible
         .iter()
@@ -546,7 +546,7 @@ fn focus_view_overrides_default_visibility_to_neighbourhood() {
     )
     .unwrap();
     assert_eq!(view.view, "focus");
-    let visible: Vec<&groundgraph_engine::graph::GraphNode> =
+    let visible: Vec<&graphity_engine::graph::GraphNode> =
         view.nodes.iter().filter(|n| n.default_visible).collect();
     assert!(visible.iter().any(|n| n.id == "req::REQ-WATERMARK-001"));
     // Modules are not the primary visible surface in focus view.

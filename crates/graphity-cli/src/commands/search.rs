@@ -1,12 +1,12 @@
-//! `groundgraph search` — `grep` replacement that returns code-graph
+//! `graphity search` — `grep` replacement that returns code-graph
 //! matches with explanations and a 1-hop subgraph.
 //!
 //! Three input forms (mutually exclusive):
 //!
 //! ```text
-//! groundgraph search "login auth session"
-//! groundgraph search --code "authService.signIn(email)"
-//! groundgraph search --file lib/auth/auth_service.dart --line 42
+//! graphity search "login auth session"
+//! graphity search --code "authService.signIn(email)"
+//! graphity search --file lib/auth/auth_service.dart --line 42
 //! ```
 //!
 //! Output mode: `--json` for machine consumption (default is a
@@ -16,13 +16,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::NodeKind;
-use groundgraph_engine::graph::GraphLayer;
-use groundgraph_engine::search::{
+use graphity_core::NodeKind;
+use graphity_engine::graph::GraphLayer;
+use graphity_engine::search::{
     compute_search_html_payload, run_search, SearchOptions, SearchQuery, SearchResult,
     HTML_DEFAULT_FOCUS_BUDGET,
 };
-use groundgraph_engine::{default_search_kinds, SEARCH_DEFAULT_DEPTH, SEARCH_DEFAULT_LIMIT};
+use graphity_engine::{default_search_kinds, SEARCH_DEFAULT_DEPTH, SEARCH_DEFAULT_LIMIT};
 
 use crate::commands::graph_mermaid::{render_parts, MermaidEdge, MermaidNode};
 use crate::commands::search_html;
@@ -71,9 +71,9 @@ pub fn run(args: SearchRunArgs) -> Result<()> {
         include_noise: args.include_noise,
     };
     let result = run_search(options).context("running search")?;
-    groundgraph_engine::stats::set_metric("hits", result.matches.len() as i64);
-    groundgraph_engine::stats::set_metric("subgraph_nodes", result.subgraph.nodes.len() as i64);
-    groundgraph_engine::stats::set_metric("subgraph_edges", result.subgraph.edges.len() as i64);
+    graphity_engine::stats::set_metric("hits", result.matches.len() as i64);
+    graphity_engine::stats::set_metric("subgraph_nodes", result.subgraph.nodes.len() as i64);
+    graphity_engine::stats::set_metric("subgraph_edges", result.subgraph.edges.len() as i64);
     match args.format {
         SearchFormat::Json => {
             println!(
@@ -140,7 +140,7 @@ pub fn render_search_mermaid(result: &SearchResult) -> String {
         })
         .collect();
     let notes = vec![format!(
-        "groundgraph search \"{}\" matches={} subgraph_nodes={} edges={}",
+        "graphity search \"{}\" matches={} subgraph_nodes={} edges={}",
         result.query.replace('"', "'"),
         result.matches.len(),
         result.subgraph.nodes.len(),
@@ -269,7 +269,7 @@ fn match_kind(name: &str) -> Result<NodeKind> {
     // `--kind method,class,test` works without the `dart_` prefix.
     let lower = name.to_ascii_lowercase();
     // Canonical snake_case names resolve via the single source of truth in
-    // `groundgraph-core` (`dart_class`, `typescript_interface`, `cpp_method`,
+    // `graphity-core` (`dart_class`, `typescript_interface`, `cpp_method`,
     // …) — no need to re-list all ~58 here. Below we only keep the *extra*
     // short / legacy aliases the canonical scheme does not cover (kept in
     // lockstep with the MCP `parse_node_kind` alias table).
@@ -342,7 +342,7 @@ fn match_kind(name: &str) -> Result<NodeKind> {
 /// over what is already shown (simple single-word queries), to avoid a
 /// redundant line.
 fn content_token_line(query: &str, structural: &[String]) -> Option<String> {
-    let content = groundgraph_engine::fts_text::fts_query_tokens(query);
+    let content = graphity_engine::fts_text::fts_query_tokens(query);
     if content.is_empty() {
         return None;
     }
@@ -356,7 +356,7 @@ fn content_token_line(query: &str, structural: &[String]) -> Option<String> {
 }
 
 fn print_human(r: &SearchResult) {
-    println!("GroundGraph search");
+    println!("Graphity search");
     println!("查询: {}", r.query);
     if !r.tokens.is_empty() {
         println!("分词: {}", r.tokens.join(", "));
@@ -459,7 +459,7 @@ pub fn default_limit() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_engine::search::{SearchEdge, SearchMatch, SearchNode, SearchSubgraph};
+    use graphity_engine::search::{SearchEdge, SearchMatch, SearchNode, SearchSubgraph};
 
     /// Regression: `parse_kinds` shipped Dart/Swift/Go/Python kinds but
     /// silently rejected every TypeScript/Java kind, so
@@ -595,7 +595,7 @@ mod tests {
         );
         // Note line includes search context for human readers.
         assert!(
-            out.contains("groundgraph search \"login\""),
+            out.contains("graphity search \"login\""),
             "expected search context comment, got: {out}"
         );
     }

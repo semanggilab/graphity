@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 fn cli(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(args)
@@ -14,7 +14,7 @@ fn cli(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
 }
 
 fn query_sources(home: &Path, q: &str) -> Vec<(String, String)> {
-    let out = Command::cargo_bin("groundgraph")
+    let out = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(["query", "--workspace", "w", q])

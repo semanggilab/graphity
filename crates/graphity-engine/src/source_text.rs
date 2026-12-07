@@ -20,14 +20,14 @@
 
 use std::path::Path;
 
-use groundgraph_core::language_traits::{language_of, lex_syntax, Language};
-use groundgraph_core::Node;
+use graphity_core::language_traits::{language_of, lex_syntax, Language};
+use graphity_core::Node;
 
 /// Upper bound (bytes) on a single source file the in-process indexers will
 /// read into memory. The tree-sitter and full-text passes read files with
 /// `rayon` (one worker per core), so an accidental giant file — generated
 /// code, a vendored bundle, a committed protobuf blob — would otherwise be
-/// loaded N-up and can OOM `groundgraph index`. Files over this are skipped.
+/// loaded N-up and can OOM `graphity index`. Files over this are skipped.
 pub(crate) const MAX_INDEX_FILE_BYTES: u64 = 5 * 1024 * 1024;
 
 /// `true` when `path` exists and its size exceeds [`MAX_INDEX_FILE_BYTES`].
@@ -286,7 +286,7 @@ pub fn identifier_tokens(src: &str) -> Vec<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, Node, NodeKind};
+    use graphity_core::{ArtifactId, Node, NodeKind};
 
     #[test]
     #[cfg(unix)]
@@ -297,9 +297,9 @@ mod tests {
         let outside = dir.path().join("outside.txt");
         std::fs::write(&outside, "private content").unwrap();
         std::os::unix::fs::symlink(&outside, root.join("link.java")).unwrap();
-        let mut n = groundgraph_core::Node::new(
-            groundgraph_core::ArtifactId::new("x"),
-            groundgraph_core::NodeKind::JavaMethod,
+        let mut n = graphity_core::Node::new(
+            graphity_core::ArtifactId::new("x"),
+            graphity_core::NodeKind::JavaMethod,
         );
         n.start_line = Some(1);
         n.end_line = Some(1);
@@ -413,7 +413,7 @@ mod tests {
     fn read_node_source_skips_oversized_files() {
         // #245: a node whose path points at a multi-MB blob must not be slurped
         // whole — the fact passes read files with one rayon worker per core, so
-        // an unguarded read can OOM `groundgraph index` (parity with the
+        // an unguarded read can OOM `graphity index` (parity with the
         // tree-sitter / full-text passes that already gate on this budget).
         let tmp = tempfile::TempDir::new().unwrap();
         let file = "gen/huge.rs";

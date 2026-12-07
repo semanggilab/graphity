@@ -1,13 +1,13 @@
-//! P24 — Business documentation export (`groundgraph business-doc`).
+//! P24 — Business documentation export (`graphity business-doc`).
 //!
 //! This is the *back half* of "build business documentation from code".
 //! The pipeline is:
 //!
 //! ```text
-//! groundgraph propose            -> evidence pack + prompt (business_pack.rs)
+//! graphity propose            -> evidence pack + prompt (business_pack.rs)
 //!   -> AI writes business_logic.yaml   (grounded in the pack)
-//!   -> groundgraph candidate review      (human accepts / rejects)
-//!   -> groundgraph business-doc          (this module: accepted claims ->
+//!   -> graphity candidate review      (human accepts / rejects)
+//!   -> graphity business-doc          (this module: accepted claims ->
 //!                                        readable business document)
 //! ```
 //!
@@ -30,8 +30,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use groundgraph_core::{Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::business_candidates::{load_business_candidates, BusinessCandidate, ReviewStatus};
@@ -322,7 +322,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::ArtifactId;
+    use graphity_core::ArtifactId;
 
     fn node(id: &str, kind: NodeKind, path: &str, name: &str) -> Node {
         Node {
@@ -346,7 +346,7 @@ mod tests {
             name: name.to_string(),
             description: format!("{name} 的业务描述。"),
             evidence: evidence.iter().map(|s| s.to_string()).collect(),
-            confidence: Some(groundgraph_core::Confidence::new(0.8)),
+            confidence: Some(graphity_core::Confidence::new(0.8)),
             status: status.to_string(),
             ..Default::default()
         }

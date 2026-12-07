@@ -1,4 +1,4 @@
-//! `groundgraph graph-equiv` — 图结构对比 (P24+).
+//! `graphity graph-equiv` — 图结构对比 (P24+).
 //!
 //! Scopes the *same business slice* in two prebuilt graph databases (e.g.
 //! Java source ↔ Go rewrite) and emits a quantified structural comparison:
@@ -7,7 +7,7 @@
 //! each divergence.
 //!
 //! ```text
-//! groundgraph graph-equiv --source-db java/.groundgraph/graph.db \
+//! graphity graph-equiv --source-db java/.groundgraph/graph.db \
 //!                       --target-db go/.groundgraph/graph.db \
 //!                       --source-scope 'rcmtm-cloud-craft/**' \
 //!                       --target-scope 'internal/craft/**' --ignore-case
@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::graph_equiv::{
+use graphity_engine::graph_equiv::{
     analyze_graph_equiv, GraphEquivOptions, GraphEquivReport, SideNodeCounts,
 };
 
@@ -78,7 +78,7 @@ fn print_human(report: &GraphEquivReport) {
     println!("仅比较结构和名称；未验证业务行为等价，不能作为迁移验收。");
     let n = &report.nodes;
     let m = &report.metrics;
-    println!("GroundGraph 图结构对比 (schema v{})", report.schema_version);
+    println!("Graphity 图结构对比 (schema v{})", report.schema_version);
     println!("源切片: {}", scope_label(&report.source_scope));
     println!("目标切片: {}", scope_label(&report.target_scope));
     println!();

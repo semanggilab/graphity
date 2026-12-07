@@ -1,8 +1,8 @@
 //! File-scoped adapter from the existing tree-sitter scans to Graphity batches.
 use std::collections::BTreeMap;
 
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_store::{FulltextRow, SourceBatch};
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_store::{FulltextRow, SourceBatch};
 
 use crate::structured_extract::{content_hash, ExtractError, Limits};
 use crate::treesitter::{self, LangSpec, TestKind};

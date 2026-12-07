@@ -5,20 +5,20 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "GroundGraph MCP (Model Context Protocol) stdio server."
+description = "Graphity MCP (Model Context Protocol) stdio server."
 
 [[bin]]
-name = "groundgraph-mcp"
-path = "src/bin/groundgraph-mcp.rs"
+name = "graphity-mcp"
+path = "src/bin/graphity-mcp.rs"
 
 [lib]
-name = "groundgraph_mcp"
+name = "graphity_mcp"
 path = "src/lib.rs"
 
 [dependencies]
-groundgraph-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
-groundgraph-store = { package = "graphity-store", path = "../graphity-store", version = "0.1.0" }
-groundgraph-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.1.0" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.1.0" }
+graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.1.0" }
 anyhow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

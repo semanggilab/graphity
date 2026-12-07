@@ -5,10 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Core types for GroundGraph: artifact nodes, edge assertions, evidence."
+description = "Core types for Graphity: artifact nodes, edge assertions, evidence."
 
 [lib]
-name = "groundgraph_core"
+name = "graphity_core"
 
 [dependencies]
 serde = { workspace = true }

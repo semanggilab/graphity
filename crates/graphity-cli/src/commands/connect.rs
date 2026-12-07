@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_engine::{
+use graphity_engine::{
     apply_candidates, propose_evidence, ApplyOptions, ApplyOutcome, EvidencePack,
 };
 
@@ -51,7 +51,7 @@ fn serialise_evidence(pack: &EvidencePack, pretty: bool) -> Result<String> {
 fn print_human(outcome: &ApplyOutcome) {
     let suffix = if outcome.dry_run { " (dry run)" } else { "" };
     println!(
-        "GroundGraph Connect{suffix}: {} accepted, {} rejected (manifest: {}).",
+        "Graphity Connect{suffix}: {} accepted, {} rejected (manifest: {}).",
         outcome.accepted.len(),
         outcome.rejected.len(),
         outcome.manifest_path,

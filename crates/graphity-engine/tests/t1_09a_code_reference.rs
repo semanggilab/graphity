@@ -1,7 +1,7 @@
 //! Regression for V09: a document reference must resolve to an indexed code symbol.
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::resolver::{resolve_workspace, ResolveOptions};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::resolver::{resolve_workspace, ResolveOptions};
+use graphity_store::Store;
 
 #[test]
 fn document_symbol_resolves_across_sources_to_rust_code() {
@@ -242,7 +242,7 @@ fn code_symbol_limit_reports_failed_file_instead_of_publishing_partial_index() {
     let mut store = Store::open(db.path().join("graph.sqlite")).unwrap();
     store.migrate().unwrap();
     let opts = IngestOptions {
-        limits: groundgraph_engine::structured_extract::Limits {
+        limits: graphity_engine::structured_extract::Limits {
             max_nodes: 1,
             ..Default::default()
         },

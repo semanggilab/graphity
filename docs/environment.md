@@ -1,14 +1,14 @@
 # Environment variables
 
-GroundGraph reads a small set of `GROUNDGRAPH_*` environment variables. They
-are also listed under the `Environment:` section of `groundgraph --help`,
+Graphity reads a small set of `GROUNDGRAPH_*` environment variables. They
+are also listed under the `Environment:` section of `graphity --help`,
 which is generated from the same registry
 (`crates/graphity-cli/src/env.rs`). When you add or change a variable,
 update that registry and this page together.
 
 `RUST_LOG` (the standard `tracing`/`tracing-subscriber` filter) is honoured
 by the CLI and overrides `-v`/`-q`; it is not a `GROUNDGRAPH_*` variable and
-is documented under `groundgraph --help`'s `-v` flag instead.
+is documented under `graphity --help`'s `-v` flag instead.
 
 ## Indexing
 
@@ -34,7 +34,7 @@ is documented under `groundgraph --help`'s `-v` flag instead.
 | Variable | Default | Description |
 |---|---|---|
 | `GRAPHITY_HOME` | `~/.graphity` | Directory holding `registry.sqlite` and per-workspace graphs. Must be private to the current user and is never inside an indexed repository. Also selects the home for `restore` targets. |
-| `GRAPHITY_MCP_ALLOW_WRITE` | unset (updates disabled) | Set to `1` to let `groundgraph-mcp --graphity` run `update_graph`. |
+| `GRAPHITY_MCP_ALLOW_WRITE` | unset (updates disabled) | Set to `1` to let `graphity-mcp --graphity` run `update_graph`. |
 | `GRAPHITY_MCP_WRITE_WORKSPACES` | unset | Comma-separated workspace UUIDs `update_graph` may modify; required with `GRAPHITY_MCP_ALLOW_WRITE`. |
 
 ## Subprocess retry
@@ -57,7 +57,7 @@ ride out cold-cache crashes, fork `EAGAIN`, and transient fd exhaustion.
 
 | Variable | Default | Description |
 |---|---|---|
-| `GROUNDGRAPH_REPO_ROOT` | current working directory | Default workspace root for the `groundgraph-mcp` stdio server when no `--repo-root` is given; an explicit per-call root still wins. |
+| `GROUNDGRAPH_REPO_ROOT` | current working directory | Default workspace root for the `graphity-mcp` stdio server when no `--repo-root` is given; an explicit per-call root still wins. |
 
 ## Test-only
 

@@ -1,13 +1,13 @@
 //! `get_subgraph` — expand 1..N hops around a known node id, with edge
-//! kind filtering. Mirrors what `groundgraph search` does internally but
+//! kind filtering. Mirrors what `graphity search` does internally but
 //! lets the agent jump straight to a node it already knows.
 
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
 use anyhow::{anyhow, bail, Context, Result};
-use groundgraph_core::ArtifactId;
-use groundgraph_engine::search::EXPANSION_EDGE_KINDS;
-use groundgraph_engine::SEARCH_DEFAULT_DEPTH;
+use graphity_core::ArtifactId;
+use graphity_engine::search::EXPANSION_EDGE_KINDS;
+use graphity_engine::SEARCH_DEFAULT_DEPTH;
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -187,7 +187,7 @@ pub fn call(server: &Server, args: &Value) -> Result<Value> {
     }))
 }
 
-fn node_to_json(node: &groundgraph_core::Node) -> Value {
+fn node_to_json(node: &graphity_core::Node) -> Value {
     json!({
         "id": node.id.to_string(),
         "kind": node.kind.as_str(),
@@ -200,7 +200,7 @@ fn node_to_json(node: &groundgraph_core::Node) -> Value {
     })
 }
 
-fn edge_to_json(edge: &groundgraph_core::EdgeAssertion) -> Value {
+fn edge_to_json(edge: &graphity_core::EdgeAssertion) -> Value {
     json!({
         "id": edge.id.to_string(),
         "from": edge.from_id.to_string(),
@@ -247,7 +247,7 @@ fn parse_resolvers(values: &Value) -> Result<HashSet<String>> {
 /// manifest-driven edges, etc.) are excluded once the filter is active
 /// — callers asking "show me Swift LSP edges" don't want manifest
 /// edges leaking in.
-fn resolver_allowed(edge: &groundgraph_core::EdgeAssertion, allow: &HashSet<String>) -> bool {
+fn resolver_allowed(edge: &graphity_core::EdgeAssertion, allow: &HashSet<String>) -> bool {
     if allow.is_empty() {
         return true;
     }
@@ -288,7 +288,7 @@ fn is_noise_calls(kind: &str, to_id: &str) -> bool {
 mod tests {
     use super::{call, parse_resolvers, resolver_allowed, MAX_SUBGRAPH_NODES};
     use crate::server::Server;
-    use groundgraph_core::{
+    use graphity_core::{
         ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
         Node, NodeKind,
     };
@@ -317,7 +317,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
         std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
         let mut store =
-            groundgraph_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
         store.migrate().unwrap();
         for id in ["a", "b", "c"] {
             store
@@ -379,7 +379,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
         std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
         let mut store =
-            groundgraph_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let anchor = ArtifactId::new("dart_fn::lib/hub.dart#hub".to_string());

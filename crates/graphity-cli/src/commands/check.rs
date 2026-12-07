@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use groundgraph_engine::{run_checks, CheckOptions, CheckReport, CheckSeverity};
+use graphity_engine::{run_checks, CheckOptions, CheckReport, CheckSeverity};
 
 pub fn run(repo_root: &Path, json: bool, fail_on_warning: bool) -> Result<i32> {
     let report = run_checks(CheckOptions {
@@ -27,11 +27,11 @@ pub fn run(repo_root: &Path, json: bool, fail_on_warning: bool) -> Result<i32> {
 
 fn print_human(report: &CheckReport) {
     if report.findings.is_empty() {
-        println!("GroundGraph Checks: 0 findings.");
+        println!("Graphity Checks: 0 findings.");
         return;
     }
     println!(
-        "GroundGraph Checks: {} error(s), {} warning(s).",
+        "Graphity Checks: {} error(s), {} warning(s).",
         report.errors(),
         report.warnings()
     );

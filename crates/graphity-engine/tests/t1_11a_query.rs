@@ -1,10 +1,10 @@
 //! V11: workspace query scope and invalid input, using synthetic documents.
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::workspace_query::{
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::workspace_query::{
     get_source_evidence, impact_analysis, query_workspace, workspace_status, QueryRequest,
 };
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 
 #[test]
 fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace() {
@@ -106,11 +106,11 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         query_workspace(&registry, &exact_request).unwrap().results[0].node_id,
         first_id
     );
-    let edge = groundgraph_core::EdgeAssertion::declared(
-        groundgraph_core::ArtifactId::new(first_id.clone()),
-        groundgraph_core::ArtifactId::new(second_id.clone()),
-        groundgraph_core::EdgeKind::References,
-        groundgraph_core::EdgeSource::Markdown,
+    let edge = graphity_core::EdgeAssertion::declared(
+        graphity_core::ArtifactId::new(first_id.clone()),
+        graphity_core::ArtifactId::new(second_id.clone()),
+        graphity_core::EdgeKind::References,
+        graphity_core::EdgeSource::Markdown,
     );
     let edge_id = edge.id.to_string();
     graph.upsert_edges_bulk(&[edge]).unwrap();
@@ -128,15 +128,15 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         .unwrap()
         .node_id
         .clone();
-    let supported = groundgraph_core::EdgeAssertion::declared(
-        groundgraph_core::ArtifactId::new(first_id.clone()),
-        groundgraph_core::ArtifactId::new(shared_id),
-        groundgraph_core::EdgeKind::References,
-        groundgraph_core::EdgeSource::Markdown,
+    let supported = graphity_core::EdgeAssertion::declared(
+        graphity_core::ArtifactId::new(first_id.clone()),
+        graphity_core::ArtifactId::new(shared_id),
+        graphity_core::EdgeKind::References,
+        graphity_core::EdgeSource::Markdown,
     );
     let supported_id = supported.id.to_string();
     graph.upsert_edges_bulk(&[supported]).unwrap();
-    let claim = groundgraph_store::reconciliation::ClaimInput {
+    let claim = graphity_store::reconciliation::ClaimInput {
         subject_id: first_id,
         edge_id: Some(supported_id.clone()),
         predicate: "reference".into(),
@@ -144,7 +144,7 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         scope: "fixture".into(),
         unit: None,
         revision: None,
-        method: groundgraph_store::reconciliation::ClaimMethod::Explicit,
+        method: graphity_store::reconciliation::ClaimMethod::Explicit,
     };
     for alias in ["a", "b"] {
         let src = registry.resolve_source("primary", alias).unwrap();
@@ -159,7 +159,7 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
         graph
             .record_claim(
                 &claim,
-                &groundgraph_store::reconciliation::EvidenceInput {
+                &graphity_store::reconciliation::EvidenceInput {
                     id: format!("proof-{alias}"),
                     source_id: src.id,
                     relative_path: "guide.md".into(),
@@ -168,7 +168,7 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
                     locator: "line:1".into(),
                     content_hash,
                     extractor_version: "fixture".into(),
-                    kind: groundgraph_core::EvidenceKind::DocSection,
+                    kind: graphity_core::EvidenceKind::DocSection,
                 },
             )
             .unwrap();
@@ -239,11 +239,11 @@ fn workspace_queries_intersect_project_and_source_and_exclude_foreign_workspace(
             .unwrap();
     }
     for pair in ids.windows(2) {
-        let edge = groundgraph_core::EdgeAssertion::declared(
-            groundgraph_core::ArtifactId::new(&pair[0]),
-            groundgraph_core::ArtifactId::new(&pair[1]),
-            groundgraph_core::EdgeKind::References,
-            groundgraph_core::EdgeSource::Markdown,
+        let edge = graphity_core::EdgeAssertion::declared(
+            graphity_core::ArtifactId::new(&pair[0]),
+            graphity_core::ArtifactId::new(&pair[1]),
+            graphity_core::EdgeKind::References,
+            graphity_core::EdgeSource::Markdown,
         );
         let id = edge.id.to_string();
         graph.upsert_edges_bulk(&[edge]).unwrap();

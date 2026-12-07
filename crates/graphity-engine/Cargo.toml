@@ -5,15 +5,15 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "GroundGraph engine: config, indexing, slice, impact, checks, context, export."
+description = "Graphity engine: config, indexing, slice, impact, checks, context, export."
 
 [lib]
-name = "groundgraph_engine"
+name = "graphity_engine"
 
 [dependencies]
-groundgraph-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
-groundgraph-store = { package = "graphity-store", path = "../graphity-store", version = "0.1.0" }
-groundgraph-lang-dart = { package = "graphity-lang-dart", path = "../graphity-lang-dart", version = "0.1.0" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.1.0" }
+graphity-lang-dart = { package = "graphity-lang-dart", path = "../graphity-lang-dart", version = "0.1.0" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }

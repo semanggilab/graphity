@@ -98,7 +98,7 @@ pub enum NodeKind {
     // ---- P21 Rust (tree-sitter, in-process) -------------------------------
     // The first "breadth backend" language driven by an in-process
     // tree-sitter grammar instead of an external LSP. Deterministic,
-    // dependency-free, and fast enough to index GroundGraph's own sources
+    // dependency-free, and fast enough to index Graphity's own sources
     // (the LSP-first adapters could not self-host). `RustModule` covers
     // both the crate root file and inline `mod` blocks; methods inside
     // `impl` / `trait` blocks are surfaced as `RustMethod`, free

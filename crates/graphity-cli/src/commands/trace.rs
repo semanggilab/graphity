@@ -1,4 +1,4 @@
-//! `groundgraph trace` — 接口 → 整张图：把一个端点/符号的**完整下游链路**
+//! `graphity trace` — 接口 → 整张图：把一个端点/符号的**完整下游链路**
 //! （controller → service → impl → mapper → SQL → table）一次性捞出来。
 //!
 //! 与 `search`（1 跳并集）、`graph --view focus`（焦点+后代+1 跳）不同，`trace`
@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::trace::{run_trace, TraceOptions, TraceResult};
+use graphity_engine::trace::{run_trace, TraceOptions, TraceResult};
 
 #[derive(Debug, Clone)]
 pub struct TraceRunArgs {
@@ -43,9 +43,9 @@ pub fn run(args: TraceRunArgs) -> Result<()> {
         include_noise: args.include_noise,
     };
     let result = run_trace(options).context("running trace")?;
-    groundgraph_engine::stats::set_metric("trace_nodes", result.nodes.len() as i64);
-    groundgraph_engine::stats::set_metric("trace_edges", result.edges.len() as i64);
-    groundgraph_engine::stats::set_metric("trace_tables", result.tables.len() as i64);
+    graphity_engine::stats::set_metric("trace_nodes", result.nodes.len() as i64);
+    graphity_engine::stats::set_metric("trace_edges", result.edges.len() as i64);
+    graphity_engine::stats::set_metric("trace_tables", result.tables.len() as i64);
 
     if args.json {
         println!(
@@ -59,10 +59,10 @@ pub fn run(args: TraceRunArgs) -> Result<()> {
 }
 
 fn print_human(r: &TraceResult) {
-    println!("GroundGraph trace（接口 → 整张图）");
+    println!("Graphity trace（接口 → 整张图）");
     println!("查询: {}", r.query);
     if r.seeds.is_empty() {
-        println!("\n(无命中：换个符号名，或先 `groundgraph index`)");
+        println!("\n(无命中：换个符号名，或先 `graphity index`)");
         return;
     }
     println!("种子: {} 个", r.seeds.len());

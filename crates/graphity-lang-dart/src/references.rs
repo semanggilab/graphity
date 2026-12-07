@@ -1,6 +1,6 @@
 //! Body-level reference scanner for the Dart lightweight adapter.
 //!
-//! The MVP parser only records declarations. To make `groundgraph graph
+//! The MVP parser only records declarations. To make `graphity graph
 //! --focus <method>` show a real code-fact chain we also need lightweight
 //! "this method body mentions that class / calls that method" edges. Doing a
 //! full Dart resolution is out of scope (PRD §2.2 / Phase 3 with the analyzer
@@ -25,8 +25,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use groundgraph_core::language_batch::{ReferenceEdge, SymbolArtifact, SymbolRange};
-use groundgraph_core::{ArtifactId, EdgeKind, NodeKind};
+use graphity_core::language_batch::{ReferenceEdge, SymbolArtifact, SymbolRange};
+use graphity_core::{ArtifactId, EdgeKind, NodeKind};
 
 /// String constant the Dart lightweight adapter writes into
 /// [`ReferenceEdge::resolver`]. The analyzer sidecar will use
@@ -469,8 +469,8 @@ fn strip_strings_and_comments(line: &str, state: &mut StripState) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::artifact_id::{dart_class_id, dart_method_id};
-    use groundgraph_core::language_batch::SymbolArtifact;
+    use graphity_core::artifact_id::{dart_class_id, dart_method_id};
+    use graphity_core::language_batch::SymbolArtifact;
 
     fn class(path: &str, name: &str) -> SymbolArtifact {
         SymbolArtifact {
@@ -694,7 +694,7 @@ mod tests {
         // non-class node kinds. Pass a test_case symbol to exercise that.
         let cls = class("lib/iap.dart", "IapProductIds");
         let test = SymbolArtifact {
-            id: groundgraph_core::artifact_id::dart_test_id("lib/x_test.dart", "named"),
+            id: graphity_core::artifact_id::dart_test_id("lib/x_test.dart", "named"),
             kind: NodeKind::TestCase,
             path: "lib/x_test.dart".into(),
             name: "named".into(),

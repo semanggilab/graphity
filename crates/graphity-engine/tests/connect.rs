@@ -1,4 +1,4 @@
-//! P1 integration tests: `groundgraph connect propose / apply` engine surface.
+//! P1 integration tests: `graphity connect propose / apply` engine surface.
 //!
 //! The contract is file-driven so that AI generation stays external:
 //! - `propose` reads the indexed graph and returns an `EvidencePack` (facts
@@ -10,9 +10,9 @@
 
 use std::path::Path;
 
-use groundgraph_engine::connect::{apply_candidates, propose_evidence, ApplyOptions, ApplyOutcome};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::connect::{apply_candidates, propose_evidence, ApplyOptions, ApplyOutcome};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
 use tempfile::TempDir;
 
 fn write(path: &Path, body: &str) {

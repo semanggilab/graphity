@@ -40,7 +40,7 @@
 
 ### Phase A — `language_traits` 公共谓词层
 
-文件：`crates/groundgraph-core/src/language_traits.rs`
+文件：`crates/graphity-core/src/language_traits.rs`
 
 API（全部以 `NodeKind` 为输入，纯函数）：
 
@@ -55,12 +55,12 @@ pub fn is_module_or_file(kind: NodeKind) -> bool;        // File / *Module / *Pa
 pub fn is_test(kind: NodeKind) -> bool;                  // TestCase / TestGroup
 pub fn default_dead_code_reason(kind: NodeKind) -> &'static str;
 pub fn search_aliases(kind: NodeKind) -> &'static [&'static str];
-pub fn graph_column(kind: NodeKind) -> GraphColumn;      // 与 groundgraph-engine 的 GraphColumn 复用
+pub fn graph_column(kind: NodeKind) -> GraphColumn;      // 与 graphity-engine 的 GraphColumn 复用
 pub fn similarity_supported(kind: NodeKind) -> bool;     // tier 1 / tier 2 是否扫该 kind
 ```
 
-> `GraphColumn` 在 `groundgraph-engine`，为避免循环依赖，`graph_column` 留在
-> `groundgraph-engine::graph` 里再调 `language_traits` 的若干小谓词；而不是把
+> `GraphColumn` 在 `graphity-engine`，为避免循环依赖，`graph_column` 留在
+> `graphity-engine::graph` 里再调 `language_traits` 的若干小谓词；而不是把
 > `GraphColumn` 下沉到 core。
 
 矩阵测试：用 `NodeKind` 的所有变体跑一次，断言每个谓词都有定义、且
@@ -194,10 +194,10 @@ IndexResult {
 
 #### F5 Fixtures
 
-- `crates/groundgraph-engine/tests/fixtures/typescript_hello/`：含
+- `crates/graphity-engine/tests/fixtures/typescript_hello/`：含
   `src/greeter.ts`, `src/api.ts` (Express route), `tests/greeter.test.ts`
   (jest)。
-- `crates/groundgraph-engine/tests/fixtures/java_hello/`：含
+- `crates/graphity-engine/tests/fixtures/java_hello/`：含
   `src/main/java/com/example/Greeter.java`, `src/main/java/com/example/api/HelloController.java`
   (Spring), `src/test/java/com/example/GreeterTest.java` (JUnit5)。
 
@@ -230,7 +230,7 @@ IndexResult {
 - [ ] `cargo fmt --all -- --check`
 - [ ] `cargo clippy --workspace --all-targets -- -D warnings`
 - [ ] `cargo test --workspace`（含 TS / Java 默认测试）
-- [ ] `cargo test -p groundgraph-engine --test lsp_indexers -- --include-ignored`
+- [ ] `cargo test -p graphity-engine --test lsp_indexers -- --include-ignored`
       要么 Python/TS/Java 三个 smoke 都过，要么按上述 soft-skip 协议跳过且打印
       可读原因，绝不留断言失败。
 - [ ] `dart test`（保持当前 6 通过）。

@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{ArtifactId, EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeKind, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -590,14 +590,14 @@ fn find_changed_symbols(
     store: &Store,
     path: &str,
     hunk: Hunk,
-) -> Result<Vec<groundgraph_core::SymbolRange>> {
+) -> Result<Vec<graphity_core::SymbolRange>> {
     let ranges = store.find_symbols_intersecting(path, hunk.new_start, hunk.new_end)?;
     Ok(filter_most_specific_symbols(ranges))
 }
 
 fn filter_most_specific_symbols(
-    ranges: Vec<groundgraph_core::SymbolRange>,
-) -> Vec<groundgraph_core::SymbolRange> {
+    ranges: Vec<graphity_core::SymbolRange>,
+) -> Vec<graphity_core::SymbolRange> {
     ranges
         .iter()
         .filter(|candidate| {
@@ -619,7 +619,7 @@ fn find_doc_sections_for(
     store: &Store,
     path: &str,
     hunk: Hunk,
-) -> Result<Vec<groundgraph_core::Node>> {
+) -> Result<Vec<graphity_core::Node>> {
     // Doc sections are stored as nodes with start_line/end_line; we iterate
     // by kind here. The fixture has few enough sections that a linear scan
     // is fine.
@@ -648,7 +648,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::SymbolRange;
+    use graphity_core::SymbolRange;
 
     fn range(id: &str, start: u32, end: u32) -> SymbolRange {
         SymbolRange {

@@ -116,7 +116,7 @@ pub(crate) fn apply_list(conn: &mut Connection, migrations: &[Migration]) -> Sto
             continue;
         }
 
-        // #216: take the write lock *before* applying. Two `groundgraph index`
+        // #216: take the write lock *before* applying. Two `graphity index`
         // processes opening the same fresh DB both pass the read-only check
         // above, then race on the `INSERT … schema_version`; with a plain
         // DEFERRED transaction the loser hit a PRIMARY KEY conflict (surfaced as

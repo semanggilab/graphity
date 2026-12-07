@@ -1,4 +1,4 @@
-//! GroundGraph checks — declared-link consistency *and* content-level
+//! Graphity checks — declared-link consistency *and* content-level
 //! doc→code drift.
 //!
 //! Declared-link checks (MVP-5 scope, store-only — [`compute_checks`]):
@@ -21,15 +21,15 @@
 //!   (`rusqlite::Connection`) are never flagged.
 //! - `requirement_implementation_hint`: every orphan requirement is searched
 //!   against the graph (structural + fulltext content layer). Plausible
-//!   implementations are suggested (`groundgraph connect` confirms them); zero
+//!   implementations are suggested (`graphity connect` confirms them); zero
 //!   plausible hits is surfaced as a likely implementation gap.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -387,7 +387,7 @@ fn fulltext_mentions(store: &Store, identifier: &str) -> bool {
     };
     hits.iter().any(|hit| {
         store
-            .find_node(&groundgraph_core::ArtifactId::new(hit.node_id.clone()))
+            .find_node(&graphity_core::ArtifactId::new(hit.node_id.clone()))
             .ok()
             .flatten()
             .is_some_and(|n| {
@@ -485,7 +485,7 @@ fn classify_code_ref(span: &str) -> Option<CodeRef> {
         return None; // `round-XX-report-YYYY-MM-DD.md` names a pattern
     }
     if s.starts_with(".groundgraph/") || s.starts_with(".groundgraph\\") {
-        return None; // GroundGraph's own runtime workspace — docs cite outputs
+        return None; // Graphity's own runtime workspace — docs cite outputs
     }
     if s.contains('/') && !s.starts_with('/') {
         // Strip `#fragment` / `:line` suffixes before the extension test.
@@ -841,7 +841,7 @@ fn compute_requirement_hints(
             )
         } else {
             format!(
-                "需求 {} 未声明实现；图中疑似实现：{}（用 `groundgraph connect` 确认）",
+                "需求 {} 未声明实现；图中疑似实现：{}（用 `graphity connect` 确认）",
                 req.id,
                 candidates.join("、")
             )

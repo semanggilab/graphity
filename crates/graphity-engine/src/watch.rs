@@ -1,4 +1,4 @@
-//! Lightweight polling support for `groundgraph watch`.
+//! Lightweight polling support for `graphity watch`.
 //!
 //! This module deliberately exposes the pure snapshot/diff pieces so CLI tests
 //! and embedders can verify watcher policy without spawning a long-running

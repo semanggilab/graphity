@@ -1,23 +1,23 @@
 //! P5: CLI 候选审阅闭环。
 //!
 //! 三条入口：
-//! - `groundgraph candidate list`     列出待审 / 已审候选（中文输出，带编号）
-//! - `groundgraph candidate show <id>` 查看单个候选的完整业务描述、证据、风险、待确认问题
-//! - `groundgraph candidate review <id> --accept|--reject|--needs-changes|--pending [--note "..."] [--answer "Q…"]`
+//! - `graphity candidate list`     列出待审 / 已审候选（中文输出，带编号）
+//! - `graphity candidate show <id>` 查看单个候选的完整业务描述、证据、风险、待确认问题
+//! - `graphity candidate review <id> --accept|--reject|--needs-changes|--pending [--note "..."] [--answer "Q…"]`
 //!   将审阅结果写回 `.groundgraph/candidates/business_logic.yaml`。
 
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::graph::GraphLayer;
-use groundgraph_engine::{
+use graphity_engine::graph::GraphLayer;
+use graphity_engine::{
     apply_review, list_for_review, BusinessCandidate, CandidateListSnapshot, ReviewStatus,
     ReviewVerdict,
 };
 
 use crate::commands::graph_mermaid::{render_parts, MermaidEdge, MermaidNode};
 
-/// P14 — output format for `groundgraph candidate show`.
+/// P14 — output format for `graphity candidate show`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CandidateShowFormat {
     Text,
@@ -54,7 +54,7 @@ pub fn run_show(repo_root: &Path, candidate_id: &str, format: CandidateShowForma
         .chain(snapshot.already_reviewed.iter())
         .find(|c| c.id == candidate_id);
     let Some(c) = candidate else {
-        eprintln!("groundgraph: 找不到候选 `{candidate_id}`。");
+        eprintln!("graphity: 找不到候选 `{candidate_id}`。");
         return Ok(2);
     };
     match format {
@@ -141,7 +141,7 @@ pub fn render_candidate_mermaid(c: &BusinessCandidate) -> String {
         None => "ai_proposed",
     };
     let notes = vec![format!(
-        "groundgraph candidate show {} status={} evidence={} confidence={}",
+        "graphity candidate show {} status={} evidence={} confidence={}",
         c.id,
         status,
         c.evidence.len(),
@@ -194,7 +194,7 @@ fn print_human_list(snapshot: &CandidateListSnapshot, mode: ListMode) {
             tracing::warn!("{w}");
         }
     }
-    println!("GroundGraph 候选审阅清单");
+    println!("Graphity 候选审阅清单");
     println!("文件: {}", snapshot.path.display());
     println!(
         "状态: 待审 {} 条，已审 {} 条。",
@@ -228,8 +228,8 @@ fn print_human_list(snapshot: &CandidateListSnapshot, mode: ListMode) {
 
     println!();
     println!(
-        "提示: `groundgraph candidate show <id>` 查看详情；\
-         `groundgraph candidate review <id> --accept|--reject|--needs-changes|--pending --note \"...\"` 写回审阅结果。"
+        "提示: `graphity candidate show <id>` 查看详情；\
+         `graphity candidate review <id> --accept|--reject|--needs-changes|--pending --note \"...\"` 写回审阅结果。"
     );
 }
 
@@ -349,7 +349,7 @@ fn print_human_show(c: &BusinessCandidate) {
     }
     println!();
     println!(
-        "动作: `groundgraph candidate review {} --accept|--reject|--needs-changes|--pending --note \"...\"`",
+        "动作: `graphity candidate review {} --accept|--reject|--needs-changes|--pending --note \"...\"`",
         c.id
     );
 }
@@ -386,7 +386,7 @@ fn print_json(snapshot: &CandidateListSnapshot, mode: ListMode) -> Result<()> {
         recommendation: Option<&'a str>,
         evidence: &'a [String],
         pending_open_questions: Vec<&'a str>,
-        review: Option<&'a groundgraph_engine::CandidateReview>,
+        review: Option<&'a graphity_engine::CandidateReview>,
     }
     #[derive(Serialize)]
     struct Out<'a> {
@@ -436,7 +436,7 @@ fn print_json(snapshot: &CandidateListSnapshot, mode: ListMode) -> Result<()> {
 #[cfg(test)]
 mod mermaid_tests {
     use super::*;
-    use groundgraph_engine::{BusinessCandidate, CandidateReview};
+    use graphity_engine::{BusinessCandidate, CandidateReview};
 
     fn candidate_with(
         id: &str,
@@ -449,7 +449,7 @@ mod mermaid_tests {
             name: name.into(),
             description: format!("{name} 的简短描述"),
             evidence: evidence.iter().map(|s| s.to_string()).collect(),
-            confidence: Some(groundgraph_core::Confidence::new(0.82)),
+            confidence: Some(graphity_core::Confidence::new(0.82)),
             status: "proposed".into(),
             review,
             ..BusinessCandidate::default()

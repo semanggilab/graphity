@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_store::Store;
+use graphity_store::Store;
 
 use crate::treesitter::{self, TsIndexOptions};
 
@@ -87,7 +87,7 @@ pub fn index_go(store: &mut Store, options: &GoIndexOptions) -> Result<GoIndexRe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::EdgeKind;
+    use graphity_core::EdgeKind;
     use tempfile::tempdir;
 
     /// The driver indexes structure and emits a heuristic call edge

@@ -18,9 +18,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::language_traits::is_code_symbol;
-use groundgraph_core::{EdgeAssertion, EdgeKind};
-use groundgraph_store::Store;
+use graphity_core::language_traits::is_code_symbol;
+use graphity_core::{EdgeAssertion, EdgeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -408,7 +408,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeSource, Node, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeSource, Node, NodeKind};
 
     fn setup() -> (Store, tempfile::TempDir) {
         let dir = tempfile::TempDir::new().unwrap();

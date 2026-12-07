@@ -1,4 +1,4 @@
-//! Integration tests for the GroundGraph MCP server.
+//! Integration tests for the Graphity MCP server.
 //!
 //! Two layers of coverage:
 //!
@@ -6,7 +6,7 @@
 //!    bootstrap. Verifies `initialize`, `tools/list` and that an invalid
 //!    tools/call shape returns the expected error envelope.
 //! 2. **End-to-end binary** — pipe a small batch of JSON-RPC messages
-//!    through the real `groundgraph-mcp` binary against the
+//!    through the real `graphity-mcp` binary against the
 //!    `flutter_watermark_app` fixture and assert tool results round-trip.
 
 use std::fmt::Write;
@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command as StdCommand;
 
 use assert_cmd::Command;
-use groundgraph_mcp::server::Server;
+use graphity_mcp::server::Server;
 use serde_json::{json, Value};
 
 fn workspace_root() -> PathBuf {
@@ -50,13 +50,13 @@ fn bootstrap_fixture(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -93,7 +93,7 @@ fn dispatcher_initialize_reports_server_info() {
     assert_eq!(value["id"], 1);
     let result = &value["result"];
     assert_eq!(result["protocolVersion"], "2024-11-05");
-    assert_eq!(result["serverInfo"]["name"], "groundgraph-mcp");
+    assert_eq!(result["serverInfo"]["name"], "graphity-mcp");
     assert!(result["capabilities"]["tools"].is_object());
 }
 
@@ -108,8 +108,8 @@ fn dispatcher_initialize_instructions_guide_agent_tool_use() {
         .expect("initialize must include agent instructions");
 
     for needle in [
-        "groundgraph init",
-        "groundgraph index",
+        "graphity init",
+        "graphity index",
         "search_graph",
         "context_pack",
         "check_drift",
@@ -176,12 +176,12 @@ fn packaged_skill_matches_mcp_launch_and_tool_contract() {
     .expect("read Graphity skill (skills/graphity/SKILL.md)");
 
     assert!(
-        skill.contains("groundgraph-mcp --repo-root /path/to/repo"),
+        skill.contains("graphity-mcp --repo-root /path/to/repo"),
         "Skill must document the real MCP binary launch command"
     );
     assert!(
-        !skill.contains("groundgraph --repo-root /path/to/repo mcp serve"),
-        "Skill must not document a non-existent `groundgraph mcp serve` CLI command"
+        !skill.contains("graphity --repo-root /path/to/repo mcp serve"),
+        "Skill must not document a non-existent `graphity mcp serve` CLI command"
     );
     assert!(
         !skill.contains("candidate_*"),
@@ -287,7 +287,7 @@ fn dispatcher_tool_error_is_returned_as_is_error_content() {
     // Calling `search_graph` against a non-existent workspace should
     // wrap the failure as a tool result with `isError: true`, not as a
     // transport-level JSON-RPC error.
-    let server = Server::new(PathBuf::from("/this/path/should/not/exist/groundgraph-mcp"));
+    let server = Server::new(PathBuf::from("/this/path/should/not/exist/graphity-mcp"));
     let raw = r#"{"jsonrpc":"2.0","id":99,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"login"}}}"#;
     let response_line = server.dispatch(raw).expect("response expected");
     let value: Value = serde_json::from_str(&response_line).unwrap();
@@ -296,7 +296,7 @@ fn dispatcher_tool_error_is_returned_as_is_error_content() {
     let text = value["result"]["content"][0]["text"]
         .as_str()
         .expect("text content");
-    assert!(text.contains("groundgraph init") || text.contains("no GroundGraph workspace"));
+    assert!(text.contains("graphity init") || text.contains("no Graphity workspace"));
 }
 
 #[test]
@@ -333,7 +333,7 @@ fn end_to_end_initialize_list_search_against_watermark_fixture() {
     });
     writeln!(&mut input, "{}", dead_code_call).unwrap();
 
-    let out = Command::cargo_bin("groundgraph-mcp")
+    let out = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--repo-root")
         .arg(tmp.path())

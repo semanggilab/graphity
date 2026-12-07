@@ -89,12 +89,12 @@ GroundGraph 把仓库索引成一张 SQLite 证据图:
 
 ```
 crates/
-├── groundgraph-core      # 图领域模型:Node / Edge / Evidence / ArtifactId / NodeKind
-├── groundgraph-store     # SQLite 存储 + 迁移(.groundgraph/graph.db),FTS5 全文层
-├── groundgraph-engine    # 索引器、扫描器、搜索、全部分析(大脑)
-├── groundgraph-lang-dart # Dart analyzer sidecar(领域感知:Riverpod/Hive/导航/IAP)
-├── groundgraph-cli       # groundgraph 二进制(33 个子命令)
-└── groundgraph-mcp       # groundgraph-mcp:Model Context Protocol 服务器(7 个工具)
+├── graphity-core      # 图领域模型:Node / Edge / Evidence / ArtifactId / NodeKind
+├── graphity-store     # SQLite 存储 + 迁移(.groundgraph/graph.db),FTS5 全文层
+├── graphity-engine    # 索引器、扫描器、搜索、全部分析(大脑)
+├── graphity-lang-dart # Dart analyzer sidecar(领域感知:Riverpod/Hive/导航/IAP)
+├── graphity-cli       # groundgraph 二进制(33 个子命令)
+└── graphity-mcp       # graphity-mcp:Model Context Protocol 服务器(7 个工具)
 ```
 
 ### 2.1 索引管线
@@ -210,7 +210,7 @@ SCIP 增量:`.scip.inputs` 摘要未变即整语言复用上次输出,典型增�
 | `dashboard` | 自包含离线 HTML 管理面板:概览/业务模块/功能簇/检查/死代码/待澄清/纯度 |
 | `features` | 功能区聚类(浏览入口,非权威划分) |
 
-### 3.9 MCP 工具(groundgraph-mcp)
+### 3.9 MCP 工具(graphity-mcp)
 
 `search_graph` / `get_subgraph` / `explain_symbol` / `context_pack` / `impact` / `dead_code` / `check_drift` —— 让任何 MCP 客户端(Claude、Cursor 等)直接查询证据图。
 

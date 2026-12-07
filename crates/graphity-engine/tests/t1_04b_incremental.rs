@@ -9,8 +9,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_store::{ScannedFile, Store, StoreError, WriterLock};
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_store::{ScannedFile, Store, StoreError, WriterLock};
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 const S2: &str = "22222222-2222-4222-8222-222222222222";
@@ -75,7 +75,7 @@ fn clean_rebuild(root: &Path) -> Vec<String> {
     dump(&s)
 }
 
-fn ingest(s: &mut Store, root: &Path) -> groundgraph_engine::ingest::IngestReport {
+fn ingest(s: &mut Store, root: &Path) -> graphity_engine::ingest::IngestReport {
     ingest_structural(s, S, root, &IngestOptions::default()).unwrap()
 }
 

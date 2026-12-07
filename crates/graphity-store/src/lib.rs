@@ -1,4 +1,4 @@
-//! GroundGraph graph store (SQLite).
+//! Graphity graph store (SQLite).
 //!
 //! MVP-0 surface:
 //! - [`Store::open`] — create or open the SQLite database at the given path.
@@ -51,7 +51,7 @@ pub enum StoreError {
 
     #[error(
         "database schema version {found} is newer than this build supports (max {supported}); \
-         upgrade groundgraph, or delete .groundgraph/graph.db to rebuild the index"
+         upgrade graphity, or delete .groundgraph/graph.db to rebuild the index"
     )]
     SchemaTooNew { found: i32, supported: i32 },
 
@@ -94,7 +94,7 @@ pub enum StoreError {
     /// A caller handed the store a node that violates its invariants
     /// (`start_line > end_line`, #168). Rejected before any write.
     #[error("invalid node: {0}")]
-    InvalidNode(#[source] groundgraph_core::LineRangeError),
+    InvalidNode(#[source] graphity_core::LineRangeError),
 
     // Catch-all. `{0}` inlines the rusqlite detail on purpose: decode failures
     // wrap a *meaningful* message (e.g. "unknown edge kind X") in a rusqlite
@@ -175,7 +175,7 @@ impl From<rusqlite::Error> for StoreError {
 
 pub type StoreResult<T> = Result<T, StoreError>;
 
-/// Handle to the GroundGraph SQLite graph store.
+/// Handle to the Graphity SQLite graph store.
 ///
 /// **Threading (#169)**: single-threaded *by design*, and the type system
 /// already enforces it. `rusqlite::Connection` is `Send` but **not** `Sync`, so

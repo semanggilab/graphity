@@ -36,8 +36,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 use anyhow::Context;
-use groundgraph_core::NodeKind;
-use groundgraph_store::Store;
+use graphity_core::NodeKind;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::error::EngineResult;
@@ -112,7 +112,7 @@ pub struct SimilarityOptions {
     /// report it. Defaults to 2 (any duplicate).
     pub min_cluster_size: usize,
     /// When `Some`, only clusters that contain this symbol id are
-    /// returned. Powers `groundgraph similar --node SYMBOL_ID`.
+    /// returned. Powers `graphity similar --node SYMBOL_ID`.
     pub focus_symbol_id: Option<String>,
     /// Tier(s) to run.
     pub mode: SimilarityMode,
@@ -1193,7 +1193,7 @@ fn hash_shingle(tokens: &[String]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, Node};
+    use graphity_core::{ArtifactId, Node};
     use tempfile::TempDir;
 
     #[test]

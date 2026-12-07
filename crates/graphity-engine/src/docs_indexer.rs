@@ -12,11 +12,11 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{
+use graphity_core::{
     artifact_id::{doc_section_id, file_id, slugify},
     EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind,
 };
-use groundgraph_store::Store;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -299,7 +299,7 @@ fn is_pruned_dir(entry: &walkdir::DirEntry) -> bool {
     if !entry.file_type().is_dir() {
         return false;
     }
-    // A nested GroundGraph workspace (a sub-directory, depth > 0, holding its
+    // A nested Graphity workspace (a sub-directory, depth > 0, holding its
     // own `.groundgraph.yaml`) is a separate project — vendored reference repos
     // carry their own config — indexed by its own `index`, never folded into
     // the parent doc graph. The doc root itself (depth 0) is exempt.
@@ -1070,7 +1070,7 @@ mod tests {
         );
     }
 
-    /// A vendored project copy inside the docs tree (groundgraph dogfood:
+    /// A vendored project copy inside the docs tree (graphity dogfood:
     /// `docs/sourcecode/gitnexus/` is a competitor repo kept for reference,
     /// carrying its own `package.json` + ARCHITECTURE.md) is *not* our
     /// documentation. Any directory between a doc file and its doc root that
@@ -1135,7 +1135,7 @@ mod tests {
         let nodes = store.list_all_nodes().unwrap();
         let titles: Vec<&str> = nodes
             .iter()
-            .filter(|n| n.kind == groundgraph_core::NodeKind::DocSection)
+            .filter(|n| n.kind == graphity_core::NodeKind::DocSection)
             .filter_map(|n| n.name.as_deref())
             .collect();
         assert!(

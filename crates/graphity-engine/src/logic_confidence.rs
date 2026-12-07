@@ -1,6 +1,6 @@
 //! P3 — Logic Confidence report.
 //!
-//! Confirmed graph 与 AI 候选层混在同一个 GroundGraph 仓库里时，
+//! Confirmed graph 与 AI 候选层混在同一个 Graphity 仓库里时，
 //! 用户最关心的问题不是「哪些边存在」而是「哪些业务逻辑可信」。
 //! 这个模块把 graph 里的 requirement / business_candidate 拍平成一
 //! 张「可信度报表」，按以下分类标注：
@@ -27,8 +27,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{EdgeKind, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::business_candidates::{
@@ -296,7 +296,7 @@ pub fn compute_logic_confidence(
 
 fn candidate_item(
     c: &BusinessCandidate,
-    all_nodes: &BTreeSet<groundgraph_core::ArtifactId>,
+    all_nodes: &BTreeSet<graphity_core::ArtifactId>,
     store: &Store,
     repo_root: &Path,
 ) -> Result<LogicConfidenceItem> {
@@ -311,13 +311,13 @@ fn candidate_item(
     // `source_file` (if any), and compare the stored hash against the
     // current on-disk hash. Any drift demotes the verdict away from
     // ConfirmedLink — code edits between `--accept` and the next
-    // `groundgraph index` must surface.
+    // `graphity index` must surface.
     let mut stale_paths: Vec<String> = Vec::new();
     for ev in &c.evidence {
         if unresolved.iter().any(|u| u == ev) {
             continue;
         }
-        let ev_id = groundgraph_core::ArtifactId::new(ev.clone());
+        let ev_id = graphity_core::ArtifactId::new(ev.clone());
         let Some(node) = store.find_node(&ev_id)? else {
             continue;
         };
@@ -506,7 +506,7 @@ mod tests {
             ..Default::default()
         };
         let mut nodes = BTreeSet::new();
-        nodes.insert(groundgraph_core::ArtifactId::new("dart_method::a.dart#A.b"));
+        nodes.insert(graphity_core::ArtifactId::new("dart_method::a.dart#A.b"));
         let (store, dir) = empty_store();
         let item = candidate_item(&c, &nodes, &store, dir.path()).unwrap();
         assert_eq!(item.verdict, LogicConfidenceKind::ConfirmedLink);
@@ -522,7 +522,7 @@ mod tests {
             ..Default::default()
         };
         let mut nodes = BTreeSet::new();
-        nodes.insert(groundgraph_core::ArtifactId::new("dart_method::a.dart#A.b"));
+        nodes.insert(graphity_core::ArtifactId::new("dart_method::a.dart#A.b"));
         let (store, dir) = empty_store();
         let item = candidate_item(&c, &nodes, &store, dir.path()).unwrap();
         assert_eq!(item.verdict, LogicConfidenceKind::Rejected);
@@ -563,7 +563,7 @@ mod tests {
     fn accepted_candidate_with_stale_source_file_is_stale_link() {
         // Reviewer feedback: even when every evidence id resolves,
         // if the underlying source file changed since the last
-        // `groundgraph index` run (store hash ≠ disk hash) the verdict
+        // `graphity index` run (store hash ≠ disk hash) the verdict
         // must drop from ConfirmedLink to StaleLink so the reviewer
         // re-confirms after re-indexing.
         let tmp = tempfile::TempDir::new().unwrap();
@@ -577,7 +577,7 @@ mod tests {
         std::fs::write(&abs, b"old contents").unwrap();
         let h_old = file_hash(&abs).unwrap();
         store
-            .upsert_file_index(&groundgraph_store::FileIndexEntry {
+            .upsert_file_index(&graphity_store::FileIndexEntry {
                 path: rel.into(),
                 hash: h_old.clone(),
                 kind: "dart".into(),
@@ -588,8 +588,8 @@ mod tests {
         // Persist the symbol that the candidate cites; its source file
         // is the rel above.
         let ev_id_str = format!("dart_method::{rel}#A.b");
-        let ev_id = groundgraph_core::ArtifactId::new(ev_id_str.clone());
-        let node = groundgraph_core::Node {
+        let ev_id = graphity_core::ArtifactId::new(ev_id_str.clone());
+        let node = graphity_core::Node {
             id: ev_id.clone(),
             kind: NodeKind::DartMethod,
             path: Some(rel.into()),

@@ -5,18 +5,18 @@
 //!    identical* graph on every run (nodes + edges + symbol ranges).
 //! 2. **Corpus totality + determinism**: the structural backends never panic
 //!    and produce identical graphs across two runs over real repositories —
-//!    the GroundGraph repo itself (Rust) and external Dart apps when present.
+//!    the Graphity repo itself (Rust) and external Dart apps when present.
 //!    All corpus indexing writes to a throwaway temp store, so target repos
 //!    are never modified (the non-invasive invariant).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
-use groundgraph_engine::treesitter::{self, spec_for_language, TsIndexOptions};
-use groundgraph_store::Store;
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
+use graphity_engine::treesitter::{self, spec_for_language, TsIndexOptions};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 /// Deterministic, generation-independent fingerprint of the whole graph:
@@ -188,7 +188,7 @@ fn p23_corpus_self_repo_rust_is_total_and_deterministic() {
     let second = snapshot_generic(&root, "rust", &["crates"], &exclude);
     assert!(
         !first.is_empty(),
-        "indexing the GroundGraph Rust sources should produce a graph"
+        "indexing the Graphity Rust sources should produce a graph"
     );
     assert_eq!(
         first, second,

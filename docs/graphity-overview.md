@@ -84,7 +84,7 @@ behavior, not completed work.
 ## Naming status
 
 The product is Graphity. Crates (`groundgraph-*`), binaries (`groundgraph`,
-`groundgraph-mcp`), environment variables (`GROUNDGRAPH_*`) and the
+`graphity-mcp`), environment variables (`GROUNDGRAPH_*`) and the
 `.groundgraph*` names are still the upstream ones until the planned `graphity-*`
 rename. New workspace-level settings use `GRAPHITY_*`.
 

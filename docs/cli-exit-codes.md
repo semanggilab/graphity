@@ -25,7 +25,7 @@
   2. cause 链中的 `EngineError`（按 `EngineError::kind()`：`UserInput`/`NotFound` → 2，`Operational`/`Internal` → 70）；
   3. cause 链中的裸 `io::ErrorKind::NotFound`（runner 读了用户指定但不存在的文件）→ 2；
   4. 其余 → 70。
-- **引擎层已分类**：`groundgraph-engine::error::EngineError`（#166）的 `kind()` 是本契约消费的
+- **引擎层已分类**：`graphity-engine::error::EngineError`（#166）的 `kind()` 是本契约消费的
   接缝，把细粒度变体折叠成"修调用 / 修环境 / 报 bug"三档。
 
 ## 兼容性

@@ -30,15 +30,15 @@
 
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::edge::EdgeKind;
-use groundgraph_engine::{
+use graphity_core::edge::EdgeKind;
+use graphity_engine::{
     go_indexer::{index_go, GoIndexOptions},
     java_indexer::{index_java, JavaIndexOptions},
     python_indexer::{index_python, PythonIndexOptions},
     swift_indexer::{index_swift, swift_lsp_available, SwiftIndexOptions, SWIFT_LSP_COMMAND_ENV},
     typescript_indexer::{index_typescript, TypescriptIndexOptions},
 };
-use groundgraph_store::Store;
+use graphity_store::Store;
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -95,7 +95,7 @@ fn open_temp_store(repo: &Path) -> (Store, PathBuf) {
     (store, db)
 }
 
-fn debug_kinds(nodes: &[groundgraph_core::Node]) -> Vec<(String, String)> {
+fn debug_kinds(nodes: &[graphity_core::Node]) -> Vec<(String, String)> {
     nodes
         .iter()
         .map(|n| {

@@ -2,7 +2,7 @@
 //! materialized into a throw-away store (the live graph is never read or
 //! modified). Results always carry the snapshot identity and its partial flag.
 use anyhow::Result;
-use groundgraph_store::{SnapshotInfo, Store};
+use graphity_store::{SnapshotInfo, Store};
 use serde::Serialize;
 
 use crate::fts_text::{fts_all_expr, fts_query_tokens};

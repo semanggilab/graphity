@@ -1,7 +1,7 @@
-//! End-to-end CLI behaviour for the `groundgraph-mcp` binary.
+//! End-to-end CLI behaviour for the `graphity-mcp` binary.
 //!
 //! Before this, the server ignored every flag except `--repo-root` and
-//! immediately entered the stdin-blocking JSON-RPC loop — so `groundgraph-mcp
+//! immediately entered the stdin-blocking JSON-RPC loop — so `graphity-mcp
 //! --help` / `--version` either hung on an interactive terminal or printed
 //! nothing. A long-lived stdio server still needs the two universal CLI
 //! affordances; these tests pin them.
@@ -14,7 +14,7 @@ use predicates::str::contains;
 /// can't hang the test — it would instead fail the `Usage` assertion.
 #[test]
 fn help_flag_prints_usage_and_exits_zero() {
-    Command::cargo_bin("groundgraph-mcp")
+    Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--help")
         .write_stdin("")
@@ -26,7 +26,7 @@ fn help_flag_prints_usage_and_exits_zero() {
 
 #[test]
 fn short_help_flag_is_supported() {
-    Command::cargo_bin("groundgraph-mcp")
+    Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("-h")
         .write_stdin("")
@@ -37,7 +37,7 @@ fn short_help_flag_is_supported() {
 
 #[test]
 fn version_flag_prints_version_and_exits_zero() {
-    Command::cargo_bin("groundgraph-mcp")
+    Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--version")
         .write_stdin("")

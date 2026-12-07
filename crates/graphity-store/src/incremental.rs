@@ -472,7 +472,7 @@ impl Store {
 mod tests {
     use super::*;
     use crate::FulltextRow;
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
     use std::collections::HashMap;
 
     const A: &str = "11111111-1111-4111-8111-111111111111";

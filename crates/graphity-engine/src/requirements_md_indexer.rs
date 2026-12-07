@@ -1,6 +1,6 @@
 //! Markdown requirements indexer (P23.9).
 //!
-//! GroundGraph stays non-invasive: requirement↔code/doc/test relationships live
+//! Graphity stays non-invasive: requirement↔code/doc/test relationships live
 //! under `.groundgraph/requirements/*.md`, never in the target source. This is
 //! the recommended, human-friendly successor to `.groundgraph/links.yaml`
 //! (which keeps working — see [`crate::links_indexer`]).
@@ -36,9 +36,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_core::artifact_id::{doc_section_id, file_id, requirement_id, slugify};
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::artifact_id::{doc_section_id, file_id, requirement_id, slugify};
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 pub const REQUIREMENTS_MD_INDEXER_NAME: &str = "requirements_md";

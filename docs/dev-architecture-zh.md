@@ -42,12 +42,12 @@ GroundGraph 是一个**非侵入式代码上下文层**：它把仓库事实读�
 
 | crate | 符号 | 源码行 | 文件 | 职责（一句话） |
 |---|---|---|---|---|
-| **groundgraph-engine** | 1,795 | 63,959 | 75 | 索引与分析引擎：12 门 tree-sitter + SCIP overlay + Dart sidecar、checks/dead_code/impact/features/constants/purity/data_contract/port_coverage/graph_equiv/trace |
-| **groundgraph-cli** | 363 | 10,966 | 38 | `clap` 命令行：每个子命令一个 `commands/*.rs`，负责参数解析与人读/JSON 输出 |
-| **groundgraph-mcp** | 100 | 3,169 | 13 | MCP（Model Context Protocol）JSON-RPC server，把图谱能力暴露给 AI agent |
-| **groundgraph-core** | 87 | 2,442 | 7 | 无 IO 的纯数据/契约层：`ArtifactId`、`EdgeAssertion`、`NodeKind`、`Language` traits、`LanguageIndexBatch` |
-| **groundgraph-store** | 80 | 2,077 | 3 | SQLite 持久化：`migrations`（迁移）+ `repositories`（图谱读写），`graph.db` 的唯一入口 |
-| **groundgraph-lang-dart** | 53 | 2,717 | 3 | Dart 语言支持（tree-sitter + analyzer sidecar 胶水）|
+| **graphity-engine** | 1,795 | 63,959 | 75 | 索引与分析引擎：12 门 tree-sitter + SCIP overlay + Dart sidecar、checks/dead_code/impact/features/constants/purity/data_contract/port_coverage/graph_equiv/trace |
+| **graphity-cli** | 363 | 10,966 | 38 | `clap` 命令行：每个子命令一个 `commands/*.rs`，负责参数解析与人读/JSON 输出 |
+| **graphity-mcp** | 100 | 3,169 | 13 | MCP（Model Context Protocol）JSON-RPC server，把图谱能力暴露给 AI agent |
+| **graphity-core** | 87 | 2,442 | 7 | 无 IO 的纯数据/契约层：`ArtifactId`、`EdgeAssertion`、`NodeKind`、`Language` traits、`LanguageIndexBatch` |
+| **graphity-store** | 80 | 2,077 | 3 | SQLite 持久化：`migrations`（迁移）+ `repositories`（图谱读写），`graph.db` 的唯一入口 |
+| **graphity-lang-dart** | 53 | 2,717 | 3 | Dart 语言支持（tree-sitter + analyzer sidecar 胶水）|
 
 依赖方向（自底向上）：`core` ← `store` ← `engine` ← {`cli`, `mcp`}；`lang-dart` 被 `engine` 调用。`core` 不依赖任何兄弟 crate（是契约根）。
 

@@ -1,6 +1,6 @@
 //! P24 — test suggestions from facts (gap #5).
 //!
-//! A rewrite needs tests, and the facts GroundGraph already extracts say
+//! A rewrite needs tests, and the facts Graphity already extracts say
 //! exactly *what* to test: a function with 3 branches needs 3 branch cases;
 //! a comparison needs boundary values; a `throw` needs an error-path case; a
 //! magic constant `3` is a boundary worth probing; an impure function needs
@@ -15,8 +15,8 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::language_traits::{is_callable, is_type};
-use groundgraph_store::Store;
+use graphity_core::language_traits::{is_callable, is_type};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -213,7 +213,7 @@ fn priority_of(f: &SymbolFact) -> u32 {
 }
 
 /// Distinct non-trivial numeric literal values in the body, sorted.
-fn numeric_boundaries(raw: &str, lang: groundgraph_core::language_traits::Language) -> Vec<String> {
+fn numeric_boundaries(raw: &str, lang: graphity_core::language_traits::Language) -> Vec<String> {
     let mut set: BTreeSet<String> = BTreeSet::new();
     for lit in scan_literals(raw, lang) {
         if !matches!(lit.kind, LiteralKind::Int | LiteralKind::Float) {
@@ -334,7 +334,7 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, Node, NodeKind};
+    use graphity_core::{ArtifactId, Node, NodeKind};
 
     fn setup(body: &str, start: u32, end: u32) -> (Store, tempfile::TempDir) {
         let dir = tempfile::TempDir::new().unwrap();

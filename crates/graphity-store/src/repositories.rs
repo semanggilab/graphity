@@ -3,7 +3,7 @@
 //! All operations are idempotent via `INSERT ... ON CONFLICT DO UPDATE`. The
 //! conflict targets always match the schema's primary keys.
 
-use groundgraph_core::{
+use graphity_core::{
     ArtifactId, Confidence, EdgeAssertion, EdgeCertainty, EdgeKind, EdgeSource, EdgeStatus,
     Evidence, EvidenceKind, Node, NodeKind, SymbolRange,
 };
@@ -603,7 +603,7 @@ impl Store {
     }
 
     /// Replace the entire fulltext index with `rows`. Called once per
-    /// `groundgraph index` run after every structural pass, so the content layer
+    /// `graphity index` run after every structural pass, so the content layer
     /// always mirrors the current node set — no per-indexer ownership needed.
     pub fn rebuild_fulltext(&mut self, rows: &[FulltextRow]) -> StoreResult<usize> {
         self.with_write_tx(|tx| {
@@ -623,7 +623,7 @@ impl Store {
             }
             drop(stmt);
             // Each `DELETE`+`INSERT` batch leaves FTS5 b-tree segments behind;
-            // without merging them, repeated `groundgraph index` runs (CI / nightly)
+            // without merging them, repeated `graphity index` runs (CI / nightly)
             // let segment count grow unbounded and `MATCH` / `bm25()` slow down.
             // FTS5's `'optimize'` command merges all segments into one — run it
             // once per rebuild, after every row is in (issues3.md #138).
@@ -707,7 +707,7 @@ fn required_u32(row: &Row<'_>, idx: usize) -> Result<u32, rusqlite::Error> {
 
 fn node_from_row(row: &Row<'_>) -> Result<Node, rusqlite::Error> {
     let kind_str: String = row.get(1)?;
-    // Single source of truth lives in `groundgraph-core`; the store no longer
+    // Single source of truth lives in `graphity-core`; the store no longer
     // keeps a parallel (drift-prone) text→kind table.
     let kind = NodeKind::from_str(&kind_str)
         .ok_or_else(|| decode_error(1, format!("unknown node kind {kind_str}")))?;
@@ -751,7 +751,7 @@ fn edge_from_row(row: &Row<'_>) -> Result<EdgeAssertion, rusqlite::Error> {
 
 fn evidence_from_row(row: &Row<'_>) -> Result<Evidence, rusqlite::Error> {
     let kind_str: String = row.get(2)?;
-    // Single source of truth lives in `groundgraph-core` (same pattern as
+    // Single source of truth lives in `graphity-core` (same pattern as
     // `node_from_row`); a new EvidenceKind variant can no longer be written
     // but fail to decode.
     let kind = EvidenceKind::from_str(&kind_str)
@@ -1038,7 +1038,7 @@ mod decode_tests {
         // Iterate the single source of truth instead of a hand-maintained
         // list — a new `NodeKind` variant is then automatically exercised
         // here, so a missing decode branch can never slip through silently.
-        let kinds = groundgraph_core::NodeKind::ALL;
+        let kinds = graphity_core::NodeKind::ALL;
         assert!(kinds.len() >= 80, "NodeKind::ALL unexpectedly small");
         for (i, k) in kinds.iter().enumerate() {
             store
@@ -1398,8 +1398,8 @@ mod decode_tests {
             fact.evidence_json = Some("{\"resolver\":\"compiler\"}".into());
             store.upsert_edge(&fact).unwrap();
             let mut weak = fact.clone();
-            weak.certainty = groundgraph_core::EdgeCertainty::Candidate;
-            weak.status = groundgraph_core::EdgeStatus::Proposed;
+            weak.certainty = graphity_core::EdgeCertainty::Candidate;
+            weak.status = graphity_core::EdgeStatus::Proposed;
             weak.source_file = Some("name-guess".into());
             weak.evidence_json = None;
             if bulk {

@@ -1,7 +1,7 @@
 //! V09 verification with synthetic registered projects and isolated repositories.
 use assert_cmd::Command;
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 use serde_json::Value;
 use std::path::Path;
 
@@ -29,7 +29,7 @@ fn git_status(root: &Path) -> Vec<u8> {
 }
 
 fn ingest(home: &Path, workspace: &str, source: &str) -> Value {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args([

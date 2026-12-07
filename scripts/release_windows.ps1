@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build + package GroundGraph for Windows x86_64.
+  Build + package Graphity for Windows x86_64.
 
 .DESCRIPTION
   scripts/release_windows.ps1 [-Target x86_64-pc-windows-msvc]
@@ -8,7 +8,7 @@
   Same package layout as the macOS/Linux builds minus the bin/ shell wrappers
   (Windows users run .exe directly): both binaries land in bin/, alongside the
   Dart analyzer sidecar source, the AI skill, both package READMEs and a
-  BUILD-INFO manifest. Output is dist/groundgraph-<ver>-windows-x86_64.zip plus
+  BUILD-INFO manifest. Output is dist/graphity-<ver>-windows-x86_64.zip plus
   a relative-path .sha256.
 
   The build runs through `cargo` (respecting rust-toolchain.toml). MSVC ships on
@@ -47,12 +47,12 @@ switch -Wildcard ($Target) {
   default { throw "unsupported target '$Target' (expected x86_64-* or aarch64-*)" }
 }
 
-$PackageName = "groundgraph-$Version-windows-$Arch"
+$PackageName = "graphity-$Version-windows-$Arch"
 $DistDir = Join-Path $Root 'dist'
 $Staging = Join-Path $DistDir $PackageName
 $Archive = "$Staging.zip"
 
-Write-Host "==> building $Target (groundgraph-cli + groundgraph-mcp)"
+Write-Host "==> building $Target (graphity-cli + graphity-mcp)"
 cargo build --release --locked --target $Target -p graphity-cli -p graphity-mcp
 
 if (Test-Path $Staging) { Remove-Item -Recurse -Force $Staging }
@@ -69,8 +69,8 @@ foreach ($d in $dirs) { New-Item -ItemType Directory -Force -Path $d | Out-Null 
 
 Write-Host '==> staging binaries'
 # No shell wrappers on Windows — both .exe go straight into bin/.
-Copy-Item "$Root\target\$Target\release\groundgraph.exe" "$Staging\bin\groundgraph.exe"
-Copy-Item "$Root\target\$Target\release\groundgraph-mcp.exe" "$Staging\bin\groundgraph-mcp.exe"
+Copy-Item "$Root\target\$Target\release\graphity.exe" "$Staging\bin\graphity.exe"
+Copy-Item "$Root\target\$Target\release\graphity-mcp.exe" "$Staging\bin\graphity-mcp.exe"
 
 Write-Host '==> copying Dart analyzer sidecar'
 $sidecar = "$Root\tool\groundgraph_dart_analyzer"
@@ -104,12 +104,12 @@ try {
 # an unmatched trailing quote — FormatException on the runner).
 $buildTime = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
 $buildInfo = @"
-name: groundgraph
+name: graphity
 version: $Version
 package: $PackageName
 git_revision: $gitRev
 build_time_utc: $buildTime
-binaries: windows $Arch (groundgraph.exe + groundgraph-mcp.exe), target $Target
+binaries: windows $Arch (graphity.exe + graphity-mcp.exe), target $Target
 sidecar: Dart analyzer source included under tool/groundgraph_dart_analyzer
 "@
 Set-Content -Path "$Staging\BUILD-INFO.txt" -Value $buildInfo -Encoding UTF8

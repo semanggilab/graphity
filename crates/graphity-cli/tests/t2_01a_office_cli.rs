@@ -37,7 +37,7 @@ fn setup() -> (tempfile::TempDir, std::path::PathBuf) {
     std::fs::write(src.join("plan.docx"), docx()).unwrap();
     std::fs::write(src.join("scan.pdf"), blank_pdf()).unwrap();
     let run = |args: &[&str]| {
-        Command::cargo_bin("groundgraph")
+        Command::cargo_bin("graphity")
             .unwrap()
             .env("GRAPHITY_HOME", &home)
             .args(args)
@@ -46,7 +46,7 @@ fn setup() -> (tempfile::TempDir, std::path::PathBuf) {
     };
     run(&["workspace", "create", "w"]);
     run(&["project", "add", "--workspace", "w", "p"]);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", &home)
         .args([
@@ -67,7 +67,7 @@ fn setup() -> (tempfile::TempDir, std::path::PathBuf) {
 }
 
 fn q(home: &std::path::Path, term: &str) -> String {
-    let out = Command::cargo_bin("groundgraph")
+    let out = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(["query", "--workspace", "w", term])
@@ -81,7 +81,7 @@ fn q(home: &std::path::Path, term: &str) -> String {
 fn office_ingest_is_searchable_and_ocr_is_opt_in() {
     let (_root, home) = setup();
     let ingest = |extra: &[&str]| {
-        Command::cargo_bin("groundgraph")
+        Command::cargo_bin("graphity")
             .unwrap()
             .env("GRAPHITY_HOME", &home)
             .args([
@@ -120,7 +120,7 @@ fn office_ingest_is_searchable_and_ocr_is_opt_in() {
 #[cfg(unix)]
 fn external_ocr_requires_explicit_policy_consent() {
     let (_root, home) = setup();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", &home)
         .args([

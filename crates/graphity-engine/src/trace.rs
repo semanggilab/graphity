@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{ArtifactId, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -99,7 +99,7 @@ pub struct TraceNode {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct TraceEdge {
-    pub assertion: groundgraph_core::EdgeAssertion,
+    pub assertion: graphity_core::EdgeAssertion,
     pub from: String,
     pub to: String,
     pub kind: String,
@@ -342,7 +342,7 @@ fn classify_layer(kind: &str, path: Option<&str>, _label: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{EdgeAssertion, EdgeKind, EdgeSource, Node};
+    use graphity_core::{EdgeAssertion, EdgeKind, EdgeSource, Node};
 
     fn method(id: &str, path: &str) -> Node {
         let mut n = Node::new(ArtifactId::new(id), NodeKind::JavaMethod);

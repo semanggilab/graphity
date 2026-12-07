@@ -1,6 +1,6 @@
-# Agent code-lookup benchmark: grep vs groundgraph
+# Agent code-lookup benchmark: grep vs graphity
 
-Measures whether giving a coding agent the **groundgraph** code graph changes its
+Measures whether giving a coding agent the **graphity** code graph changes its
 behaviour and accuracy on code-navigation tasks, compared with the default
 **grep/ripgrep** approach — and **records every tool call** so the comparison is
 auditable.
@@ -14,12 +14,12 @@ auditable.
   (the stream-json log already contains the full tool trace).
 - **Two arms, one variable:** both arms get the *same* model, workspace and task
   text. They differ only by a one-paragraph constraint (see `tasks.json`):
-  - `grep` — "use only ripgrep/grep + file reads; do not use groundgraph"
-  - `groundgraph` — "you have the groundgraph CLI (search/trace/impact/...); prefer it"
+  - `grep` — "use only ripgrep/grep + file reads; do not use graphity"
+  - `graphity` — "you have the graphity CLI (search/trace/impact/...); prefer it"
   The recorded tool calls let `score.py` verify each arm stayed in its lane
-  (`purity` column: a `grep` run that touched groundgraph is flagged `LEAK`).
+  (`purity` column: a `grep` run that touched graphity is flagged `LEAK`).
 - **Independent ground truth:** answer keys in `tasks.json` are hand-verified
-  from source + ripgrep, **never derived from GroundGraph's own graph** — otherwise
+  from source + ripgrep, **never derived from Graphity's own graph** — otherwise
   the benchmark would be circular. For scaling, rust-analyzer (call hierarchy) is
   the intended automated oracle.
 
@@ -38,7 +38,7 @@ auditable.
 
 - **t2 is the only decisive win.** The `grep` arm could not converge on the true
   call count (1) within a 600 s budget — bare text search drowns in the
-  definition + 4 doc-comment mentions of `kill_tree`. The `groundgraph` arm
+  definition + 4 doc-comment mentions of `kill_tree`. The `graphity` arm
   answered in ~44 s. This "precision against textual noise" — distinguishing
   real uses from textual hits at a scale where reading every hit is infeasible —
   is the one place the graph clearly paid off.
@@ -48,9 +48,9 @@ auditable.
   {alpha, beta} 3/3 by *reasoning* (`beta` has no caller → dead; `alpha` is only
   called by the dead `beta` → transitively dead). So the benchmark **falsifies
   the over-strong claims that "trace / dead-code are things grep can't do"** at
-  trivial graph sizes. `groundgraph` matched accuracy but on t4/t5 often spent
+  trivial graph sizes. `graphity` matched accuracy but on t4/t5 often spent
   *more* tool calls and tokens exploring.
-- **A groundgraph rough edge t5 surfaced:** `groundgraph dead-code` defaults to
+- **A graphity rough edge t5 surfaced:** `graphity dead-code` defaults to
   `--min-confidence medium`, which deliberately *hides* the dead island
   (`alpha` is classified a Low-confidence "dead island" because it has an inbound
   edge from the also-dead `beta`). The full set only appears with
@@ -58,16 +58,16 @@ auditable.
   default under-reports — the recall/precision default is a real usability
   trade-off worth surfacing to MCP/CLI consumers.
 - **The scorer had to be hardened (self-fix).** The first t5 scoring falsely gave
-  one `groundgraph` run 0.11: the agent glued prose onto its answer line
+  one `graphity` run 0.11: the agent glued prose onto its answer line
   (`DEAD=alpha,betaBoth alpha and beta are unreachable...`) and `grade_set`
   matched the *first* `KEY=` and swept every prose word in as a bogus set member.
   Fix: take the *last* `KEY=` and capture only the leading comma-run of bare
   identifiers (regression-locked in `score.py --selftest`). Lesson: a buggy
   grader silently maligns whichever arm phrases its answer chattily.
-- **t6 (business logic, MetaQuant) also ties at 1.00 — and exposed a groundgraph
+- **t6 (business logic, MetaQuant) also ties at 1.00 — and exposed a graphity
   default bug.** Both arms perfectly enumerated the 17-fn guardrail closure
-  (grep reads the 530-line file and traces; groundgraph runs `trace`). But the
-  groundgraph arm was *not* cheaper: `groundgraph trace <symbol>` defaulted to 6
+  (grep reads the 530-line file and traces; graphity runs `trace`). But the
+  graphity arm was *not* cheaper: `graphity trace <symbol>` defaulted to 6
   fuzzy seeds, so a bare trace of `evaluate_research_guardrails` pulled in
   unrelated same-token symbols (`_write_artifacts` in three other scripts) and
   blew the closure up to 38 nodes — forcing the agent to re-filter with grep +
@@ -83,7 +83,7 @@ auditable.
   arms — a strong model reasons through small graphs with grep. To show a real
   *accuracy* gap you need **scale**: deep/wide call closures (10+ hops, fan-out),
   large dead clusters, or whole-repo reachability where reading every grep hit is
-  infeasible. The honest thesis so far is narrow: *groundgraph wins when the answer
+  infeasible. The honest thesis so far is narrow: *graphity wins when the answer
   requires separating real structure from textual noise at a scale that defeats
   read-every-hit* (t2), and otherwise mostly ties on accuracy — though it has
   twice now surfaced its own tool/usability bugs (t5 dead-island default, t6
@@ -97,13 +97,13 @@ once, so runs are reproducible and the real working tree is never touched:
 ```bash
 SS=/Users/qjs/Code/Projects/groundgraph
 git -C "$SS" worktree add --detach /Users/qjs/Code/Projects/groundgraph-bench/wt HEAD
-( cd /Users/qjs/Code/Projects/groundgraph-bench/wt && groundgraph index )   # builds .groundgraph/graph.db
+( cd /Users/qjs/Code/Projects/groundgraph-bench/wt && graphity index )   # builds .groundgraph/graph.db
 
 # t5 only: inject the dead-code fixture, print the compiler oracle, reindex
 ./setup_fixture.sh /Users/qjs/Code/Projects/groundgraph-bench/wt
 ```
 
-`groundgraph` must be on `PATH` (`cargo install --path crates/graphity-cli`).
+`graphity` must be on `PATH` (`cargo install --path crates/graphity-cli`).
 The `t5` fixture (`fixtures/_bench_deadcode_fixture.rs` + `setup_fixture.sh`)
 lives in this dir and is injected only into the disposable worktree — never the
 real crate. Its ground truth is whatever `cargo check` reports as `never used`.
@@ -124,7 +124,7 @@ cp -R "$MQ/.groundgraph" "$MQ/.groundgraph.yaml" /Users/qjs/Code/Projects/ground
 ```bash
 cd eval/agent-bench
 python3 score.py --selftest          # validate parser/grader (no model calls)
-python3 run.py                        # all tasks x {grep,groundgraph} x 1 seed
+python3 run.py                        # all tasks x {grep,graphity} x 1 seed
 python3 run.py --only t2_callcount_kill_tree --seeds 3   # focus + variance
 python3 score.py                      # parse runs/ -> reports/report.md (+ stdout)
 ```
@@ -135,15 +135,15 @@ are gitignored (reproducible artifacts).
 ## Honest caveats
 
 - **Availability ≠ usage.** The benchmark conflates "does the agent reach for
-  groundgraph" with "is groundgraph better once used". The `purity`/`spec` columns
+  graphity" with "is graphity better once used". The `purity`/`spec` columns
   separate the two: they show what the agent *actually* called.
 - **LLM nondeterminism.** Use `--seeds N` and read the per-(task,arm) mean;
   a single run is anecdote, not signal.
 - **Grading is heuristic** (substring / set match on free-form answers). Raw
   answers are kept in `runs/` for human audit; tighten `tasks.json` checks if an
   answer is right but scored wrong.
-- **v1 benchmarks the groundgraph CLI**, not the MCP server integration. A v2 can
-  attach `groundgraph-mcp` via a per-arm `.cursor/mcp.json` to test the real agent
+- **v1 benchmarks the graphity CLI**, not the MCP server integration. A v2 can
+  attach `graphity-mcp` via a per-arm `.cursor/mcp.json` to test the real agent
   wiring.
 - **Small N tasks.** This is a skeleton that closes the record→score→table loop.
   Note the measured reality: at *trivial* graph sizes grep + a capable model can

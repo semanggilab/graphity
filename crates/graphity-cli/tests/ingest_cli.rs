@@ -1,9 +1,9 @@
-//! `groundgraph ingest` end to end on a synthetic registry (no network, no
+//! `graphity ingest` end to end on a synthetic registry (no network, no
 //! real model): structural run, no-op rerun, unknown workspace, default-deny
 //! for an external worker, and a local shell worker as the semantic provider.
 
 use assert_cmd::Command;
-use groundgraph_store::registry::{Registry, SourceKind};
+use graphity_store::registry::{Registry, SourceKind};
 use serde_json::Value;
 
 fn setup() -> (tempfile::TempDir, tempfile::TempDir) {
@@ -19,7 +19,7 @@ fn setup() -> (tempfile::TempDir, tempfile::TempDir) {
 }
 
 fn ingest(home: &tempfile::TempDir, extra: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home.path())
         .args(["ingest", "--workspace", "ws", "--source", "docs", "--json"])
@@ -56,7 +56,7 @@ fn structural_ingest_then_noop_and_data_stays_in_graphity_home() {
 #[test]
 fn unknown_workspace_fails_and_creates_no_graph() {
     let (home, _root) = setup();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home.path())
         .args(["ingest", "--workspace", "nope", "--source", "docs"])

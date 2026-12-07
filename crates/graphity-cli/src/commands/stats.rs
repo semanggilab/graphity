@@ -1,4 +1,4 @@
-//! `groundgraph stats` — summarise the per-command usage ledger written to
+//! `graphity stats` — summarise the per-command usage ledger written to
 //! `<repo_root>/.groundgraph/stats.jsonl`.
 //!
 //! Every CLI invocation appends one record (command, duration, ok, metrics).
@@ -9,8 +9,8 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use groundgraph_engine::config::workspace_dir_for_repo;
-use groundgraph_engine::stats::{summarize_files, StatsSummary, STATS_REL_PATH};
+use graphity_engine::config::workspace_dir_for_repo;
+use graphity_engine::stats::{summarize_files, StatsSummary, STATS_REL_PATH};
 
 pub struct StatsRunArgs {
     pub repo_root: PathBuf,
@@ -62,7 +62,7 @@ pub fn run(args: StatsRunArgs) -> Result<()> {
 }
 
 fn print_human(summary: &StatsSummary, path: &str) {
-    println!("GroundGraph 命令统计");
+    println!("Graphity 命令统计");
     println!("账本: {path}");
     if summary.total_calls == 0 {
         println!("（暂无记录：运行任意命令后会自动累积）");

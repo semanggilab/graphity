@@ -3,10 +3,10 @@
 use std::path::PathBuf;
 
 use anyhow::{anyhow, Context, Result};
-use groundgraph_engine::intelligence::Rules;
-use groundgraph_engine::orchestration::{onboard_plan, status_event, verification_plan, VerificationRequest};
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_engine::intelligence::Rules;
+use graphity_engine::orchestration::{onboard_plan, status_event, verification_plan, VerificationRequest};
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 
 fn registry_path(r: Option<PathBuf>) -> Result<PathBuf> {
     match r {
@@ -125,7 +125,7 @@ pub fn onboard(a: OnboardArgs) -> Result<()> {
     println!(
         "{}",
         serde_json::json!({"plan": plan, "applied": a.apply, "registered": registered,
-            "next": "run `groundgraph ingest` for each registered source; onboarding never indexes or writes into the repository"})
+            "next": "run `graphity ingest` for each registered source; onboarding never indexes or writes into the repository"})
     );
     Ok(())
 }

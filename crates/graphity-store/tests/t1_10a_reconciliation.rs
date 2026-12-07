@@ -1,11 +1,11 @@
 //! V10: independently owned evidence and conservative contradiction candidates.
-use groundgraph_core::{
+use graphity_core::{
     ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, EvidenceKind, Node, NodeKind,
 };
-use groundgraph_store::reconciliation::{
+use graphity_store::reconciliation::{
     ClaimContribution, ClaimInput, ClaimMethod, EvidenceInput, ReviewState,
 };
-use groundgraph_store::{SourceBatch, Store};
+use graphity_store::{SourceBatch, Store};
 use std::collections::BTreeSet;
 
 const A: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";

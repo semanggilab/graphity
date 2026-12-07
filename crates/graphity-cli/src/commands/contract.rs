@@ -1,16 +1,16 @@
-//! `groundgraph contract` — data contract view (P24 gap #3).
+//! `graphity contract` — data contract view (P24 gap #3).
 //!
 //! ```text
-//! groundgraph contract               # SQL CREATE TABLE schemas + JSON keymaps
-//! groundgraph contract --tables-only # only persistence schema
-//! groundgraph contract --keys-only   # only serialization keymap
-//! groundgraph contract --json        # machine-readable for an agent
+//! graphity contract               # SQL CREATE TABLE schemas + JSON keymaps
+//! graphity contract --tables-only # only persistence schema
+//! graphity contract --keys-only   # only serialization keymap
+//! graphity contract --json        # machine-readable for an agent
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::data_contract::{
+use graphity_engine::data_contract::{
     analyze_data_contract, DataContractOptions, DataContractReport,
 };
 
@@ -42,7 +42,7 @@ pub fn run(args: ContractRunArgs) -> Result<()> {
 }
 
 fn print_human(report: &DataContractReport) {
-    println!("GroundGraph 数据契约 (schema v{})", report.schema_version);
+    println!("Graphity 数据契约 (schema v{})", report.schema_version);
     println!(
         "扫描文件 {} · 表 {} · JSON 键(去重) {} · 键引用 {}",
         report.stats.files_scanned,

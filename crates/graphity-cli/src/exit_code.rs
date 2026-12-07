@@ -1,11 +1,11 @@
-//! Typed process exit codes for the GroundGraph CLI (issues.md #233).
+//! Typed process exit codes for the Graphity CLI (issues.md #233).
 //!
 //! The contract is deliberately small so shell scripts can branch on it:
 //!
 //! | code | meaning    | when                                                                |
 //! |------|------------|---------------------------------------------------------------------|
 //! | 0    | success    | command completed.                                                  |
-//! | 2    | user error | invalid argument, missing file/config/database (`groundgraph init` |
+//! | 2    | user error | invalid argument, missing file/config/database (`graphity init` |
 //! |      |            | first), unparseable config, requested symbol not indexed, check     |
 //! |      |            | found errors, doctor found problems, partial index failure.         |
 //! |      |            | Matches clap's parse-error exit code so "the user wrote the         |
@@ -16,7 +16,7 @@
 //! The mapping lives here, not at each `?`, so runners keep returning
 //! `anyhow::Result` and the classification stays in one auditable place.
 
-use groundgraph_engine::{EngineError, ErrorKind};
+use graphity_engine::{EngineError, ErrorKind};
 
 /// Process exited successfully.
 pub const EXIT_SUCCESS: u8 = 0;

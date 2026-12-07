@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build + package GroundGraph for a single Linux target triple.
+# Build + package Graphity for a single Linux target triple.
 #
 #   scripts/release_linux.sh --target x86_64-unknown-linux-musl
 #   scripts/release_linux.sh --target aarch64-unknown-linux-musl
@@ -7,7 +7,7 @@
 # The package layout mirrors the macOS one: relocatable bin/ wrappers over
 # libexec/ binaries, the Dart analyzer sidecar source, the AI skill, both
 # package READMEs and a BUILD-INFO manifest. Output is
-# dist/groundgraph-<ver>-linux-<arch>.tar.gz plus a relative-path .sha256.
+# dist/graphity-<ver>-linux-<arch>.tar.gz plus a relative-path .sha256.
 #
 # `--target` selects the triple; the package-name suffix is derived from it
 # (x86_64-* -> linux-x86_64, aarch64-* -> linux-aarch64). The build is run
@@ -54,7 +54,7 @@ case "$TARGET" in
     ;;
 esac
 
-PACKAGE_NAME="groundgraph-${VERSION}-linux-${ARCH}"
+PACKAGE_NAME="graphity-${VERSION}-linux-${ARCH}"
 DIST_DIR="$ROOT/dist"
 STAGING="$DIST_DIR/$PACKAGE_NAME"
 ARCHIVE="$DIST_DIR/$PACKAGE_NAME.tar.gz"
@@ -79,7 +79,7 @@ if [ "$BUILDER" = "cargo" ] &&
   rustup target add "$TARGET"
 fi
 
-echo "==> building $TARGET (groundgraph-cli + groundgraph-mcp) via ${BUILDER_RUN[*]}"
+echo "==> building $TARGET (graphity-cli + graphity-mcp) via ${BUILDER_RUN[*]}"
 "${BUILDER_RUN[@]}" build \
   --release --locked --target "$TARGET" \
   -p graphity-cli -p graphity-mcp
@@ -94,9 +94,9 @@ mkdir -p \
   "$STAGING/skills"
 
 echo "==> staging binaries"
-cp "$ROOT/target/$TARGET/release/groundgraph" "$STAGING/libexec/groundgraph"
-cp "$ROOT/target/$TARGET/release/groundgraph-mcp" "$STAGING/libexec/groundgraph-mcp"
-chmod 755 "$STAGING/libexec/groundgraph" "$STAGING/libexec/groundgraph-mcp"
+cp "$ROOT/target/$TARGET/release/graphity" "$STAGING/libexec/graphity"
+cp "$ROOT/target/$TARGET/release/graphity-mcp" "$STAGING/libexec/graphity-mcp"
+chmod 755 "$STAGING/libexec/graphity" "$STAGING/libexec/graphity-mcp"
 
 # bin/ wrappers: a relocatable shell shim that execs its sibling libexec binary,
 # so the package works from any install prefix (same shape as the macOS build).
@@ -123,8 +123,8 @@ EOF
   chmod 755 "$out"
 }
 
-write_wrapper "$STAGING/bin/groundgraph" groundgraph
-write_wrapper "$STAGING/bin/groundgraph-mcp" groundgraph-mcp
+write_wrapper "$STAGING/bin/graphity" graphity
+write_wrapper "$STAGING/bin/graphity-mcp" graphity-mcp
 
 echo "==> copying Dart analyzer sidecar"
 cp "$ROOT/tool/groundgraph_dart_analyzer/README.md" "$STAGING/tool/groundgraph_dart_analyzer/README.md"
@@ -150,12 +150,12 @@ cp "$ROOT/packaging/macos/README-AI-SKILL.md" "$STAGING/README-AI-SKILL.md"
 GIT_REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 cat > "$STAGING/BUILD-INFO.txt" <<EOF
-name: groundgraph
+name: graphity
 version: $VERSION
 package: $PACKAGE_NAME
 git_revision: $GIT_REV
 build_time_utc: $BUILD_TIME
-binaries: linux $ARCH (groundgraph CLI + groundgraph-mcp), target $TARGET
+binaries: linux $ARCH (graphity CLI + graphity-mcp), target $TARGET
 sidecar: Dart analyzer source included under tool/groundgraph_dart_analyzer
 EOF
 

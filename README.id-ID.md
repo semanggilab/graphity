@@ -11,7 +11,7 @@ Graphity menghubungkan kode sumber, dokumen, requirement, konsep, arsitektur, da
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **Bahasa Indonesia**
 
-> **Status: tahap T1, sudah bertag v0.1.0; tidak ada biner terkemas yang didokumentasikan di sini.** Graphity dibangun di atas fondasi GroundGraph (lihat [Kredit](#kredit-dan-upstream)). Crate, biner CLI (`groundgraph`, `groundgraph-mcp`), berkas konfigurasi, dan direktori cache `.groundgraph/` masih memakai nama upstream sampai penggantian nama ke `graphity-*` selesai; contoh perintah di bawah memakai nama yang ada saat ini.
+> **Status: tahap T1, sudah bertag v0.1.0; tidak ada biner terkemas yang didokumentasikan di sini.** Graphity dibangun di atas fondasi Graphity (lihat [Kredit](#kredit-dan-upstream)). Crate, biner CLI (`graphity`, `graphity-mcp`), berkas konfigurasi, dan direktori cache `.groundgraph/` masih memakai nama upstream sampai penggantian nama ke `graphity-*` selesai; contoh perintah di bawah memakai nama yang ada saat ini.
 
 </div>
 
@@ -65,25 +65,25 @@ Cara membaca (garis solid sudah ada saat ini; garis putus-putus opsional atau di
 - **Normalisasi → resolusi → tulis** — identitas dikanonkan, relasi dan bukti direkonsiliasi (kontradiksi ditandai, bukan digabung), dan satu penulis per workspace melakukan commit atomik beserta pembaruan FTS. Generasi baru diterbitkan hanya setelah commit berhasil.
 - **Query** — hanya membaca snapshot yang sudah di-commit, menerapkan cakupan lebih dulu, dan mengembalikan hasil terbatas beserta kesegaran dan bukti.
 
-### Menggabungkan GroundGraph dan Graphify
+### Menggabungkan Graphity dan Graphify
 
-<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity dibangun di atas GroundGraph untuk ekstraksi struktural dan mengadopsi konsep ekstraksi semantik dari Graphify." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity dibangun di atas Graphity untuk ekstraksi struktural dan mengadopsi konsep ekstraksi semantik dari Graphify." width="420"></p>
 
 Graphity menggabungkan dua gagasan dalam satu mesin:
 
-- **Dari GroundGraph** — ekstraksi struktural dalam Rust native (tree-sitter, scanner dokumen), graf SQLite yang terhubung dengan bukti, pencarian, dan analisis dampak. Inilah fondasi kode tempat Graphity dibangun.
+- **Dari Graphity** — ekstraksi struktural dalam Rust native (tree-sitter, scanner dokumen), graf SQLite yang terhubung dengan bukti, pencarian, dan analisis dampak. Inilah fondasi kode tempat Graphity dibangun.
 - **Dari Graphify** — konsep *ekstraksi semantik*: memakai model untuk mengambil konsep dan relasi dari konten berbentuk prosa. Graphity mengadopsi konsep ini di balik sebuah provider adapter. Keluaran model selalu berupa *kandidat* yang berdasar, bukan fakta, dan berjalan di bawah anggaran serta kebijakan.
 
 Sebuah resolver relasi terpadu lalu menautkan kode, dokumen, requirement, dan tes, sedangkan delta engine inkremental hanya menyimpan apa yang berubah. Belum ada kode atau API Graphify yang diintegrasikan maupun diaudit; saat ini hanya worker perintah lokal generik yang didukung.
 
 ### Lapisan
 
-<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: lapisan ekstensi di atas fondasi GroundGraph, ditargetkan sebagai pengganti drop-in GroundGraph." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: lapisan ekstensi di atas fondasi Graphity, ditargetkan sebagai pengganti drop-in Graphity." width="420"></p>
 
-Graphity dibangun di atas fondasi GroundGraph dan ditargetkan sebagai **pengganti drop-in (drop-in replacement) untuk GroundGraph**: kemampuan fondasi dipertahankan, lalu lapisan ekstensi Graphity ditambahkan di atasnya. Sebelum penggantian nama crate dan biner selesai, nama upstream masih dipakai, dan kompatibilitas drop-in adalah tujuan, belum klaim yang terverifikasi.
+Graphity dibangun di atas fondasi Graphity dan ditargetkan sebagai **pengganti drop-in (drop-in replacement) untuk Graphity**: kemampuan fondasi dipertahankan, lalu lapisan ekstensi Graphity ditambahkan di atasnya. Sebelum penggantian nama crate dan biner selesai, nama upstream masih dipakai, dan kompatibilitas drop-in adalah tujuan, belum klaim yang terverifikasi.
 
 - **Graphity Extension Layer** — manajemen workspace dan proyek, delta controller inkremental, resolusi relasi lintas proyek, cakupan query dan kontrol akses, serta (direncanakan, T2) manajer branch/worktree.
-- **GroundGraph Foundation** — model inti dan bukti, ekstraksi kode dan dokumen, analisis dan pencarian, penelusuran requirement, serta analisis tes dan dampak.
+- **Graphity Foundation** — model inti dan bukti, ekstraksi kode dan dokumen, analisis dan pencarian, penelusuran requirement, serta analisis tes dan dampak.
 - **Penyimpanan** — satu knowledge graph SQLite per workspace dengan FTS5 dan bukti.
 
 Antarmuka: CLI dan MCP sudah ada; REST dan SDK direncanakan untuk T3. Diagram pertama menuliskan penyimpanan "SQLite / LadybugDB"; dalam rencana saat ini SQLite + FTS5 adalah satu-satunya penyimpanan otoritatif, dan penyimpanan graf alternatif tidak dijanjikan.
@@ -135,7 +135,7 @@ Lihat [workspace bukti offline](webui/README.md) dan [audit desain beserta batas
 
 ## Instalasi
 
-Graphity belum memiliki rilis biner; bangun dari kode sumber. (Biner rilis GroundGraph upstream adalah produk berbeda dan bukan Graphity.)
+Graphity belum memiliki rilis biner; bangun dari kode sumber. (Biner rilis Graphity upstream adalah produk berbeda dan bukan Graphity.)
 
 ### Build dari kode sumber
 
@@ -145,7 +145,7 @@ Graphity adalah workspace Rust (`rust-toolchain.toml` mengunci toolchain):
 git clone git@github.com:semanggilab/graphity.git
 cd graphity
 
-# Pasang CLI (`groundgraph`) dan server MCP (`groundgraph-mcp`).
+# Pasang CLI (`graphity`) dan server MCP (`graphity-mcp`).
 # `--locked` mengikuti Cargo.lock yang di-commit agar build dapat direproduksi.
 cargo install --locked --path crates/graphity-cli
 cargo install --locked --path crates/graphity-mcp   # opsional, untuk agen AI
@@ -159,36 +159,36 @@ cargo build --release
 ```bash
 cd /path/to/your/repo
 
-groundgraph init                      # membuat .groundgraph.yaml + .groundgraph/graph.db
-groundgraph index                     # mengindeks dokumen + kode ke dalam graf
-groundgraph install --agent cursor,claude # menulis konfigurasi MCP lokal untuk agen
-groundgraph watch                     # mengindeks ulang saat file berubah
+graphity init                      # membuat .groundgraph.yaml + .groundgraph/graph.db
+graphity index                     # mengindeks dokumen + kode ke dalam graf
+graphity install --agent cursor,claude # menulis konfigurasi MCP lokal untuk agen
+graphity watch                     # mengindeks ulang saat file berubah
 
-groundgraph search "parse sql tables" # hasil berperingkat berbasis bukti
-groundgraph dead-code                 # simbol tak terjangkau, beserta alasan
-groundgraph trace UserController      # rantai hilir lengkap sebuah endpoint
+graphity search "parse sql tables" # hasil berperingkat berbasis bukti
+graphity dead-code                 # simbol tak terjangkau, beserta alasan
+graphity trace UserController      # rantai hilir lengkap sebuah endpoint
 ```
 
-Cache graf alur ini tetap di `.groundgraph/` (perilaku upstream; akan dimigrasikan ke `~/.graphity/`). Hapus direktori itu untuk memulai dari awal. `groundgraph install` dapat menulis berkas konfigurasi agen seperti `.cursor/mcp.json` atau `.mcp.json`, tetapi tidak pernah memodifikasi file sumber Anda.
+Cache graf alur ini tetap di `.groundgraph/` (perilaku upstream; akan dimigrasikan ke `~/.graphity/`). Hapus direktori itu untuk memulai dari awal. `graphity install` dapat menulis berkas konfigurasi agen seperti `.cursor/mcp.json` atau `.mcp.json`, tetapi tidak pernah memodifikasi file sumber Anda.
 
 ## Onboarding workspace Graphity (pratinjau T1)
 
 Bangun biner (`cargo build --locked -p graphity-cli`), lalu buat registri di luar direktori sumber Anda. `$GRAPHITY_HOME` default-nya `~/.graphity` dan harus privat bagi pengguna saat ini:
 
 ```sh
-groundgraph workspace create my-workspace
-groundgraph project add --workspace my-workspace my-project
-groundgraph source add --workspace my-workspace --project my-project \
+graphity workspace create my-workspace
+graphity project add --workspace my-workspace my-project
+graphity source add --workspace my-workspace --project my-project \
   --name docs --path /absolute/path/to/docs --kind documentation
-groundgraph ingest --workspace my-workspace --source docs --mode structural
-groundgraph query --workspace my-workspace --verify-freshness "search terms"
+graphity ingest --workspace my-workspace --source docs --mode structural
+graphity query --workspace my-workspace --verify-freshness "search terms"
 ```
 
 Hilangkan `--project` saat menambah sumber agar sumber itu dibagikan di seluruh workspace. Jenis sumber yang didukung: `documentation`, `code`, dan `mixed` (default). Query melaporkan cakupan parsial bila pemeriksaan kesegaran terbatas tidak dapat memeriksa sumber sepenuhnya. Worker model bersifat opsional dan tidak dipanggil oleh contoh ini.
 
 ### Ingest
 
-`groundgraph ingest --workspace <ws> --source <source> [--json]` mengindeks secara inkremental dokumen teks dan terstruktur (Markdown, teks, HTML, JSON, YAML, TOML, XML, SQL) dari sumber yang terdaftar. Graf berada di bawah `~/.graphity/`, tidak pernah di dalam repositori yang diindeks. Menjalankan ulang tanpa perubahan tidak mengekstrak apa pun dan tidak menerbitkan generasi baru. Symlink tidak diikuti, file terlalu besar dilewati, dan file yang berubah di antara pemindaian dan ekstraksi tetap stale dan dicoba ulang.
+`graphity ingest --workspace <ws> --source <source> [--json]` mengindeks secara inkremental dokumen teks dan terstruktur (Markdown, teks, HTML, JSON, YAML, TOML, XML, SQL) dari sumber yang terdaftar. Graf berada di bawah `~/.graphity/`, tidak pernah di dalam repositori yang diindeks. Menjalankan ulang tanpa perubahan tidak mengekstrak apa pun dan tidak menerbitkan generasi baru. Symlink tidak diikuti, file terlalu besar dilewati, dan file yang berubah di antara pemindaian dan ekstraksi tetap stale dan dicoba ulang.
 
 `--mode structural|semantic|adaptive|deep` (default `adaptive`) mengatur pemakaian model: `structural` tidak pernah memanggil model; `adaptive` hanya mengirim section berbentuk prosa; `deep` menjalankan dua pass independen dan menyimpan yang dikonfirmasi keduanya. `--max-calls N` adalah anggaran model per eksekusi: bila habis, section tersisa dilaporkan `deferred`, file tetap stale, dan proses keluar dengan kode non-nol (`"partial": true` pada `--json`).
 
@@ -196,7 +196,7 @@ Ekstraksi semantik opsional: `--semantic-worker /abs/path --worker-arg ...` menj
 
 ### Query
 
-`groundgraph query --workspace <ws> [--project <project>] [--source <source>] [--limit N] [--max-depth N] [--cursor <cursor>] [--verify-freshness] <query>` mencari di workspace terdaftar dan menghasilkan JSON. Filter proyek dan sumber saling beririsan; sumber bersama ikut disertakan kecuali dikecualikan oleh filter sumber. Hasil dan traversal dibatasi, ID bukti difilter menurut cakupan, dan cursor terikat pada cakupan query serta generasi graf. Layanan yang sama tersedia lewat tool MCP `query_graph` saat menjalankan `groundgraph-mcp --graphity`; mode itu mengecualikan tool lama yang terikat repositori.
+`graphity query --workspace <ws> [--project <project>] [--source <source>] [--limit N] [--max-depth N] [--cursor <cursor>] [--verify-freshness] <query>` mencari di workspace terdaftar dan menghasilkan JSON. Filter proyek dan sumber saling beririsan; sumber bersama ikut disertakan kecuali dikecualikan oleh filter sumber. Hasil dan traversal dibatasi, ID bukti difilter menurut cakupan, dan cursor terikat pada cakupan query serta generasi graf. Layanan yang sama tersedia lewat tool MCP `query_graph` saat menjalankan `graphity-mcp --graphity`; mode itu mengecualikan tool lama yang terikat repositori.
 
 Secara default kesegaran adalah `unknown` (atau `stale` bila perubahan terdeteksi), hasil bersifat parsial, dan CLI keluar dengan kode 4. Aktifkan `--verify-freshness` (MCP: `verify_freshness: true`) untuk membandingkan hash file sumber dengan manifes terindeks, dengan batas 1.000 file, 16 MiB total, 2 MiB per file, dan 10.000 entri direktori di paling banyak delapan sumber; tanpa ekstraksi dan tanpa memanggil model. Hasil `current` menggambarkan isi file pada saat diamati, bukan kelengkapan semantik atau bukti klaim maupun tes apa pun.
 
@@ -204,13 +204,13 @@ Pembaruan MCP Graphity dinonaktifkan secara default. Untuk mengizinkan pembaruan
 
 ### Backup dan pemulihan workspace
 
-Dengan penulis dihentikan bila memungkinkan, jalankan `groundgraph backup --workspace <ws> <direktori-bundle-baru>` untuk mengambil snapshot metadata registri dan graf workspace itu, termasuk deklarasi dan data WAL yang sudah di-commit. Tujuan tidak boleh sudah ada; dibuat dengan izin khusus pemilik. Backup tidak menyertakan file sumber dan workspace lain. Perlakukan bundle sebagai data sensitif: izin file tidak mengenkripsi.
+Dengan penulis dihentikan bila memungkinkan, jalankan `graphity backup --workspace <ws> <direktori-bundle-baru>` untuk mengambil snapshot metadata registri dan graf workspace itu, termasuk deklarasi dan data WAL yang sudah di-commit. Tujuan tidak boleh sudah ada; dibuat dengan izin khusus pemilik. Backup tidak menyertakan file sumber dan workspace lain. Perlakukan bundle sebagai data sensitif: izin file tidak mengenkripsi.
 
-Jalankan `groundgraph restore <direktori-bundle> <direktori-home-baru>` untuk memulihkan ke lokasi terpisah yang belum ada. Restore memvalidasi checksum, integritas SQLite, foreign key, dan identitas workspace sebelum menyalin. Checksum mendeteksi perubahan tidak sengaja, bukan mengautentikasi bundle dari sumber tak tepercaya. Setel `GRAPHITY_HOME` ke direktori hasil pemulihan, periksa path sumber dan kesegaran, baru gunakan. Tidak ada perintah yang menimpa direktori yang ada atau menukar workspace asli secara otomatis. Backup/restore saat ini menerima skema graf lengkap versi 7 sampai 11. Simpan backup terverifikasi sampai peningkatan versi diterima.
+Jalankan `graphity restore <direktori-bundle> <direktori-home-baru>` untuk memulihkan ke lokasi terpisah yang belum ada. Restore memvalidasi checksum, integritas SQLite, foreign key, dan identitas workspace sebelum menyalin. Checksum mendeteksi perubahan tidak sengaja, bukan mengautentikasi bundle dari sumber tak tepercaya. Setel `GRAPHITY_HOME` ke direktori hasil pemulihan, periksa path sumber dan kesegaran, baru gunakan. Tidak ada perintah yang menimpa direktori yang ada atau menukar workspace asli secara otomatis. Backup/restore saat ini menerima skema graf lengkap versi 7 sampai 11. Simpan backup terverifikasi sampai peningkatan versi diterima.
 
 ## Referensi perintah
 
-Jalankan `groundgraph --help` (atau `groundgraph <perintah> --help`) untuk daftar lengkap yang otoritatif.
+Jalankan `graphity --help` (atau `graphity <perintah> --help`) untuk daftar lengkap yang otoritatif.
 
 | Area | Perintah | Fungsi |
 | --- | --- | --- |
@@ -233,7 +233,7 @@ Jalankan `groundgraph --help` (atau `groundgraph <perintah> --help`) untuk dafta
 | Dart | **Sidecar analyzer** bawaan | Dart |
 | Dokumen | Markdown / RST / AsciiDoc / requirement / ADR | `.md`, `.mdx`, `.rst`, `.adoc` |
 
-Pilih bahasa di `.groundgraph.yaml` (selektor `languages:`) lalu jalankan ulang `groundgraph index`.
+Pilih bahasa di `.groundgraph.yaml` (selektor `languages:`) lalu jalankan ulang `graphity index`.
 
 ### Overlay presisi opsional (SCIP)
 
@@ -241,14 +241,14 @@ Untuk edge `Calls`/`References` yang presisi, `index` otomatis memanggil SCIP in
 
 ## Integrasi MCP
 
-`groundgraph-mcp` adalah server [Model Context Protocol](https://modelcontextprotocol.io) melalui **stdio**:
+`graphity-mcp` adalah server [Model Context Protocol](https://modelcontextprotocol.io) melalui **stdio**:
 
 ```jsonc
 {
   "mcpServers": {
     "graphity": {
       "type": "stdio",
-      "command": "groundgraph-mcp",
+      "command": "graphity-mcp",
       "args": ["--repo-root", "/path/to/your/repo"]
     }
   }
@@ -259,7 +259,7 @@ Server mengiklankan tujuh tool: `search_graph`, `get_subgraph`, `explain_symbol`
 
 ## Konfigurasi
 
-`groundgraph init` menulis `.groundgraph.yaml` yang dapat Anda sunting:
+`graphity init` menulis `.groundgraph.yaml` yang dapat Anda sunting:
 
 ```yaml
 storage:
@@ -279,12 +279,12 @@ enrichment:
 
 ```
 crates/
-├── groundgraph-core      # model domain graf: node, edge, bukti, id
-├── groundgraph-store     # store SQLite + migrasi
-├── groundgraph-engine    # indexer, scanner, pencarian, analisis
-├── groundgraph-lang-dart # dukungan bahasa Dart
-├── groundgraph-cli       # CLI `groundgraph`
-└── groundgraph-mcp       # server `groundgraph-mcp`
+├── graphity-core      # model domain graf: node, edge, bukti, id
+├── graphity-store     # store SQLite + migrasi
+├── graphity-engine    # indexer, scanner, pencarian, analisis
+├── graphity-lang-dart # dukungan bahasa Dart
+├── graphity-cli       # CLI `graphity`
+└── graphity-mcp       # server `graphity-mcp`
 ```
 
 Nama crate masih nama upstream sampai penggantian nama `graphity-*`. `index` menjalankan pass struktural (tree-sitter / Dart) lebih dulu, lalu overlay SCIP opsional mengikat edge presisi ke simbol yang sudah ada.
@@ -313,7 +313,7 @@ Graphity dibangun di atas **[GroundGraph](https://github.com/kyanosq/groundgraph
 
 ## Lisensi
 
-Dilisensikan di bawah salah satu dari (sama dengan GroundGraph):
+Dilisensikan di bawah salah satu dari (sama dengan Graphity):
 
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - Lisensi MIT ([LICENSE-MIT](LICENSE-MIT))

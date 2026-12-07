@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph stats` (P26).
+//! CLI e2e tests for `graphity stats` (P26).
 //!
 //! Every invocation appends one record to `.groundgraph/stats.jsonl`; `stats`
 //! aggregates that ledger. We drive the real binary so the timing wrapper,
@@ -37,13 +37,13 @@ fn bootstrap(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -52,7 +52,7 @@ fn bootstrap(tmp_root: &Path) {
 }
 
 fn run(tmp_root: &Path, args: &[&str]) {
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .args(args)
@@ -61,7 +61,7 @@ fn run(tmp_root: &Path, args: &[&str]) {
 }
 
 fn stats_json(tmp_root: &Path) -> serde_json::Value {
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .args(["stats", "--json"])
@@ -133,7 +133,7 @@ fn stats_reset_json_emits_machine_readable_output() {
     // the outcome instead of a localized human string (issues2.md #92).
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["stats", "--reset", "--json"])
@@ -160,7 +160,7 @@ fn stats_reset_reports_when_ledger_absent() {
     if ledger.exists() {
         std::fs::remove_file(&ledger).unwrap();
     }
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["stats", "--reset", "--json"])

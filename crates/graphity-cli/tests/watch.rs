@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph watch`.
+//! CLI e2e tests for `graphity watch`.
 
 use std::fs;
 
@@ -11,7 +11,7 @@ fn watch_once_collects_snapshot_without_running_forever() {
     fs::create_dir_all(repo.path().join("src")).unwrap();
     fs::write(repo.path().join("src/lib.rs"), "pub fn hello() {}\n").unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(repo.path())
         .args(["watch", "--once", "--no-initial-index"])

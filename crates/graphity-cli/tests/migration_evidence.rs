@@ -9,7 +9,7 @@ fn index(root: &Path, files: &[(&str, &str)]) {
     for (name, source) in files {
         std::fs::write(root.join("src").join(name), source).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root)
         .arg("index")
@@ -18,7 +18,7 @@ fn index(root: &Path, files: &[(&str, &str)]) {
 }
 
 fn json(root: &Path, args: &[&str]) -> Value {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root)
         .args(args)
@@ -146,7 +146,7 @@ fn invalid_workspace_config_cannot_reset_a_different_stats_ledger() {
     let ledger = dir.path().join(".groundgraph/stats.jsonl");
     std::fs::write(&ledger, "must survive\n").unwrap();
     std::fs::write(dir.path().join(".groundgraph.yaml"), "storage: [invalid").unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(dir.path())
         .args(["stats", "--reset"])
@@ -197,7 +197,7 @@ fn web_export_honors_explicit_caps_and_contains_no_external_assets() {
         &[("Price.java", "class Price { int quote() { return 2; } }")],
     );
     let output = dir.path().join("viewer.html");
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(dir.path())
         .args(["graph", "--format", "web", "--max-nodes", "1", "--out"])

@@ -1,4 +1,4 @@
-//! `groundgraph feature-pack` — one-click feature slice export (P24 gap #7).
+//! `graphity feature-pack` — one-click feature slice export (P24 gap #7).
 //!
 //! Bundles everything an agent needs to re-implement one feature into a single
 //! self-contained document: in-scope symbols + behavioural facts, the edges
@@ -6,15 +6,15 @@
 //! suggestions — all filtered to the selected scope.
 //!
 //! ```text
-//! groundgraph feature-pack --path lib/alarm           # everything under a dir
-//! groundgraph feature-pack --requirement REQ-ALARM    # files a requirement touches
-//! groundgraph feature-pack --path lib/alarm --format text   # human summary
+//! graphity feature-pack --path lib/alarm           # everything under a dir
+//! graphity feature-pack --requirement REQ-ALARM    # files a requirement touches
+//! graphity feature-pack --path lib/alarm --format text   # human summary
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::feature_pack::{
+use graphity_engine::feature_pack::{
     build_feature_pack, FeaturePack, FeaturePackOptions, FeaturePackSelector,
 };
 
@@ -55,7 +55,7 @@ pub fn run(args: FeaturePackRunArgs) -> Result<()> {
 }
 
 fn print_human(pack: &FeaturePack) {
-    println!("GroundGraph 特性切片包 (schema v{})", pack.schema_version);
+    println!("Graphity 特性切片包 (schema v{})", pack.schema_version);
     println!("焦点: {}", pack.focus);
     let s = &pack.stats;
     println!(
@@ -150,8 +150,8 @@ fn print_human(pack: &FeaturePack) {
     }
 }
 
-fn purity_str(p: groundgraph_engine::symbol_facts::Purity) -> &'static str {
-    use groundgraph_engine::symbol_facts::Purity;
+fn purity_str(p: graphity_engine::symbol_facts::Purity) -> &'static str {
+    use graphity_engine::symbol_facts::Purity;
     match p {
         Purity::Pure => "pure",
         Purity::Impure => "impure",

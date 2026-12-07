@@ -1,4 +1,4 @@
-//! `groundgraph propose` — generate a per-business-module evidence pack
+//! `graphity propose` — generate a per-business-module evidence pack
 //! from the indexed graph, ready for an AI to turn into
 //! `business_logic.yaml` candidates (P9 review loop).
 //!
@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::business_pack::{
+use graphity_engine::business_pack::{
     propose_business_pack, BusinessPack, BusinessPackOptions, ModuleDependency, ModuleEvidence,
 };
 
@@ -73,9 +73,9 @@ pub fn run(args: ProposeRunArgs) -> Result<()> {
 
 fn render_markdown(pack: &BusinessPack) -> String {
     let mut s = String::new();
-    s.push_str("# 业务模块证据包（GroundGraph propose）\n\n");
-    s.push_str("> 由 `groundgraph propose` 基于代码/文档/测试事实自动生成（非侵入、只读图）。\n");
-    s.push_str("> 以下为供 AI 提炼业务逻辑的**证据**，不是已确认 requirement；确认请走 `groundgraph candidate review`。\n\n");
+    s.push_str("# 业务模块证据包（Graphity propose）\n\n");
+    s.push_str("> 由 `graphity propose` 基于代码/文档/测试事实自动生成（非侵入、只读图）。\n");
+    s.push_str("> 以下为供 AI 提炼业务逻辑的**证据**，不是已确认 requirement；确认请走 `graphity candidate review`。\n\n");
     s.push_str(&format!(
         "> 业务模块 {} 个（共识别 {}）· 代码符号 {} · 文档 {} · 测试 {}\n\n",
         pack.stats.modules_reported,
@@ -253,7 +253,7 @@ fn render_module_md(s: &mut String, m: &ModuleEvidence) {
 
 fn render_text(pack: &BusinessPack) -> String {
     let mut s = String::new();
-    s.push_str("GroundGraph propose · 业务模块证据包\n");
+    s.push_str("Graphity propose · 业务模块证据包\n");
     s.push_str(&format!(
         "模块 {}/{} · 符号 {} (已归属 {}) · 文档 {} · 测试 {}\n\n",
         pack.stats.modules_reported,
@@ -264,7 +264,7 @@ fn render_text(pack: &BusinessPack) -> String {
         pack.stats.total_tests,
     ));
     if pack.modules.is_empty() {
-        s.push_str("(图太稀疏 — 先 `groundgraph index`，或确认 code roots 配置)\n");
+        s.push_str("(图太稀疏 — 先 `graphity index`，或确认 code roots 配置)\n");
         return s;
     }
     for m in &pack.modules {
@@ -305,7 +305,7 @@ fn render_text(pack: &BusinessPack) -> String {
                 .join(", ")
         ));
     }
-    s.push_str("\n下一步: `groundgraph propose --format markdown --out .groundgraph/export/business-pack.md` 再喂给 AI 生成 business_logic.yaml。\n");
+    s.push_str("\n下一步: `graphity propose --format markdown --out .groundgraph/export/business-pack.md` 再喂给 AI 生成 business_logic.yaml。\n");
     s
 }
 
@@ -369,7 +369,7 @@ mod tests {
     #[allow(unused_imports)]
     use super::MAX_MERMAID_EDGES;
     use super::*;
-    use groundgraph_engine::business_pack::{
+    use graphity_engine::business_pack::{
         BusinessPack, BusinessPackStats, EvidenceRef, EvidenceSymbol, ModuleDependency,
         ModuleEvidence, BUSINESS_PACK_SCHEMA_VERSION,
     };
@@ -450,7 +450,7 @@ mod tests {
                 path: "README.md".into(),
                 name: "Overview".into(),
             }],
-            prompt: "你是 GroundGraph 的业务逻辑提炼器。输出 business_logic.yaml。".into(),
+            prompt: "你是 Graphity 的业务逻辑提炼器。输出 business_logic.yaml。".into(),
         }
     }
 

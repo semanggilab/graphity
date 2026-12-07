@@ -4,8 +4,8 @@
 //! every index run emits at least the `docs` → … → `fulltext` → `commit`
 //! phase boundaries, in order.
 
-use groundgraph_engine::progress::RecordingSink;
-use groundgraph_engine::{index_repository_with_progress, InitOptions};
+use graphity_engine::progress::RecordingSink;
+use graphity_engine::{index_repository_with_progress, InitOptions};
 
 use tempfile::TempDir;
 
@@ -13,14 +13,14 @@ use tempfile::TempDir;
 fn index_reports_phase_sequence_to_progress_sink() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
-    groundgraph_engine::init_repository(InitOptions {
+    graphity_engine::init_repository(InitOptions {
         repo_root: root.to_path_buf(),
     })
     .unwrap();
 
     let mut sink = RecordingSink::default();
     index_repository_with_progress(
-        groundgraph_engine::IndexOptions::all(root.to_path_buf()),
+        graphity_engine::IndexOptions::all(root.to_path_buf()),
         &mut sink,
     )
     .expect("index must succeed on an initialised empty repo");
@@ -66,10 +66,10 @@ fn index_repository_default_uses_noop_sink() {
     // Ok on an empty repo (the no-op default must not break the legacy path).
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
-    groundgraph_engine::init_repository(InitOptions {
+    graphity_engine::init_repository(InitOptions {
         repo_root: root.to_path_buf(),
     })
     .unwrap();
-    groundgraph_engine::index_repository(groundgraph_engine::IndexOptions::all(root.to_path_buf()))
+    graphity_engine::index_repository(graphity_engine::IndexOptions::all(root.to_path_buf()))
         .expect("legacy index_repository must still succeed");
 }

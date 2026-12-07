@@ -1,4 +1,4 @@
-//! #232 — `groundgraph index` surfaces partial indexer failures (parse
+//! #232 — `graphity index` surfaces partial indexer failures (parse
 //! timeouts, SCIP failures, schema skips) and exits non-zero by default so CI
 //! does not mistake an index with gaps for a fully successful one. The
 //! `--fail-on-partial` flag (default true) toggles the exit-code behaviour.
@@ -20,7 +20,7 @@ fn setup_partial_repo(tmp: &Path) {
     }
     std::fs::write(tmp.join("big.py"), big).unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("init")
@@ -47,7 +47,7 @@ fn setup_partial_repo(tmp: &Path) {
 fn index_exits_2_on_parse_timeout_partial_failure() {
     let tmp = TempDir::new().unwrap();
     setup_partial_repo(tmp.path());
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .env("GROUNDGRAPH_PARSE_BUDGET_MS", "1")
@@ -72,7 +72,7 @@ fn index_fail_on_partial_false_exits_zero() {
     setup_partial_repo(tmp.path());
     // Same partial failure, but the operator opts out — exit 0 (the index
     // still completed; the gap is only warned about).
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .env("GROUNDGRAPH_PARSE_BUDGET_MS", "1")
@@ -91,13 +91,13 @@ fn index_clean_repo_exits_zero() {
     // Happy path: an empty repo has no partial failures → exit 0 (no
     // regression from the new default-fail behaviour).
     let tmp = TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
@@ -111,13 +111,13 @@ fn index_stdout_carries_report_not_progress_noise() {
     // CI; stdout must carry only the human-readable report. Guards against a
     // future regression that points the draw target at stdout.
     let tmp = TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
@@ -144,7 +144,7 @@ fn index_quiet_suppresses_warn_level_partial_failure_message() {
     // the message was a bare `eprintln!` that ignored `-q`.
     let tmp = TempDir::new().unwrap();
     setup_partial_repo(tmp.path());
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .env("GROUNDGRAPH_PARSE_BUDGET_MS", "1")

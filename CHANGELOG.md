@@ -69,8 +69,8 @@ stages (T2/T3).
 
 ### 预编译发布（头条）
 
-- **GitHub Releases 预编译二进制**：打 `v*` tag 自动构建四个平台产物，用户免 Rust 工具链——macOS universal（aarch64+x86_64 lipo）、Linux x86_64/aarch64（musl 静态）、Windows x86_64（MSVC zip）。每包含 `groundgraph` + `groundgraph-mcp` 双二进制、Dart analyzer sidecar 源码、`skills/groundgraph`、校验和。macOS 包保留 Developer ID 签名/公证钩子（secrets 就位即启用）。
-- `cargo package`/`cargo publish` 修复：webui 资产内化进 `groundgraph-cli` 包（`include_str!` 不再引用 crate 外文件），crates.io 发布链打通。
+- **GitHub Releases 预编译二进制**：打 `v*` tag 自动构建四个平台产物，用户免 Rust 工具链——macOS universal（aarch64+x86_64 lipo）、Linux x86_64/aarch64（musl 静态）、Windows x86_64（MSVC zip）。每包含 `groundgraph` + `graphity-mcp` 双二进制、Dart analyzer sidecar 源码、`skills/groundgraph`、校验和。macOS 包保留 Developer ID 签名/公证钩子（secrets 就位即启用）。
+- `cargo package`/`cargo publish` 修复：webui 资产内化进 `graphity-cli` 包（`include_str!` 不再引用 crate 外文件），crates.io 发布链打通。
 
 ### 正确性与数据契约（破坏变更）
 

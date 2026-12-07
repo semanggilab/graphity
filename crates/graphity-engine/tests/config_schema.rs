@@ -10,14 +10,14 @@
 
 use std::path::PathBuf;
 
-use groundgraph_engine::config::{
+use graphity_engine::config::{
     config_schema_notice, EngineConfig, CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG_FILE_NAME,
 };
-use groundgraph_engine::impact::{run_impact, ImpactOptions};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
-use groundgraph_engine::{run_checks, CheckOptions};
-use groundgraph_store::Store;
+use graphity_engine::impact::{run_impact, ImpactOptions};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
+use graphity_engine::{run_checks, CheckOptions};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn write_config(repo_root: &std::path::Path, yaml: &str) {
@@ -165,7 +165,7 @@ fn index_repository_honours_configured_docs_paths() {
     assert_eq!(docs.requirements, 0);
     let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
     let sections = store
-        .list_nodes_by_kind(groundgraph_core::NodeKind::DocSection)
+        .list_nodes_by_kind(graphity_core::NodeKind::DocSection)
         .unwrap();
     assert_eq!(sections.len(), 1);
     assert_eq!(
@@ -203,7 +203,7 @@ fn index_repository_honours_configured_code_paths_and_exclude() {
     index_repository(IndexOptions::all(root.to_path_buf())).unwrap();
     let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
     let classes = store
-        .list_nodes_by_kind(groundgraph_core::NodeKind::DartClass)
+        .list_nodes_by_kind(graphity_core::NodeKind::DartClass)
         .unwrap();
     let names: Vec<_> = classes.iter().map(|n| n.name.clone()).collect();
     assert!(names.iter().any(|n| n.as_deref() == Some("Keep")));
@@ -242,7 +242,7 @@ fn index_repository_honours_configured_docs_include_globs() {
     assert_eq!(docs.requirements, 0);
     let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
     let sections = store
-        .list_nodes_by_kind(groundgraph_core::NodeKind::DocSection)
+        .list_nodes_by_kind(graphity_core::NodeKind::DocSection)
         .unwrap();
     assert_eq!(sections.len(), 1);
     assert_eq!(sections[0].path.as_deref(), Some("docs/keep.spec.md"));
@@ -295,9 +295,9 @@ fn run_checks_honours_configured_finding_levels() {
         "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths: []\ncode:\n  paths: []\nchecks:\n  orphan_requirement_level: info\n  missing_linked_test_level: off\n",
     );
     let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
-    let mut req = groundgraph_core::Node::new(
-        groundgraph_core::artifact_id::requirement_id("REQ-CHECK-1"),
-        groundgraph_core::NodeKind::Requirement,
+    let mut req = graphity_core::Node::new(
+        graphity_core::artifact_id::requirement_id("REQ-CHECK-1"),
+        graphity_core::NodeKind::Requirement,
     );
     req.path = Some("docs/check.md".into());
     store.upsert_node(&req).unwrap();
@@ -315,7 +315,7 @@ fn run_checks_honours_configured_finding_levels() {
         .expect("orphan finding");
     assert_eq!(
         orphan.severity,
-        groundgraph_engine::checks::CheckSeverity::Info
+        graphity_engine::checks::CheckSeverity::Info
     );
 }
 
@@ -486,7 +486,7 @@ fn specslice_config_is_not_loaded_as_a_workspace() {
         .unwrap_err()
         .to_string();
 
-    assert!(err.contains("groundgraph init"), "err = {err}");
+    assert!(err.contains("graphity init"), "err = {err}");
     assert!(!root.join(".groundgraph/graph.db").exists());
 }
 
@@ -641,7 +641,7 @@ fn index_repository_runs_swift_adapter_when_enabled_and_skips_when_lsp_missing()
     static SET_MISSING_SWIFT_LSP: std::sync::Once = std::sync::Once::new();
     SET_MISSING_SWIFT_LSP.call_once(|| {
         std::env::set_var(
-            groundgraph_engine::SWIFT_LSP_COMMAND_ENV,
+            graphity_engine::SWIFT_LSP_COMMAND_ENV,
             "groundgraph_missing_sourcekit_lsp",
         );
     });
@@ -676,7 +676,7 @@ fn index_repository_runs_swift_adapter_when_enabled_and_skips_when_lsp_missing()
 
 #[test]
 fn p23_unified_languages_normalize_onto_legacy_switches() {
-    use groundgraph_engine::config::LanguageSelection;
+    use graphity_engine::config::LanguageSelection;
     let cfg = EngineConfig {
         languages: vec![
             LanguageSelection {
@@ -731,7 +731,7 @@ fn p23_unified_languages_normalize_onto_legacy_switches() {
 
 #[test]
 fn javascript_alias_routes_through_typescript_adapter() {
-    use groundgraph_engine::config::{canonical_language_id, EngineConfig, LanguageSelection};
+    use graphity_engine::config::{canonical_language_id, EngineConfig, LanguageSelection};
     // `javascript` / `js` are parsed by the JSX-aware TypeScript grammar, so
     // they canonicalise to `typescript` and run through its adapter (which
     // already indexes `.js` / `.jsx` / `.mjs` / `.cjs`).
@@ -756,7 +756,7 @@ fn javascript_alias_routes_through_typescript_adapter() {
 
 #[test]
 fn p23_enrichment_lsp_false_routes_lsp_languages_to_structure_only() {
-    use groundgraph_engine::config::{EnrichmentConfig, LanguageSelection};
+    use graphity_engine::config::{EnrichmentConfig, LanguageSelection};
     let cfg = EngineConfig {
         enrichment: EnrichmentConfig {
             lsp: false,
@@ -830,7 +830,7 @@ fn p23_unified_languages_yaml_parses_and_indexes_dart() {
     index_repository(IndexOptions::all(root.to_path_buf())).unwrap();
     let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
     let classes = store
-        .list_nodes_by_kind(groundgraph_core::NodeKind::DartClass)
+        .list_nodes_by_kind(graphity_core::NodeKind::DartClass)
         .unwrap();
     let names: Vec<_> = classes.iter().filter_map(|n| n.name.clone()).collect();
     assert!(names.iter().any(|n| n == "Keep"), "got {names:?}");
@@ -885,13 +885,13 @@ fn p23_unified_languages_excludes_unlisted_dart() {
     let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
     assert!(
         store
-            .list_nodes_by_kind(groundgraph_core::NodeKind::DartClass)
+            .list_nodes_by_kind(graphity_core::NodeKind::DartClass)
             .unwrap()
             .is_empty(),
         "Dart must be fully excluded when unlisted"
     );
     let rust_fns = store
-        .list_nodes_by_kind(groundgraph_core::NodeKind::RustFunction)
+        .list_nodes_by_kind(graphity_core::NodeKind::RustFunction)
         .unwrap();
     assert!(
         rust_fns

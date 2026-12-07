@@ -3,9 +3,9 @@ use std::collections::BTreeSet;
 use std::ffi::OsStr;
 
 use anyhow::{anyhow, Result};
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::resolver::{resolve_workspace, ResolveOptions};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::resolver::{resolve_workspace, ResolveOptions};
+use graphity_store::Store;
 use serde_json::{json, Value};
 
 use super::{graphity_registry, object_schema};
@@ -106,7 +106,7 @@ pub fn call(args: &Value) -> Result<Value> {
             continue;
         }
         let mut opts = IngestOptions::default();
-        match groundgraph_engine::ingest::nested_exclusions(&registry, &ws.id, source) {
+        match graphity_engine::ingest::nested_exclusions(&registry, &ws.id, source) {
             Ok(ex) => opts.scan.exclude_dirs = ex,
             Err(_) => {
                 reports.push(json!({"source_id":source.id,"failed":1,"error":"cannot resolve nested sources"}));

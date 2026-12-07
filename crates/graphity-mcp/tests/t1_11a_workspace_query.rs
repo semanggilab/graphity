@@ -1,4 +1,4 @@
-use groundgraph_mcp::server::Server;
+use graphity_mcp::server::Server;
 use serde_json::{json, Value};
 
 #[test]
@@ -94,9 +94,9 @@ fn registry_tools_are_advertised_and_require_workspace_scope() {
 #[test]
 fn mcp_query_returns_only_the_requested_workspace() {
     use assert_cmd::Command;
-    use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-    use groundgraph_store::registry::{Registry, SourceKind};
-    use groundgraph_store::Store;
+    use graphity_engine::ingest::{ingest_structural, IngestOptions};
+    use graphity_store::registry::{Registry, SourceKind};
+    use graphity_store::Store;
 
     let home = tempfile::tempdir().unwrap();
     let a = tempfile::tempdir().unwrap();
@@ -121,7 +121,7 @@ fn mcp_query_returns_only_the_requested_workspace() {
         .unwrap();
     }
     let request = json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"query_graph","arguments":{"workspace":"one","query":"quartz sentinel","limit":1.0,"max_depth":0.0}}});
-    let result = Command::cargo_bin("groundgraph-mcp")
+    let result = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -149,7 +149,7 @@ fn mcp_query_returns_only_the_requested_workspace() {
     let stats_one = json!({"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"workspace":"one"}}});
     let stats_two = json!({"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"workspace":"two"}}});
     let stats_foreign = json!({"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"workspace":"two","source":source_id}}});
-    let result = Command::cargo_bin("groundgraph-mcp")
+    let result = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -231,7 +231,7 @@ fn mcp_query_returns_only_the_requested_workspace() {
 #[test]
 fn registry_source_listing_is_workspace_and_project_scoped() {
     use assert_cmd::Command;
-    use groundgraph_store::registry::{Registry, SourceKind};
+    use graphity_store::registry::{Registry, SourceKind};
     let home = tempfile::tempdir().unwrap();
     let a = tempfile::tempdir().unwrap();
     let shared = tempfile::tempdir().unwrap();
@@ -268,7 +268,7 @@ fn registry_source_listing_is_workspace_and_project_scoped() {
         )
         .unwrap();
     let request = json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"list_sources","arguments":{"workspace":"one","project":"project"}}});
-    let result = Command::cargo_bin("groundgraph-mcp")
+    let result = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -293,7 +293,7 @@ fn registry_source_listing_is_workspace_and_project_scoped() {
 #[test]
 fn mcp_update_requires_separate_write_authority() {
     use assert_cmd::Command;
-    use groundgraph_store::registry::{Registry, SourceKind};
+    use graphity_store::registry::{Registry, SourceKind};
     let home = tempfile::tempdir().unwrap();
     let docs = tempfile::tempdir().unwrap();
     std::fs::write(docs.path().join("guide.md"), "# Fixture\n\nquartz update\n").unwrap();
@@ -303,7 +303,7 @@ fn mcp_update_requires_separate_write_authority() {
         .add_source("one", None, "docs", docs.path(), SourceKind::Documentation)
         .unwrap();
     let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_graph","arguments":{"workspace":"one","source":"docs"}}});
-    let denied = Command::cargo_bin("groundgraph-mcp")
+    let denied = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -314,7 +314,7 @@ fn mcp_update_requires_separate_write_authority() {
     let response: Value = serde_json::from_slice(&denied.get_output().stdout).unwrap();
     assert_eq!(response["result"]["isError"], true);
     assert!(!registry.workspace_db_path(&ws).exists());
-    let unlisted = Command::cargo_bin("groundgraph-mcp")
+    let unlisted = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -326,7 +326,7 @@ fn mcp_update_requires_separate_write_authority() {
     let response: Value = serde_json::from_slice(&unlisted.get_output().stdout).unwrap();
     assert_eq!(response["result"]["isError"], true);
     assert!(!registry.workspace_db_path(&ws).exists());
-    let allowed = Command::cargo_bin("groundgraph-mcp")
+    let allowed = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -351,7 +351,7 @@ fn mcp_update_requires_separate_write_authority() {
 #[test]
 fn mcp_update_rejects_a_replaced_source_root_symlink() {
     use assert_cmd::Command;
-    use groundgraph_store::registry::{Registry, SourceKind};
+    use graphity_store::registry::{Registry, SourceKind};
     use std::os::unix::fs::symlink;
     let home = tempfile::tempdir().unwrap();
     let parent = tempfile::tempdir().unwrap();
@@ -367,7 +367,7 @@ fn mcp_update_rejects_a_replaced_source_root_symlink() {
     std::fs::rename(&root, parent.path().join("old-source")).unwrap();
     symlink(foreign.path(), &root).unwrap();
     let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_graph","arguments":{"workspace":"one","source":"docs"}}});
-    let result = Command::cargo_bin("groundgraph-mcp")
+    let result = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -384,8 +384,8 @@ fn mcp_update_rejects_a_replaced_source_root_symlink() {
 #[test]
 fn mcp_update_workspace_indexes_all_enabled_sources_with_write_authority() {
     use assert_cmd::Command;
-    use groundgraph_store::registry::{Registry, SourceKind};
-    use groundgraph_store::Store;
+    use graphity_store::registry::{Registry, SourceKind};
+    use graphity_store::Store;
     let home = tempfile::tempdir().unwrap();
     let a = tempfile::tempdir().unwrap();
     let b = tempfile::tempdir().unwrap();
@@ -400,7 +400,7 @@ fn mcp_update_workspace_indexes_all_enabled_sources_with_write_authority() {
         .add_source("one", None, "b", b.path(), SourceKind::Documentation)
         .unwrap();
     let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_graph","arguments":{"workspace":"one"}}});
-    let result = Command::cargo_bin("groundgraph-mcp")
+    let result = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -437,8 +437,8 @@ fn mcp_update_workspace_indexes_all_enabled_sources_with_write_authority() {
 #[test]
 fn mcp_update_project_and_source_filters_intersect() {
     use assert_cmd::Command;
-    use groundgraph_store::registry::{Registry, SourceKind};
-    use groundgraph_store::Store;
+    use graphity_store::registry::{Registry, SourceKind};
+    use graphity_store::Store;
     let home = tempfile::tempdir().unwrap();
     let a = tempfile::tempdir().unwrap();
     let b = tempfile::tempdir().unwrap();
@@ -478,7 +478,7 @@ fn mcp_update_project_and_source_filters_intersect() {
         )
         .unwrap();
     let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_graph","arguments":{"workspace":"one","project":"first"}}});
-    let output = Command::cargo_bin("groundgraph-mcp")
+    let output = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())
@@ -502,7 +502,7 @@ fn mcp_update_project_and_source_filters_intersect() {
     let graph = Store::open(registry.workspace_db_path(&ws)).unwrap();
     let generation = graph.current_generation().unwrap();
     let rejected = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"update_graph","arguments":{"workspace":"one","project":"first","source":"b"}}});
-    let output = Command::cargo_bin("groundgraph-mcp")
+    let output = Command::cargo_bin("graphity-mcp")
         .unwrap()
         .arg("--graphity")
         .env("GRAPHITY_HOME", home.path())

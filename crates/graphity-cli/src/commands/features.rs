@@ -1,9 +1,9 @@
-//! `groundgraph features` — P19 functional area map.
+//! `graphity features` — P19 functional area map.
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::feature_map::{
+use graphity_engine::feature_map::{
     analyze_feature_map, FeatureCluster, FeatureMap, FeatureMapOptions,
 };
 
@@ -37,7 +37,7 @@ pub fn run(args: FeaturesRunArgs) -> Result<()> {
 }
 
 fn print_text(report: &FeatureMap) {
-    println!("GroundGraph features (P19 · 功能区聚类)");
+    println!("Graphity features (P19 · 功能区聚类)");
     println!(
         "种子 {} 个 · 输出簇 {} · 已归属节点 {} · 未归属代码节点 {}",
         report.stats.seeds_considered,
@@ -94,7 +94,7 @@ fn print_cluster(i: usize, c: &FeatureCluster) {
 
 #[cfg(test)]
 mod tests {
-    use groundgraph_engine::feature_map::{
+    use graphity_engine::feature_map::{
         FeatureCluster, FeatureClusterMember, FeatureMap, FeatureMapStats,
         FEATURE_MAP_SCHEMA_VERSION,
     };

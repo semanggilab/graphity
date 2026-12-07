@@ -1,20 +1,20 @@
-//! `groundgraph ingest` — Graphity T1.05/T1.06 entry point: incrementally index
+//! `graphity ingest` — Graphity T1.05/T1.06 entry point: incrementally index
 //! one registered source's text and structured documents into the workspace
 //! graph (`~/.graphity/`), optionally with a bounded semantic worker.
 
 use std::path::PathBuf;
 
 use anyhow::{anyhow, Context, Result};
-use groundgraph_engine::command_provider::CommandProvider;
-use groundgraph_engine::controller::{Controller, Mode, RoutePolicy};
-use groundgraph_engine::ingest::{
+use graphity_engine::command_provider::CommandProvider;
+use graphity_engine::controller::{Controller, Mode, RoutePolicy};
+use graphity_engine::ingest::{
     ingest_semantic, ingest_structural, ingest_structural_media, IngestOptions, IngestReport,
 };
-use groundgraph_engine::media_extract::{CommandMediaWorker, MediaPolicy};
-use groundgraph_engine::office_extract::{CommandOcr, OcrHandle};
-use groundgraph_engine::semantic_adapter::{Policy, SemanticAdapter};
-use groundgraph_store::registry::Registry;
-use groundgraph_store::Store;
+use graphity_engine::media_extract::{CommandMediaWorker, MediaPolicy};
+use graphity_engine::office_extract::{CommandOcr, OcrHandle};
+use graphity_engine::semantic_adapter::{Policy, SemanticAdapter};
+use graphity_store::registry::Registry;
+use graphity_store::Store;
 
 #[derive(Debug, Clone)]
 pub struct IngestRunArgs {
@@ -67,7 +67,7 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     store.migrate()?;
     let mut opts = IngestOptions::default();
     opts.scan.exclude_dirs =
-        groundgraph_engine::ingest::nested_exclusions(&registry, &ws.id, &source)?;
+        graphity_engine::ingest::nested_exclusions(&registry, &ws.id, &source)?;
     if let Some(program) = &args.ocr_worker {
         if args.ocr_external && !args.allow_external {
             return Err(anyhow!(
@@ -190,9 +190,9 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             .map(|s| s.id)
             .collect()
     };
-    let rr = groundgraph_engine::resolver::resolve_workspace(
+    let rr = graphity_engine::resolver::resolve_workspace(
         &mut store,
-        &groundgraph_engine::resolver::ResolveOptions {
+        &graphity_engine::resolver::ResolveOptions {
             allowed_sources: Some(partition),
             ..Default::default()
         },

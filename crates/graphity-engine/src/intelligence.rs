@@ -9,8 +9,8 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use anyhow::Result;
-use groundgraph_core::{language_traits::is_code_symbol, NodeKind};
-use groundgraph_store::registry::Registry;
+use graphity_core::{language_traits::is_code_symbol, NodeKind};
+use graphity_store::registry::Registry;
 use rusqlite::{params, Connection, OpenFlags, Transaction};
 use serde::{Deserialize, Serialize};
 
@@ -682,9 +682,9 @@ pub fn analyze(registry: &Registry, req: &IntelRequest) -> Result<IntelReport> {
     }
     let drift = match &req.drift_baseline {
         Some(snap) => {
-            let store = groundgraph_store::Store::open(&path)?;
+            let store = graphity_store::Store::open(&path)?;
             let dir = tempfile::tempdir()?;
-            let mut tmp = groundgraph_store::Store::open(dir.path().join("baseline.sqlite"))?;
+            let mut tmp = graphity_store::Store::open(dir.path().join("baseline.sqlite"))?;
             tmp.migrate()?;
             let info = store.snapshot_materialize(snap, &mut tmp)?;
             if !allowed.contains_key(&info.source_id) {

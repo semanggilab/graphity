@@ -569,7 +569,7 @@ mod tests {
             .map(|w| format!("## {w}\n{}\n", format!("{w} ").repeat(12)))
             .collect();
         write(r.path(), "a.md", &format!("# Top\n{sections}"));
-        let mut store = groundgraph_store::Store::open(d.path().join("g.sqlite")).unwrap();
+        let mut store = graphity_store::Store::open(d.path().join("g.sqlite")).unwrap();
         store.migrate().unwrap();
         let o = IngestOptions::default();
         let sid = "11111111-1111-4111-8111-111111111111";
@@ -606,7 +606,7 @@ mod tests {
     fn structural_mode_through_ingest_calls_no_model_and_marks_nothing_stale() {
         let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         write(r.path(), "a.md", &format!("# T\n{PROSE}\n"));
-        let mut store = groundgraph_store::Store::open(d.path().join("g.sqlite")).unwrap();
+        let mut store = graphity_store::Store::open(d.path().join("g.sqlite")).unwrap();
         store.migrate().unwrap();
         let rig = Rig::new();
         let mut c = rig.ctl(Mode::Structural, |_| {});

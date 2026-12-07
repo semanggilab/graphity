@@ -1,6 +1,6 @@
 //! P25 — effectiveness golden tests: Redis-class C patterns, end to end.
 //!
-//! Validation methodology: every analytic claim GroundGraph makes ("this is
+//! Validation methodology: every analytic claim Graphity makes ("this is
 //! dead", "this module is named X", "main is an entry point") is exercised
 //! against a miniature repo reproducing the exact patterns found while
 //! scanning Redis (~200k LOC). Each test asserts BOTH directions:
@@ -16,9 +16,9 @@
 use std::fs;
 use std::path::Path;
 
-use groundgraph_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
-use groundgraph_engine::index::index_repository;
-use groundgraph_engine::{IndexOptions, IndexResult};
+use graphity_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
+use graphity_engine::index::index_repository;
+use graphity_engine::{IndexOptions, IndexResult};
 
 fn write(root: &Path, rel: &str, body: &str) {
     let p = root.join(rel);
@@ -151,7 +151,7 @@ fn c_tagged_typedef_struct_is_referenced_via_typedef_name() {
     );
 
     let _ = index(root);
-    let store = groundgraph_store::Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(root.join(".groundgraph/graph.db")).unwrap();
     let nodes = store.list_all_nodes().unwrap();
     assert!(
         nodes
@@ -180,7 +180,7 @@ fn init_detection_skips_deps_dir() {
         "int arena_boot(void) { return 0; }\n",
     );
 
-    groundgraph_engine::init::init_repository(groundgraph_engine::init::InitOptions::new(root))
+    graphity_engine::init::init_repository(graphity_engine::init::InitOptions::new(root))
         .expect("init");
     let config = fs::read_to_string(root.join(".groundgraph.yaml")).unwrap();
     assert!(

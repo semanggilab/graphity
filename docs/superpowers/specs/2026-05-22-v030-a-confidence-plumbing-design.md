@@ -125,8 +125,8 @@ kind 列表会在 v0.3.0-C 上线时立刻分叉，提前让 scope 参数化是
 //! usage 证据"这个判断。
 
 use crate::edge_confidence::{confidence_for_edge, EdgeConfidence};
-use groundgraph_core::edge::EdgeKind;
-use groundgraph_store::Store;
+use graphity_core::edge::EdgeKind;
+use graphity_store::Store;
 use anyhow::Result;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -502,7 +502,7 @@ atagent / pixcraft-landing / vub）上跑出真实数据：
 
 ### 14.4 不在 v0.3.0-A 范围内的遗留 bug
 
-- `groundgraph-cli/src/commands/search.rs::parse_kind` 的 P20 补丁
+- `graphity-cli/src/commands/search.rs::parse_kind` 的 P20 补丁
   只覆盖 Dart / Swift / Go / Python 别名，**TypeScript / Java**
   NodeKind 别名缺失。`--kind typescript_function` / `--kind
   java_method` 在 CLI 本地解析器就被拒绝，尽管 engine 已经

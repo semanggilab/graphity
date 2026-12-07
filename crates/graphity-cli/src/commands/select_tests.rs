@@ -1,4 +1,4 @@
-//! `groundgraph select-tests` — P19 test selection.
+//! `graphity select-tests` — P19 test selection.
 //!
 //! Given a git diff (`--base` / `--head`), emit the subset of
 //! TestCase / TestGroup nodes that *should* run, each with a
@@ -6,15 +6,15 @@
 //! `low` confidence label.
 //!
 //! ```text
-//! groundgraph select-tests --base main
-//! groundgraph select-tests --base main --head HEAD --include-deps
-//! groundgraph select-tests --base main --format json
+//! graphity select-tests --base main
+//! graphity select-tests --base main --head HEAD --include-deps
+//! graphity select-tests --base main --format json
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::test_selection::{
+use graphity_engine::test_selection::{
     select_tests, SelectedTest, TestSelection, TestSelectionOptions,
 };
 
@@ -52,7 +52,7 @@ pub fn run(args: SelectTestsRunArgs) -> Result<()> {
 }
 
 fn print_text(report: &TestSelection) {
-    println!("GroundGraph select-tests · {} → {}", report.base, report.head);
+    println!("Graphity select-tests · {} → {}", report.base, report.head);
     println!(
         "改动文件 {} · 改动符号 {} · 推荐测试 {}",
         report.stats.changed_files, report.stats.changed_symbols, report.stats.tests_selected,
@@ -61,7 +61,7 @@ fn print_text(report: &TestSelection) {
     if report.tests.is_empty() {
         println!("(没有需要执行的测试 — 改动可能没有命中任何被代码图覆盖的符号)");
         println!(
-            "提示: 这不意味着完全无风险。请先用 `groundgraph impact --base {base}` 查看业务侧影响，再决定是否手动补跑端到端测试。",
+            "提示: 这不意味着完全无风险。请先用 `graphity impact --base {base}` 查看业务侧影响，再决定是否手动补跑端到端测试。",
             base = report.base
         );
         return;
@@ -109,7 +109,7 @@ fn confidence_label(c: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use groundgraph_engine::test_selection::{
+    use graphity_engine::test_selection::{
         SelectedTest, TestSelection, TestSelectionStats, TEST_SELECTION_SCHEMA_VERSION,
     };
 

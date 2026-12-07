@@ -30,7 +30,7 @@ fn blank_pdf() -> Vec<u8> {
 }
 
 fn g(home: &Path) -> Command {
-    let mut c = Command::cargo_bin("groundgraph").unwrap();
+    let mut c = Command::cargo_bin("graphity").unwrap();
     c.env("GRAPHITY_HOME", home);
     c
 }

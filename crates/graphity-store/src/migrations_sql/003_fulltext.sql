@@ -6,7 +6,7 @@
 -- and space-joined, so the stock unicode61 tokenizer only has to split on
 -- whitespace — bilingual search without a custom SQLite tokenizer extension.
 --
--- The table is rebuilt wholesale on every `groundgraph index` run (the content
+-- The table is rebuilt wholesale on every `graphity index` run (the content
 -- pass is cheap), so it never needs per-indexer ownership/cleanup like the
 -- `nodes` table does.
 CREATE VIRTUAL TABLE IF NOT EXISTS node_fts USING fts5(

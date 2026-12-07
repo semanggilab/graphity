@@ -1,7 +1,7 @@
 //! Generic LSP-driven language indexer used by the Swift and Go
 //! adapters (P11). The indexer is intentionally language-agnostic: a
 //! [`LspProfile`] describes which server to spawn, how to discover
-//! source files, and how to map [`LspSymbolKind`] values onto GroundGraph
+//! source files, and how to map [`LspSymbolKind`] values onto Graphity
 //! [`NodeKind`] variants. The indexer walks the configured roots,
 //! drives the LSP server through the standard `initialize → didOpen
 //! → documentSymbol → didClose → shutdown` dance, and accumulates a
@@ -18,13 +18,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::artifact_id::file_id;
-use groundgraph_core::edge::EdgeKind;
-use groundgraph_core::language_batch::{
+use graphity_core::artifact_id::file_id;
+use graphity_core::edge::EdgeKind;
+use graphity_core::language_batch::{
     FileArtifact, LanguageIndexBatch, ReferenceEdge, SymbolArtifact, SymbolRange,
 };
-use groundgraph_core::ArtifactId;
-use groundgraph_core::NodeKind;
+use graphity_core::ArtifactId;
+use graphity_core::NodeKind;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -63,7 +63,7 @@ pub struct LspProfile {
     /// Environment variable that operators can set to override
     /// `default_command`. We document it next to the profile.
     pub command_env_var: &'static str,
-    /// Map an LSP [`LspSymbolKind`] to a GroundGraph [`NodeKind`].
+    /// Map an LSP [`LspSymbolKind`] to a Graphity [`NodeKind`].
     /// Return `None` to silently drop the symbol — e.g. Go's
     /// `Variable` kind is too noisy to surface as a graph node.
     pub map_kind: fn(LspSymbolKind, parent_kind: Option<NodeKind>) -> Option<NodeKind>,
@@ -152,7 +152,7 @@ pub fn run_profile(profile: &LspProfile, options: &LspIndexOptions) -> Result<Ls
 
     let arg_strs: Vec<&str> = profile.default_args.to_vec();
     // P12 复核 [P1]: any runtime LSP failure must surface as a graceful
-    // `Skipped` (or partial `Indexed`) so `groundgraph index` keeps
+    // `Skipped` (or partial `Indexed`) so `graphity index` keeps
     // working even when sourcekit-lsp / gopls can't reach their cache,
     // crash mid-handshake, etc. The only thing that still propagates is
     // logic-bug-style errors from us (e.g. file extension on PATH check
@@ -236,7 +236,7 @@ pub fn run_profile(profile: &LspProfile, options: &LspIndexOptions) -> Result<Ls
 
     // P13 — track every ingested symbol so the second pass (callHierarchy
     // + references) can find a position to drive the server with, and a
-    // way to resolve LSP locations back to a known GroundGraph symbol id.
+    // way to resolve LSP locations back to a known Graphity symbol id.
     let mut ingested: Vec<IngestedSymbol> = Vec::new();
     // Map opened LSP URIs so the probing pass can skip files we never
     // ingested (the resolver only counts something as an edge target
@@ -250,7 +250,7 @@ pub fn run_profile(profile: &LspProfile, options: &LspIndexOptions) -> Result<Ls
 
         // Cap single-file reads: a giant vendored/generated file would be
         // loaded whole into a String (and shipped to the LSP) and can OOM
-        // `groundgraph index` (#186). Skip past the index budget, like the
+        // `graphity index` (#186). Skip past the index budget, like the
         // tree-sitter/docs paths already do.
         if crate::source_text::is_oversized_source(&file.absolute) {
             push_partial_warning(
@@ -456,7 +456,7 @@ fn take_fold_count(s: &str) -> Option<(&str, usize)> {
 }
 
 /// Index built once per `run_profile` invocation that turns an LSP
-/// `Location.uri + position.line` into a known GroundGraph
+/// `Location.uri + position.line` into a known Graphity
 /// [`ArtifactId`]. Falls back to `None` for cross-file calls into
 /// stdlib / 3rd-party code that we never ingested.
 struct SymbolResolver {
@@ -491,7 +491,7 @@ impl SymbolResolver {
         SymbolResolver { repo_root, by_path }
     }
 
-    /// Resolve a 0-based LSP `(uri, line)` to the innermost GroundGraph
+    /// Resolve a 0-based LSP `(uri, line)` to the innermost Graphity
     /// symbol enclosing that line. Returns `None` when the URI sits
     /// outside the repo root or the path was never ingested.
     fn resolve(&self, uri: &str, line_zero_based: u32) -> Option<(ArtifactId, NodeKind, String)> {
@@ -691,7 +691,7 @@ fn probe_call_hierarchy_and_references(
 /// until it answers, sleeping `WARMUP_SLEEP` between attempts.
 /// The whole pass is capped at `WARMUP_TOTAL_BUDGET` (15s, sized for
 /// sourcekit-lsp's IndexStoreDB cold start — see the constant below)
-/// so a wedged server can never stall `groundgraph index` beyond that.
+/// so a wedged server can never stall `graphity index` beyond that.
 ///
 /// We never propagate errors here: warmup is a best-effort signal,
 /// and the subsequent probing pass will still respect graceful
@@ -878,7 +878,7 @@ struct SymbolVisit<'a> {
 
 /// Tracking entry recorded as we ingest one symbol. The fields are
 /// exactly what the call-hierarchy / references probing pass needs:
-/// the GroundGraph symbol id, its identifier-cursor position (0-based,
+/// the Graphity symbol id, its identifier-cursor position (0-based,
 /// LSP convention) and the file URI we already opened. The 1-based
 /// line range is duplicated here so we can quickly attach evidence
 /// without crossing back into the SQLite store.
@@ -1381,7 +1381,7 @@ mod tests {
 
     /// issues2.md #50: a user glob with several `**` segments used to
     /// backtrack exponentially (O(L^N)) against long non-matching paths —
-    /// one bad exclude line froze `groundgraph index`. Must finish instantly.
+    /// one bad exclude line froze `graphity index`. Must finish instantly.
     #[test]
     fn simple_glob_match_survives_pathological_double_star_patterns() {
         let pattern = "**/**/**/**/**/**/**/**/needle.swift";
@@ -1506,7 +1506,7 @@ mod tests {
     /// Regression for P12 复核 [P1]: a runtime LSP failure (binary
     /// resolves on PATH but exits without speaking LSP) must surface as
     /// [`LspIndexOutcome::Skipped`], never an `Err`. Otherwise
-    /// `groundgraph index` of a workspace with `swift.enabled = true` will
+    /// `graphity index` of a workspace with `swift.enabled = true` will
     /// abort whenever sourcekit-lsp can't access its cache, etc.
     #[test]
     #[cfg(unix)]

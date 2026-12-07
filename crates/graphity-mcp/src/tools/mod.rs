@@ -1,18 +1,18 @@
 //! MCP tool catalogue and dispatcher.
 //!
 //! Seven tools — see module-level descriptors below. Each handler is
-//! intentionally small: parse JSON args → call into `groundgraph-engine`
+//! intentionally small: parse JSON args → call into `graphity-engine`
 //! → return the engine's response as a JSON value. The server module
 //! wraps that value as an MCP `tools/call` content block.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail, Context, Result};
-use groundgraph_core::NodeKind;
-use groundgraph_engine::config::{load_config, resolve_storage_path, EngineConfig};
-use groundgraph_engine::default_search_kinds;
-use groundgraph_engine::search::EXPANSION_EDGE_KINDS;
-use groundgraph_store::Store;
+use graphity_core::NodeKind;
+use graphity_engine::config::{load_config, resolve_storage_path, EngineConfig};
+use graphity_engine::default_search_kinds;
+use graphity_engine::search::EXPANSION_EDGE_KINDS;
+use graphity_store::Store;
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -136,7 +136,7 @@ pub fn call(server: &Server, name: &str, args: &Value) -> Result<Value> {
     }
 }
 
-fn graphity_registry() -> Result<groundgraph_store::registry::Registry> {
+fn graphity_registry() -> Result<graphity_store::registry::Registry> {
     let home = match std::env::var_os("GRAPHITY_HOME") {
         Some(path) => PathBuf::from(path),
         None => PathBuf::from(std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME is not set"))?)
@@ -146,7 +146,7 @@ fn graphity_registry() -> Result<groundgraph_store::registry::Registry> {
     if !path.is_file() {
         return Err(anyhow!("workspace registry does not exist"));
     }
-    Ok(groundgraph_store::registry::Registry::open_read_only(path)?)
+    Ok(graphity_store::registry::Registry::open_read_only(path)?)
 }
 
 /// JSON Schema integers include numeric values such as `2.0` as well as `2`.
@@ -206,7 +206,7 @@ pub(crate) fn open_store(repo_root: &Path) -> Result<Store> {
 pub(crate) fn load_engine_config(repo_root: &Path) -> Result<EngineConfig> {
     load_config(repo_root).with_context(|| {
         format!(
-            "loading GroundGraph config for MCP workspace {}",
+            "loading Graphity config for MCP workspace {}",
             repo_root.display()
         )
     })
@@ -229,7 +229,7 @@ pub(crate) fn parse_node_kinds(values: &Value) -> Result<Vec<NodeKind>> {
 pub(crate) fn parse_node_kind(raw: &str) -> Result<NodeKind> {
     let lower = raw.to_ascii_lowercase();
     // Canonical snake_case names resolve via the single source of truth in
-    // `groundgraph-core` (`dart_class`, `typescript_interface`, `cpp_method`,
+    // `graphity-core` (`dart_class`, `typescript_interface`, `cpp_method`,
     // …) — no need to re-list all ~58 here. Below we only keep the *extra*
     // short / legacy aliases the canonical scheme does not cover.
     if let Some(kind) = NodeKind::from_str(&lower) {

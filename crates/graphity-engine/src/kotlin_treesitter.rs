@@ -21,7 +21,7 @@ use crate::treesitter::{
     name_from_field, no_call_test, no_src_roots, no_text, node_text, normalise_ws, CallKind,
     LangSpec, RefKind, SymKind, TestKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 fn kotlin_language() -> tree_sitter::Language {
     tree_sitter_kotlin_ng::LANGUAGE.into()

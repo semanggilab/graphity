@@ -1,4 +1,4 @@
-//! P19 — `groundgraph graph-diff`: compare two GroundGraph graph
+//! P19 — `graphity graph-diff`: compare two Graphity graph
 //! snapshots and report what changed.
 //!
 //! The MVP works on two `.groundgraph/graph.db` files (typically
@@ -27,8 +27,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_core::{EdgeAssertion, Node};
-use groundgraph_store::Store;
+use graphity_core::{EdgeAssertion, Node};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::business_candidates::{
@@ -138,7 +138,7 @@ pub struct DiffEdgeStatusChange {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiffCandidate {
     /// `business_candidate::<slug>` — the same id `graph.rs` / questions
-    /// use, so reviewers can paste it into `groundgraph candidate review`.
+    /// use, so reviewers can paste it into `graphity candidate review`.
     pub id: String,
     pub name: String,
     /// Effective review status (`accepted` / `rejected` / `needs_changes`
@@ -393,7 +393,7 @@ fn diff_edge(edge: &EdgeAssertion) -> DiffEdge {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::{ArtifactId, EdgeKind, EdgeSource, EdgeStatus, NodeKind};
+    use graphity_core::{ArtifactId, EdgeKind, EdgeSource, EdgeStatus, NodeKind};
     use tempfile::TempDir;
 
     fn empty_store() -> (Store, TempDir) {

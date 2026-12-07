@@ -1,4 +1,4 @@
-//! `groundgraph export` behaviour.
+//! `graphity export` behaviour.
 //!
 //! MVP-0 ships the JSONL backend. The export bundle lives at
 //! `<repo_root>/.groundgraph/export/<table>.jsonl`. Each row is serialised as a
@@ -9,7 +9,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_store::Store;
+use graphity_store::Store;
 use rusqlite::Connection;
 use serde_json::{Map, Value};
 

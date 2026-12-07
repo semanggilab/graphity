@@ -8,9 +8,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use groundgraph_core::artifact_id::requirement_id;
-use groundgraph_core::{ArtifactId, EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::artifact_id::requirement_id;
+use graphity_core::{ArtifactId, EdgeKind, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -58,7 +58,7 @@ impl Default for SliceOptions {
         Self {
             // #167: "." (not empty `PathBuf::new()`) so a Default-constructed
             // option set resolves against the current directory rather than
-            // bailing "no GroundGraph workspace". Matches `QuestionsOptions`.
+            // bailing "no Graphity workspace". Matches `QuestionsOptions`.
             repo_root: PathBuf::from("."),
             requirement: String::new(),
             fanout: SliceFanoutOptions::default(),
@@ -225,7 +225,7 @@ fn fanout_calls_and_references(
     Ok(())
 }
 
-fn node_to_item(node: &groundgraph_core::Node) -> SliceItem {
+fn node_to_item(node: &graphity_core::Node) -> SliceItem {
     SliceItem {
         id: node.id.to_string(),
         kind: node.kind.as_str().to_string(),
@@ -250,9 +250,9 @@ fn load_config(repo_root: &Path) -> crate::error::EngineResult<EngineConfig> {
 /// can carry behaviour — code-symbols across every supported language.
 /// Routes / providers / storage / candidates are deliberately excluded
 /// because they are synthetic anchors, not bodies of code; that mapping
-/// is centralised in [`groundgraph_core::language_traits::is_code_symbol`].
+/// is centralised in [`graphity_core::language_traits::is_code_symbol`].
 pub fn is_implementation_kind(kind: NodeKind) -> bool {
-    groundgraph_core::language_traits::is_code_symbol(kind)
+    graphity_core::language_traits::is_code_symbol(kind)
 }
 
 /// Helper for downstream modules: collect all requirements an artifact
@@ -288,7 +288,7 @@ mod helper_tests {
     #[test]
     fn slice_options_default_repo_root_is_current_dir_like_questions() {
         // #167: an empty `PathBuf::new()` default makes `slice_requirement`
-        // bail "no GroundGraph workspace" — a guaranteed-unusable Default. Align
+        // bail "no Graphity workspace" — a guaranteed-unusable Default. Align
         // with the sibling `QuestionsOptions::default()` which uses "." so a
         // `Default`-constructed option set resolves against the current dir.
         assert_eq!(SliceOptions::default().repo_root, PathBuf::from("."));
@@ -296,7 +296,7 @@ mod helper_tests {
 
     #[test]
     fn declared_requirements_for_collects_implements_and_verifies_edges() {
-        use groundgraph_core::{artifact_id::dart_class_id, EdgeAssertion, EdgeSource};
+        use graphity_core::{artifact_id::dart_class_id, EdgeAssertion, EdgeSource};
         let tmp = tempfile::TempDir::new().unwrap();
         let mut store = Store::open(tmp.path().join("graph.db")).unwrap();
         store.migrate().unwrap();

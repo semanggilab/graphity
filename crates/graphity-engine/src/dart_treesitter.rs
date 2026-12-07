@@ -37,12 +37,12 @@
 
 use std::collections::BTreeMap;
 
-use groundgraph_core::artifact_id::{
+use graphity_core::artifact_id::{
     dart_class_id, dart_constructor_id, dart_function_id, dart_group_id, dart_method_id,
     dart_test_id, slugify, ArtifactId,
 };
-use groundgraph_core::language_batch::{SymbolArtifact, SymbolRange, TestArtifact};
-use groundgraph_core::NodeKind;
+use graphity_core::language_batch::{SymbolArtifact, SymbolRange, TestArtifact};
+use graphity_core::NodeKind;
 
 use crate::treesitter::{
     extract, no_call_idents, no_test_of, no_text, node_text, CallTestHit, LangSpec, SymKind,

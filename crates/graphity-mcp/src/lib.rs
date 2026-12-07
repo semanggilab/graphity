@@ -1,4 +1,4 @@
-//! GroundGraph MCP (Model Context Protocol) server library.
+//! Graphity MCP (Model Context Protocol) server library.
 //!
 //! Exposed as a library so the binary entry point is a thin shim and
 //! integration tests can drive the JSON-RPC dispatcher directly.

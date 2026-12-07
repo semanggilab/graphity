@@ -11,8 +11,8 @@
 
 mod common;
 
-use groundgraph_engine::business_candidates::load_business_candidates;
-use groundgraph_engine::graph::{build_graph_view, GraphOptions, GraphView};
+use graphity_engine::business_candidates::load_business_candidates;
+use graphity_engine::graph::{build_graph_view, GraphOptions, GraphView};
 
 #[test]
 fn p9_fixture_yaml_is_readable_standalone() {
@@ -111,12 +111,12 @@ fn p9_candidates_surface_in_business_view_with_derives_from_edges() {
         assert_eq!(node.kind, "business_candidate");
         assert_eq!(
             node.layer,
-            groundgraph_engine::GraphLayer::Candidate,
+            graphity_engine::GraphLayer::Candidate,
             "candidate nodes must live on layer=candidate"
         );
         assert_eq!(
             node.column,
-            groundgraph_engine::GraphColumn::Business,
+            graphity_engine::GraphColumn::Business,
             "candidate nodes belong in the business column"
         );
         assert!(

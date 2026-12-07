@@ -3,7 +3,7 @@
 use std::fs;
 use std::time::Duration;
 
-use groundgraph_engine::watch::{collect_watch_snapshot, diff_watch_snapshots, WatchChangeKind};
+use graphity_engine::watch::{collect_watch_snapshot, diff_watch_snapshots, WatchChangeKind};
 
 #[test]
 fn watch_snapshot_ignores_generated_and_cache_directories() {

@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph index`.
+//! CLI e2e tests for `graphity index`.
 
 use std::path::PathBuf;
 
@@ -38,14 +38,14 @@ fn index_docs_reports_doc_sections_without_rule_requirements() {
     let tmp = tempfile::TempDir::new().unwrap();
     copy_fixture(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["index", "--docs-only"])
@@ -60,14 +60,14 @@ fn index_full_reports_dart_symbols_tests_and_manifest_links() {
     let tmp = tempfile::TempDir::new().unwrap();
     copy_fixture(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("init")
         .assert()
         .success();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["index"])

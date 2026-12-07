@@ -12,7 +12,7 @@ use crate::treesitter::{
     body_from_field, keep_callable_kind, name_from_field, no_call_test, no_text, node_text,
     CallKind, LangSpec, RefKind, SymKind, TestKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 fn python_language() -> tree_sitter::Language {
     tree_sitter_python::LANGUAGE.into()

@@ -10,11 +10,9 @@ use std::cell::Cell;
 use std::path::Path;
 use std::time::Duration;
 
-use groundgraph_engine::ingest::{ingest_semantic, IngestOptions};
-use groundgraph_engine::semantic_adapter::{
-    Policy, ProviderError, SemanticAdapter, SemanticProvider,
-};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_semantic, IngestOptions};
+use graphity_engine::semantic_adapter::{Policy, ProviderError, SemanticAdapter, SemanticProvider};
+use graphity_store::Store;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -91,7 +89,7 @@ impl Rig {
         s
     }
     /// One ingest "process": fresh store handle and fresh adapter every time.
-    fn run(&self, ctx: &str) -> (groundgraph_engine::ingest::IngestReport, usize) {
+    fn run(&self, ctx: &str) -> (graphity_engine::ingest::IngestReport, usize) {
         let before = self.calls.get();
         let mut s = self.store();
         let mut ad = SemanticAdapter::new(

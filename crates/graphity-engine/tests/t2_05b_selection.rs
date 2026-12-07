@@ -1,5 +1,5 @@
 //! T2.05.B independent checks of conservative test selection and drift.
-use groundgraph_engine::intelligence::{drift, select_tests, GEdge, GNode, Graph};
+use graphity_engine::intelligence::{drift, select_tests, GEdge, GNode, Graph};
 
 fn node(id: &str, kind: &str, path: &str, hash: Option<&str>) -> GNode {
     GNode {

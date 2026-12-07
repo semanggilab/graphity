@@ -5,7 +5,7 @@
 > `release_linux.sh`, `release_windows.ps1`) from the Graphity source tree, and
 > no signed or published Graphity release exists yet. Executables, archive
 > names, `libexec/`, `tool/groundgraph_dart_analyzer/` and the
-> `GROUNDGRAPH_*` environment variables keep the upstream GroundGraph names
+> `GROUNDGRAPH_*` environment variables keep the upstream Graphity names
 > until the planned `graphity-*` rename, so the commands below use them.
 > Graphity is built on [GroundGraph](https://github.com/kyanosq/groundgraph)
 > (MIT OR Apache-2.0); `LICENSE-MIT`, `LICENSE-APACHE` and third-party notices
@@ -21,20 +21,20 @@
 ## Workspace quick start
 
 ```bash
-groundgraph workspace create my-workspace
-groundgraph project add --workspace my-workspace my-project
-groundgraph source add --workspace my-workspace --project my-project \
+graphity workspace create my-workspace
+graphity project add --workspace my-workspace my-project
+graphity source add --workspace my-workspace --project my-project \
   --name docs --path /absolute/path/to/docs --kind documentation
-groundgraph ingest --workspace my-workspace --source docs --mode structural
-groundgraph query --workspace my-workspace --verify-freshness "search terms"
-groundgraph-mcp --graphity          # workspace-scoped MCP tools (set GRAPHITY_HOME)
+graphity ingest --workspace my-workspace --source docs --mode structural
+graphity query --workspace my-workspace --verify-freshness "search terms"
+graphity-mcp --graphity          # workspace-scoped MCP tools (set GRAPHITY_HOME)
 ```
 
-Back up before upgrading: `groundgraph backup --workspace my-workspace <new-dir>`.
+Back up before upgrading: `graphity backup --workspace my-workspace <new-dir>`.
 See `docs/graphity-workspace.md` in the source tree for details.
 
-This package contains the prebuilt Graphity Rust CLI binaries (`groundgraph`
-and `groundgraph-mcp`) for your platform — no Rust toolchain needed — plus the
+This package contains the prebuilt Graphity Rust CLI binaries (`graphity`
+and `graphity-mcp`) for your platform — no Rust toolchain needed — plus the
 Dart analyzer sidecar source that enables higher-precision Flutter/Dart
 indexing. Platform notes: the **macOS** package is a universal binary (Apple
 Silicon + Intel) with `bin/` shell wrappers; the **Linux** package is a static
@@ -44,10 +44,10 @@ directly (no wrappers).
 ## Contents
 
 ```text
-bin/groundgraph[.exe]
-bin/groundgraph-mcp[.exe]
-libexec/groundgraph          # macOS/Linux only
-libexec/groundgraph-mcp      # macOS/Linux only
+bin/graphity[.exe]
+bin/graphity-mcp[.exe]
+libexec/graphity          # macOS/Linux only
+libexec/graphity-mcp      # macOS/Linux only
 tool/groundgraph_dart_analyzer/
 skills/graphity/
 README.md
@@ -55,31 +55,31 @@ README-AI-SKILL.md
 BUILD-INFO.txt
 ```
 
-`bin/groundgraph` and `bin/groundgraph-mcp` are the user-facing entry points;
+`bin/graphity` and `bin/graphity-mcp` are the user-facing entry points;
 on macOS/Linux they are thin wrappers over the real binaries in `libexec/`, on
 Windows they are the executables themselves. The Dart analyzer sidecar is
 intentionally included as source under `tool/groundgraph_dart_analyzer/`. To
 expose the graph to AI agents over MCP, point a stdio MCP client at
-`bin/groundgraph-mcp` — no separate install needed.
+`bin/graphity-mcp` — no separate install needed.
 
 ## Install
 
 macOS / Linux:
 
 ```bash
-tar -xzf groundgraph-<VERSION>-<PLATFORM>.tar.gz
-sudo cp -R groundgraph-<VERSION>-<PLATFORM> /usr/local/groundgraph
-sudo ln -sf /usr/local/groundgraph/bin/groundgraph /usr/local/bin/groundgraph
-sudo ln -sf /usr/local/groundgraph/bin/groundgraph-mcp /usr/local/bin/groundgraph-mcp   # optional, for AI agents
-groundgraph --help
+tar -xzf graphity-<VERSION>-<PLATFORM>.tar.gz
+sudo cp -R graphity-<VERSION>-<PLATFORM> /usr/local/graphity
+sudo ln -sf /usr/local/graphity/bin/graphity /usr/local/bin/graphity
+sudo ln -sf /usr/local/graphity/bin/graphity-mcp /usr/local/bin/graphity-mcp   # optional, for AI agents
+graphity --help
 ```
 
 Windows (PowerShell):
 
 ```powershell
-Expand-Archive groundgraph-<VERSION>-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\groundgraph"
-$env:Path = "$env:LOCALAPPDATA\Programs\groundgraph\groundgraph-<VERSION>-windows-x86_64\bin;$env:Path"   # current session; add permanently via System Settings
-groundgraph --help
+Expand-Archive graphity-<VERSION>-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\graphity"
+$env:Path = "$env:LOCALAPPDATA\Programs\graphity\graphity-<VERSION>-windows-x86_64\bin;$env:Path"   # current session; add permanently via System Settings
+graphity --help
 ```
 
 Replace `<VERSION>` with the package version (e.g. `0.3.1`) and `<PLATFORM>`
@@ -126,7 +126,7 @@ non-fatal "structure-only" note in the `index` output — never an error.
 
 ### Enable an opt-in adapter
 
-`groundgraph init` writes every non-Dart adapter to `.groundgraph.yaml` with
+`graphity init` writes every non-Dart adapter to `.groundgraph.yaml` with
 `enabled: false` so a fresh workspace never pulls in unrelated languages.
 To turn one on, edit the matching block (or the unified `languages:`
 selector) and re-index. Example for a TypeScript project:
@@ -139,7 +139,7 @@ typescript:
 ```
 
 ```bash
-groundgraph --repo-root /path/to/repo index
+graphity --repo-root /path/to/repo index
 # look for the `TypeScript index:` block in the output
 ```
 
@@ -174,14 +174,14 @@ prints a skip reason. The fallback is usable, but less precise.
 ## Basic Usage
 
 ```bash
-groundgraph --repo-root /path/to/repo init
-groundgraph --repo-root /path/to/repo index
-groundgraph --repo-root /path/to/repo check
-groundgraph --repo-root /path/to/repo logic --only-risks
-groundgraph --repo-root /path/to/repo graph --format html --view code
-groundgraph --repo-root /path/to/repo graph --format html --view business
-groundgraph --repo-root /path/to/repo search "purchase pro" --format html
-groundgraph --repo-root /path/to/repo dead-code --json --min-confidence medium
+graphity --repo-root /path/to/repo init
+graphity --repo-root /path/to/repo index
+graphity --repo-root /path/to/repo check
+graphity --repo-root /path/to/repo logic --only-risks
+graphity --repo-root /path/to/repo graph --format html --view code
+graphity --repo-root /path/to/repo graph --format html --view business
+graphity --repo-root /path/to/repo search "purchase pro" --format html
+graphity --repo-root /path/to/repo dead-code --json --min-confidence medium
 ```
 
 HTML graph output defaults to:
@@ -204,9 +204,9 @@ test helper functions under `test/` are filtered from production findings.
 ## AI Candidate Flow
 
 ```bash
-groundgraph --repo-root /path/to/repo connect propose --pretty --out /tmp/groundgraph-evidence.json
-groundgraph --repo-root /path/to/repo candidate list
-groundgraph --repo-root /path/to/repo candidate review <candidate-id> --accept --note "用户确认"
+graphity --repo-root /path/to/repo connect propose --pretty --out /tmp/groundgraph-evidence.json
+graphity --repo-root /path/to/repo candidate list
+graphity --repo-root /path/to/repo candidate review <candidate-id> --accept --note "用户确认"
 ```
 
 AI candidates are not confirmed business logic until a human reviews them.
@@ -217,8 +217,8 @@ Graphity does not require annotations in production code, tests, or docs.
 macOS / Linux:
 
 ```bash
-sudo rm -f /usr/local/bin/groundgraph /usr/local/bin/groundgraph-mcp
-sudo rm -rf /usr/local/groundgraph
+sudo rm -f /usr/local/bin/graphity /usr/local/bin/graphity-mcp
+sudo rm -rf /usr/local/graphity
 ```
 
 Windows: remove the extracted directory and delete its `bin` entry from PATH.

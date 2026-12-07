@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${VERSION:-$(sed -n '/^\[workspace.package\]/,/^\[/p' "$ROOT/Cargo.toml" | sed -n 's/^version = "\(.*\)"/\1/p' | head -n 1)}"
-PACKAGE_NAME="groundgraph-${VERSION}-macos-universal"
+PACKAGE_NAME="graphity-${VERSION}-macos-universal"
 DIST_DIR="$ROOT/dist"
 STAGING="$DIST_DIR/$PACKAGE_NAME"
 ARCHIVE="$DIST_DIR/$PACKAGE_NAME.tar.gz"
@@ -66,7 +66,7 @@ mkdir -p \
 # (shared dependency graph, one linker pass per package).
 build_target() {
   local arch="$1"
-  echo "==> building $arch (groundgraph-cli + groundgraph-mcp)"
+  echo "==> building $arch (graphity-cli + graphity-mcp)"
   if [ -n "$RUSTC_RUN" ]; then
     RUSTC="$RUSTC_RUN" "${CARGO_RUN[@]}" build \
       -p graphity-cli -p graphity-mcp \
@@ -83,16 +83,16 @@ build_target x86_64-apple-darwin
 
 echo "==> creating universal binaries"
 lipo -create \
-  "$ROOT/target/aarch64-apple-darwin/release/groundgraph" \
-  "$ROOT/target/x86_64-apple-darwin/release/groundgraph" \
-  -output "$STAGING/libexec/groundgraph"
-chmod 755 "$STAGING/libexec/groundgraph"
+  "$ROOT/target/aarch64-apple-darwin/release/graphity" \
+  "$ROOT/target/x86_64-apple-darwin/release/graphity" \
+  -output "$STAGING/libexec/graphity"
+chmod 755 "$STAGING/libexec/graphity"
 
 lipo -create \
-  "$ROOT/target/aarch64-apple-darwin/release/groundgraph-mcp" \
-  "$ROOT/target/x86_64-apple-darwin/release/groundgraph-mcp" \
-  -output "$STAGING/libexec/groundgraph-mcp"
-chmod 755 "$STAGING/libexec/groundgraph-mcp"
+  "$ROOT/target/aarch64-apple-darwin/release/graphity-mcp" \
+  "$ROOT/target/x86_64-apple-darwin/release/graphity-mcp" \
+  -output "$STAGING/libexec/graphity-mcp"
+chmod 755 "$STAGING/libexec/graphity-mcp"
 
 # ---------------------------------------------------------------------------
 # Developer ID signing (issues.md #82). Gated on $GROUNDGRAPH_SIGN_IDENTITY so a
@@ -122,8 +122,8 @@ sign_macho() {
 
 if [ -n "$SIGN_IDENTITY" ]; then
   echo "==> codesigning universal binaries (Developer ID, hardened runtime)"
-  sign_macho "$STAGING/libexec/groundgraph"
-  sign_macho "$STAGING/libexec/groundgraph-mcp"
+  sign_macho "$STAGING/libexec/graphity"
+  sign_macho "$STAGING/libexec/graphity-mcp"
 else
   echo "warning: GROUNDGRAPH_SIGN_IDENTITY unset — shipping an ad-hoc/unsigned binary." >&2
   echo "         macOS Gatekeeper will reject it on download (issues.md #82)." >&2
@@ -155,8 +155,8 @@ EOF
   chmod 755 "$out"
 }
 
-write_wrapper "$STAGING/bin/groundgraph" groundgraph
-write_wrapper "$STAGING/bin/groundgraph-mcp" groundgraph-mcp
+write_wrapper "$STAGING/bin/graphity" graphity
+write_wrapper "$STAGING/bin/graphity-mcp" graphity-mcp
 
 echo "==> copying Dart analyzer sidecar"
 cp "$ROOT/tool/groundgraph_dart_analyzer/README.md" "$STAGING/tool/groundgraph_dart_analyzer/README.md"
@@ -185,20 +185,20 @@ cp "$ROOT/packaging/macos/README-AI-SKILL.md" "$STAGING/README-AI-SKILL.md"
 GIT_REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 cat > "$STAGING/BUILD-INFO.txt" <<EOF
-name: groundgraph
+name: graphity
 version: $VERSION
 package: $PACKAGE_NAME
 git_revision: $GIT_REV
 build_time_utc: $BUILD_TIME
-binaries: macOS universal arm64+x86_64 (groundgraph CLI + groundgraph-mcp)
+binaries: macOS universal arm64+x86_64 (graphity CLI + graphity-mcp)
 sidecar: Dart analyzer source included under tool/groundgraph_dart_analyzer
 EOF
 
 echo "==> verifying package binaries"
-lipo -info "$STAGING/libexec/groundgraph"
-lipo -info "$STAGING/libexec/groundgraph-mcp"
-"$STAGING/bin/groundgraph" --help >/dev/null
-"$STAGING/bin/groundgraph-mcp" --help >/dev/null
+lipo -info "$STAGING/libexec/graphity"
+lipo -info "$STAGING/libexec/graphity-mcp"
+"$STAGING/bin/graphity" --help >/dev/null
+"$STAGING/bin/graphity-mcp" --help >/dev/null
 rm -rf "$STAGING/tool/groundgraph_dart_analyzer/.dart_tool"
 
 # ---------------------------------------------------------------------------
@@ -219,17 +219,17 @@ if [ -n "$NOTARY_PROFILE" ]; then
   NOTARIZE_ZIP="$NOTARIZE_DIR.zip"
   rm -rf "$NOTARIZE_DIR" "$NOTARIZE_ZIP"
   mkdir -p "$NOTARIZE_DIR"
-  cp "$STAGING/libexec/groundgraph" "$NOTARIZE_DIR/groundgraph"
-  cp "$STAGING/libexec/groundgraph-mcp" "$NOTARIZE_DIR/groundgraph-mcp"
+  cp "$STAGING/libexec/graphity" "$NOTARIZE_DIR/graphity"
+  cp "$STAGING/libexec/graphity-mcp" "$NOTARIZE_DIR/graphity-mcp"
   ditto -c -k "$NOTARIZE_DIR" "$NOTARIZE_ZIP"
   xcrun notarytool submit "$NOTARIZE_ZIP" \
     --keychain-profile "$NOTARY_PROFILE" --wait
   rm -rf "$NOTARIZE_DIR" "$NOTARIZE_ZIP"
   echo "==> verifying Gatekeeper assessment (online)"
-  spctl --assess --type execute --verbose=2 "$STAGING/libexec/groundgraph" ||
-    echo "warning: spctl assessment did not pass for groundgraph — inspect the notarytool log above." >&2
-  spctl --assess --type execute --verbose=2 "$STAGING/libexec/groundgraph-mcp" ||
-    echo "warning: spctl assessment did not pass for groundgraph-mcp — inspect the notarytool log above." >&2
+  spctl --assess --type execute --verbose=2 "$STAGING/libexec/graphity" ||
+    echo "warning: spctl assessment did not pass for graphity — inspect the notarytool log above." >&2
+  spctl --assess --type execute --verbose=2 "$STAGING/libexec/graphity-mcp" ||
+    echo "warning: spctl assessment did not pass for graphity-mcp — inspect the notarytool log above." >&2
 else
   echo "note: GROUNDGRAPH_NOTARY_PROFILE unset — skipping notarisation (issues.md #82)." >&2
 fi

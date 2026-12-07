@@ -15,8 +15,8 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
@@ -517,9 +517,9 @@ fn link_data_layer_edges(
                 EdgeKind::References,
                 EdgeSource::LanguageAdapter,
             );
-            edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-            edge.status = groundgraph_core::EdgeStatus::Proposed;
-            edge.confidence = groundgraph_core::Confidence::new(0.75);
+            edge.certainty = graphity_core::EdgeCertainty::Candidate;
+            edge.status = graphity_core::EdgeStatus::Proposed;
+            edge.confidence = graphity_core::Confidence::new(0.75);
             edge.source_file = stmt.source_file.clone();
             edge.evidence_json = meta.java_annotation.as_ref().map(ToString::to_string);
             edges.push(edge);
@@ -537,9 +537,9 @@ fn link_data_layer_edges(
                         EdgeSource::LanguageAdapter,
                     );
                     if method_ids.len() > 1 {
-                        edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-                        edge.status = groundgraph_core::EdgeStatus::Proposed;
-                        edge.confidence = groundgraph_core::Confidence::new(0.5);
+                        edge.certainty = graphity_core::EdgeCertainty::Candidate;
+                        edge.status = graphity_core::EdgeStatus::Proposed;
+                        edge.confidence = graphity_core::Confidence::new(0.5);
                     }
                     edge.source_file = stmt.source_file.clone();
                     edge.evidence_json = Some(serde_json::json!({"resolver":"mybatis_namespace", "namespace":ns,"line":stmt.start_line,"overload_candidates":method_ids.len()}).to_string());
@@ -602,9 +602,9 @@ fn link_data_layer_edges(
                 Some(serde_json::json!({"operation":operation,"columns":columns}).to_string());
             edge.evidence_json = Some(serde_json::json!({"resolver":"sql_table_reference", "line":stmt.start_line, "java_annotation":meta.java_annotation, "syntactic_reference_only":true}).to_string());
             if meta.java_annotation.is_some() {
-                edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-                edge.status = groundgraph_core::EdgeStatus::Proposed;
-                edge.confidence = groundgraph_core::Confidence::new(0.75);
+                edge.certainty = graphity_core::EdgeCertainty::Candidate;
+                edge.status = graphity_core::EdgeStatus::Proposed;
+                edge.confidence = graphity_core::Confidence::new(0.75);
             }
         }
     }
@@ -779,9 +779,9 @@ fn link_mybatis_plus_crud_edges(store: &mut Store, stats: &mut SchemaIndexStats)
                     );
                     edge.id = ArtifactId::new(format!("schema_crud::{}::{table}", call.id));
                     if call.resolution == "candidate" {
-                        edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-                        edge.status = groundgraph_core::EdgeStatus::Proposed;
-                        edge.confidence = groundgraph_core::Confidence::new(0.6);
+                        edge.certainty = graphity_core::EdgeCertainty::Candidate;
+                        edge.status = graphity_core::EdgeStatus::Proposed;
+                        edge.confidence = graphity_core::Confidence::new(0.6);
                     }
                     edge.source_file = Some(call.path.clone());
                     edge.indexer = Some(SCHEMA_INDEXER_NAME.to_string());
@@ -878,8 +878,8 @@ fn link_spring_data_jpa_crud_edges(store: &mut Store, stats: &mut SchemaIndexSta
                 },
             );
             edge.id = ArtifactId::new(format!("schema_jpa_crud::{}::{table}", call.id));
-            edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-            edge.status = groundgraph_core::EdgeStatus::Proposed;
+            edge.certainty = graphity_core::EdgeCertainty::Candidate;
+            edge.status = graphity_core::EdgeStatus::Proposed;
             edge.source_file = Some(call.path.clone());
             edge.indexer = Some(SCHEMA_INDEXER_NAME.to_string());
             edge.metadata_json =
@@ -1015,9 +1015,9 @@ fn link_inline_sql_edges(
                         );
                         edge.source_file = node.path.clone();
                         if java_jdbc {
-                            edge.certainty = groundgraph_core::EdgeCertainty::Candidate;
-                            edge.status = groundgraph_core::EdgeStatus::Proposed;
-                            edge.confidence = groundgraph_core::Confidence::new(0.6);
+                            edge.certainty = graphity_core::EdgeCertainty::Candidate;
+                            edge.status = graphity_core::EdgeStatus::Proposed;
+                            edge.confidence = graphity_core::Confidence::new(0.6);
                             edge.evidence_json = Some(serde_json::json!({"resolver":"java_jdbc_sql_syntax","source_path":node.path,"method":node.id,"operation":"update","binding_unverified":true}).to_string());
                         }
                         let lower = body.to_ascii_lowercase();
@@ -1725,7 +1725,7 @@ fn is_skipped_dir(name: &str) -> bool {
 /// subtree). Two reasons:
 ///
 /// 1. Its name is a never-scan directory ([`SKIP_DIRS`]).
-/// 2. It is a **nested GroundGraph workspace** — a sub-directory (depth > 0) that
+/// 2. It is a **nested Graphity workspace** — a sub-directory (depth > 0) that
 ///    holds its own `.groundgraph.yaml`. Vendored/reference repos (e.g. tailorx
 ///    bundling the Java `platform` under `docs/references/source-repos/`) are
 ///    self-contained workspaces indexed by *their own* `index`; folding their
@@ -5484,7 +5484,7 @@ class ApiEndpoints {
     #[test]
     fn schema_index_skips_nested_groundgraph_workspaces() {
         // A vendored reference repo carries its *own* `.groundgraph.yaml`; it is a
-        // separate GroundGraph workspace, indexed by its own `index`, never folded
+        // separate Graphity workspace, indexed by its own `index`, never folded
         // into the parent graph. Without this, a repo that vendors reference
         // source (e.g. tailorx bundling the Java `platform` under
         // `docs/references/source-repos/`) gets thousands of phantom
@@ -5554,7 +5554,7 @@ class ApiEndpoints {
     /// a multi-byte UTF-8 char. The loop advanced `search_from` by `body.len()`,
     /// landing one byte *before* the closing paren — inside the last char — so
     /// the next `lower[search_from..]` sliced mid-char and panicked
-    /// (`byte index N is not a char boundary`). Indexing GroundGraph's own source
+    /// (`byte index N is not a char boundary`). Indexing Graphity's own source
     /// (a doc string containing '…') tripped this in the wild.
     #[test]
     fn parse_sql_tables_does_not_panic_on_multibyte_char_at_body_end() {
@@ -6068,7 +6068,7 @@ public class SizeSysVO implements Serializable {
     #[test]
     fn synthesizes_external_table_node_for_entityless_sql_ref() {
         // A junction table touched only via raw mapper SQL — no entity, no DDL.
-        // groundgraph must synthesize an `external` DbTable node so the trace from
+        // graphity must synthesize an `external` DbTable node so the trace from
         // the mapper still reaches a table instead of dead-ending.
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();

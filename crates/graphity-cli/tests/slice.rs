@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph slice`.
+//! CLI e2e tests for `graphity slice`.
 
 use std::path::PathBuf;
 
@@ -30,13 +30,13 @@ fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
 
 fn init_and_index(tmp: &std::path::Path) {
     copy_dir(&fixture_path(), tmp);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("index")
@@ -49,7 +49,7 @@ fn slice_outputs_docs_impl_and_tests_human() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["slice", "REQ-WATERMARK-001"])
@@ -66,7 +66,7 @@ fn slice_json_is_machine_readable() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
 
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["slice", "REQ-WATERMARK-001", "--json"])
@@ -86,7 +86,7 @@ fn slice_unknown_requirement_fails_with_message() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["slice", "REQ-NOPE"])

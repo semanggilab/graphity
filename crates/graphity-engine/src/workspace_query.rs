@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
-use groundgraph_store::registry::{Registry, Source, Workspace};
+use graphity_store::registry::{Registry, Source, Workspace};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -728,7 +728,7 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_store::registry::SourceKind;
+    use graphity_store::registry::SourceKind;
 
     /// Workspace `w` with enabled sources `a` and `b` under one temp dir.
     fn registry() -> (tempfile::TempDir, Registry) {

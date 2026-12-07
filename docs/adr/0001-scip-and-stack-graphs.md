@@ -194,7 +194,7 @@ stack-graphs 官方语言规则仅有 `tree-sitter-stack-graphs-python / -javasc
   即 SCIP overlay 在既有 tree-sitter 结构节点上叠加了 **9684 条**高可信 `Calls`/`References` 边（对比启发式 `rust_treesitter` 仅约 580 条 calls，≈8× calls 提升），全部标 `indexer="scip"` → `EdgeConfidence::High`（§D4）。
 - **幂等**：连续两次 `index` 计数稳定（overlay 先 `clear_indexer_outputs("scip")` 再叠加），满足 D4 确定性。
 - **零运行期长驻进程**：摄入只读磁盘 `.scip`，无 LSP 子进程，正面兑现诉求 #2。
-- **回归**：`groundgraph-engine` 与 `groundgraph-cli` 全测通过（CLI 新增 `render_includes_scip_section_when_overlay_ingested_files` / `render_omits_scip_section_when_no_scip_file_on_disk` 覆盖打印分支）。
+- **回归**：`graphity-engine` 与 `graphity-cli` 全测通过（CLI 新增 `render_includes_scip_section_when_overlay_ingested_files` / `render_omits_scip_section_when_no_scip_file_on_disk` 覆盖打印分支）。
 
 ### 8.8 R2 推进：自动调用 + SCIP 权威补空 + LSP 退役（2026-06-04，真实命令输出）
 
@@ -220,7 +220,7 @@ SCIP overlay:
 
 **(d) Python 上游限制（书面记录）。** `scip-python`（实测 0.6.6）对样例仓库产出**空索引（0 documents）**，无法提供精度边。因此 Python 当前**由启发式独撑**（符合上方「补空」语义——SCIP 未覆盖即启发式兜底），待上游修复或换用可用 indexer 后自动恢复 SCIP 权威，无需改代码。
 
-**(e) 回归。** LSP 退役后全量测试绿：`groundgraph-engine` lib 511、`groundgraph-cli` bins 45、集成测试（`lsp_indexers.rs` 重写为「Swift LSP 契约 + go/py/ts/java 结构契约」）全部通过；`index` / overlay 重跑计数稳定（幂等）。
+**(e) 回归。** LSP 退役后全量测试绿：`graphity-engine` lib 511、`graphity-cli` bins 45、集成测试（`lsp_indexers.rs` 重写为「Swift LSP 契约 + go/py/ts/java 结构契约」）全部通过；`index` / overlay 重跑计数稳定（幂等）。
 
 **(f) Dart：scip-dart 验证可用，但 analyzer sidecar 仍为权威（第二个例外）。** `scip_dart`（pub 全局包 1.6.2）实测可在已 `pub get` 的 Dart 项目上一次性产出有效 `index.scip`。本仓 `tool/groundgraph_dart_analyzer` 验证（`enrichment.analyzer=false`，真实输出）：
 

@@ -13,7 +13,7 @@ use std::io::Read;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use groundgraph_store::{IndexReport, SourceBatch, Store};
+use graphity_store::{IndexReport, SourceBatch, Store};
 
 use crate::section_incremental::SectionExtractor;
 use crate::semantic_adapter::{SectionAnalyzer, PROMPT_VERSION, SCHEMA_VERSION};
@@ -336,9 +336,9 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
 /// sources in the workspace (submodules, nested checkouts, revision views).
 /// Pass the result as `IngestOptions.scan.exclude_dirs`.
 pub fn nested_exclusions(
-    registry: &groundgraph_store::registry::Registry,
+    registry: &graphity_store::registry::Registry,
     workspace: &str,
-    source: &groundgraph_store::registry::Source,
+    source: &graphity_store::registry::Source,
 ) -> anyhow::Result<Vec<String>> {
     Ok(registry
         .nested_roots(workspace, &source.id)?
@@ -493,7 +493,7 @@ mod tests {
         let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         write(r.path(), "a.md", "# A\nalpha\n");
         let mut s = store(d.path());
-        let _held = groundgraph_store::WriterLock::try_acquire(&d.path().join("g.sqlite")).unwrap();
+        let _held = graphity_store::WriterLock::try_acquire(&d.path().join("g.sqlite")).unwrap();
         let err = ingest_structural(&mut s, S, r.path(), &IngestOptions::default()).unwrap_err();
         assert!(
             format!("{err:#}").to_lowercase().contains("writer"),

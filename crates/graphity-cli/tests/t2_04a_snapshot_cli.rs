@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::path::Path;
 
 fn cli(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(args)

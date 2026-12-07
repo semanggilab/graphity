@@ -1,5 +1,5 @@
 //! Bounded, opt-in comparison of indexed file hashes with observed source files.
-use groundgraph_store::registry::Source;
+use graphity_store::registry::Source;
 use rusqlite::Transaction;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -200,7 +200,7 @@ pub fn verify(tx: &Transaction<'_>, sources: &[Source]) -> anyhow::Result<Covera
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_store::registry::SourceKind;
+    use graphity_store::registry::SourceKind;
     use rusqlite::Connection;
     use std::path::Path;
 

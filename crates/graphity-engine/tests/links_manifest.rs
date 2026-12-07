@@ -1,14 +1,14 @@
 //! External links manifest tests.
 //!
-//! GroundGraph must be non-invasive: business Markdown, Dart implementation, and
+//! Graphity must be non-invasive: business Markdown, Dart implementation, and
 //! Dart tests are indexed as facts only. Requirement relationships are declared
 //! in `.groundgraph/links.yaml`.
 
-use groundgraph_core::{artifact_id::requirement_id, EdgeKind, NodeKind};
-use groundgraph_engine::checks::{compute_checks, CheckSeverity};
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_engine::init::{init_repository, InitOptions};
-use groundgraph_store::Store;
+use graphity_core::{artifact_id::requirement_id, EdgeKind, NodeKind};
+use graphity_engine::checks::{compute_checks, CheckSeverity};
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_engine::init::{init_repository, InitOptions};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 fn write(path: &std::path::Path, body: &str) {
@@ -98,7 +98,7 @@ fn links_manifest_can_create_requirement_without_frontmatter_doc() {
     .unwrap();
     write(
         &tmp.path().join("docs/notes.md"),
-        "# Plain notes\n\nNo GroundGraph frontmatter is required here.\n",
+        "# Plain notes\n\nNo Graphity frontmatter is required here.\n",
     );
     write(
         &tmp.path().join(".groundgraph/links.yaml"),

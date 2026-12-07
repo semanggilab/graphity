@@ -9,7 +9,7 @@
 ///   a [SidecarErrorResponse]. Mismatched shapes always count as
 ///   failure on the Rust side.
 ///
-/// The batch shape mirrors `groundgraph_core::language_batch::LanguageIndexBatch`
+/// The batch shape mirrors `graphity_core::language_batch::LanguageIndexBatch`
 /// so the Rust engine can ingest sidecar output through the same code
 /// path it uses for the heuristic adapter.
 library;
@@ -44,7 +44,7 @@ class SidecarRequest {
   }
 }
 
-/// Same shape as `groundgraph_core::EdgeKind` (snake_case).
+/// Same shape as `graphity_core::EdgeKind` (snake_case).
 abstract class EdgeKindString {
   static const contains = 'contains';
   static const imports = 'imports';
@@ -57,7 +57,7 @@ abstract class EdgeKindString {
   static const subscribesStream = 'subscribes_stream';
 }
 
-/// Same shape as `groundgraph_core::NodeKind` (snake_case).
+/// Same shape as `graphity_core::NodeKind` (snake_case).
 abstract class NodeKindString {
   static const file = 'file';
   static const dartClass = 'dart_class';

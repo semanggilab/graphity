@@ -1,5 +1,5 @@
-//! #116 — `groundgraph doctor`: probe the external tools and artefacts
-//! GroundGraph relies on (git, SCIP indexers, Dart, the graph.db, the config)
+//! #116 — `graphity doctor`: probe the external tools and artefacts
+//! Graphity relies on (git, SCIP indexers, Dart, the graph.db, the config)
 //! and report which are present, so "language X has 0 symbols" can be
 //! attributed to a missing tool rather than empty code.
 //!
@@ -111,7 +111,7 @@ fn check_graph_db(repo_root: &Path) -> DoctorCheck {
         DoctorCheck {
             name: "graph.db — indexed graph store".into(),
             ok: false,
-            detail: "no .groundgraph/graph.db — run `groundgraph index`".into(),
+            detail: "no .groundgraph/graph.db — run `graphity index`".into(),
         }
     }
 }
@@ -122,10 +122,10 @@ fn check_config(repo_root: &Path) -> DoctorCheck {
         return DoctorCheck {
             name: ".groundgraph.yaml — workspace config".into(),
             ok: false,
-            detail: "no .groundgraph.yaml — run `groundgraph init`".into(),
+            detail: "no .groundgraph.yaml — run `graphity init`".into(),
         };
     }
-    match groundgraph_engine::config::load_config(repo_root) {
+    match graphity_engine::config::load_config(repo_root) {
         Ok(_) => DoctorCheck {
             name: ".groundgraph.yaml — workspace config".into(),
             ok: true,

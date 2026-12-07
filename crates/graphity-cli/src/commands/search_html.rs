@@ -1,5 +1,5 @@
 //! P6.1–P6.4 — Self-contained HTML renderer for
-//! `groundgraph search --format html`.
+//! `graphity search --format html`.
 //!
 //! The output is a **search-centric reader**, not a full-graph dump:
 //!
@@ -19,7 +19,7 @@
 //! - JSON sanitised so `</script>` inside snippets cannot escape.
 
 use anyhow::Result;
-use groundgraph_engine::search::SearchHtmlPayload;
+use graphity_engine::search::SearchHtmlPayload;
 
 pub fn render_html(payload: &SearchHtmlPayload) -> Result<String> {
     let json = serde_json::to_string(payload)?;
@@ -49,7 +49,7 @@ const STATIC_TEMPLATE: &str = r#"<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GroundGraph Search Reader</title>
+  <title>Graphity Search Reader</title>
   <style>
     :root {
       --bg: #f7f7f4;
@@ -272,7 +272,7 @@ const STATIC_TEMPLATE: &str = r#"<html lang="zh-CN">
 </head>
 <body>
 <header class="toolbar">
-  <h1>GroundGraph Search</h1>
+  <h1>Graphity Search</h1>
   <span class="q" id="hdr-query"></span>
   <span class="tokens" id="hdr-tokens"></span>
   <span class="stats" id="hdr-stats"></span>

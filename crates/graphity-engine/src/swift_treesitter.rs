@@ -28,7 +28,7 @@ use crate::treesitter::{
     body_from_field, name_from_field, no_call_test, no_src_roots, no_text, node_text, normalise_ws,
     CallKind, LangSpec, RefKind, SymKind, TestKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 pub(crate) fn swift_language() -> tree_sitter::Language {
     tree_sitter_swift::LANGUAGE.into()

@@ -10,9 +10,9 @@
 use std::fs;
 use std::path::Path;
 
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions};
-use groundgraph_engine::treesitter::{index_repo_with_spec, spec_for_language, TsIndexOptions};
-use groundgraph_store::Store;
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions};
+use graphity_engine::treesitter::{index_repo_with_spec, spec_for_language, TsIndexOptions};
+use graphity_store::Store;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -127,7 +127,7 @@ fn index_schema_fingerprint(src: &str) -> (usize, usize, usize, usize) {
         fs::write(root.join("src").join(name), src).unwrap();
     }
     let mut store = fresh_store(root);
-    let stats = groundgraph_engine::schema_indexer::index_schema_into(&mut store, root)
+    let stats = graphity_engine::schema_indexer::index_schema_into(&mut store, root)
         .expect("schema indexing must not error");
     (
         stats.files_scanned,
@@ -158,7 +158,7 @@ proptest! {
     /// #52 tokenise_keywords) must be total and deterministic on any string.
     #[test]
     fn pure_scanners_are_total_and_deterministic(s in ".{0,200}") {
-        use groundgraph_engine::similarity::{normalize, Language};
+        use graphity_engine::similarity::{normalize, Language};
         for lang in [
             Language::Python, Language::Dart, Language::Rust, Language::Go,
             Language::Swift, Language::TypeScript, Language::Java,
@@ -166,8 +166,8 @@ proptest! {
         ] {
             prop_assert_eq!(normalize(lang, &s), normalize(lang, &s));
         }
-        let a = groundgraph_engine::search::tokenise_keywords(&s);
-        let b = groundgraph_engine::search::tokenise_keywords(&s);
+        let a = graphity_engine::search::tokenise_keywords(&s);
+        let b = graphity_engine::search::tokenise_keywords(&s);
         prop_assert_eq!(a, b);
     }
 }

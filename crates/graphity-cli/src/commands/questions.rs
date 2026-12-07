@@ -1,9 +1,9 @@
-//! `groundgraph questions` — P19 clarifying-questions report.
+//! `graphity questions` — P19 clarifying-questions report.
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::questions::{analyze_questions, QuestionsOptions, QuestionsReport};
+use graphity_engine::questions::{analyze_questions, QuestionsOptions, QuestionsReport};
 
 use super::output::TextJsonFormat;
 
@@ -31,7 +31,7 @@ pub fn run(args: QuestionsRunArgs) -> Result<()> {
 }
 
 fn print_text(r: &QuestionsReport) {
-    println!("GroundGraph questions (P19 · AI 澄清问题包)");
+    println!("Graphity questions (P19 · AI 澄清问题包)");
     println!("总计 {} 条问题", r.stats.total_questions);
     for (cat, n) in &r.stats.by_category {
         println!("  · {cat}: {n}");
@@ -58,6 +58,6 @@ fn print_text(r: &QuestionsReport) {
     }
     println!();
     println!(
-        "提示: 这份列表是给 AI 助手或评审者读的 — 它不会自动决定 accept / reject。每条问题都附带 artifact id，可以用 `groundgraph graph --focus <id>` 查看上下文。"
+        "提示: 这份列表是给 AI 助手或评审者读的 — 它不会自动决定 accept / reject。每条问题都附带 artifact id，可以用 `graphity graph --focus <id>` 查看上下文。"
     );
 }

@@ -1,10 +1,10 @@
 //! Integration tests for the store repository APIs.
 
-use groundgraph_core::{
+use graphity_core::{
     ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Evidence, EvidenceKind, Node, NodeKind,
     SymbolRange,
 };
-use groundgraph_store::{FileIndexEntry, FulltextRow, Store};
+use graphity_store::{FileIndexEntry, FulltextRow, Store};
 use tempfile::TempDir;
 
 fn fresh_store() -> (TempDir, Store) {
@@ -396,7 +396,7 @@ fn file_index_upserts_and_reads_back_hash() {
 #[test]
 fn evidence_can_round_trip_every_kind() {
     let (_tmp, mut store) = fresh_store();
-    use groundgraph_core::EvidenceKind;
+    use graphity_core::EvidenceKind;
     for (idx, kind) in [
         EvidenceKind::DocSection,
         EvidenceKind::DartDocComment,
@@ -431,7 +431,7 @@ fn evidence_can_round_trip_every_kind() {
 #[test]
 fn edges_can_round_trip_every_kind_and_source_and_status() {
     let (_tmp, mut store) = fresh_store();
-    use groundgraph_core::{EdgeAssertion, EdgeKind, EdgeSource};
+    use graphity_core::{EdgeAssertion, EdgeKind, EdgeSource};
     let kinds = [
         EdgeKind::Contains,
         EdgeKind::Imports,
@@ -455,7 +455,7 @@ fn edges_can_round_trip_every_kind_and_source_and_status() {
         );
         // Toggle status to Deprecated to cover both states.
         if idx % 2 == 0 {
-            edge.status = groundgraph_core::EdgeStatus::Deprecated;
+            edge.status = graphity_core::EdgeStatus::Deprecated;
         }
         store.upsert_edge(&edge).unwrap();
         let reloaded = store.list_edges_by_kind(*kind).unwrap();
@@ -469,7 +469,7 @@ fn edges_can_round_trip_every_kind_and_source_and_status() {
 #[test]
 fn list_all_nodes_returns_every_inserted_kind() {
     let (_tmp, mut store) = fresh_store();
-    use groundgraph_core::NodeKind;
+    use graphity_core::NodeKind;
     let kinds = [
         NodeKind::File,
         NodeKind::Requirement,
@@ -915,7 +915,7 @@ fn fulltext_rebuild_then_match_ranks_bodies_by_bm25() {
 #[test]
 fn repeated_fulltext_rebuilds_stay_queryable_after_optimize() {
     // Regression for issues3.md #138: every rebuild ends with an FTS5
-    // `'optimize'` merge. Simulate many `groundgraph index` runs and assert the
+    // `'optimize'` merge. Simulate many `graphity index` runs and assert the
     // content layer keeps returning correct, single-hit matches — i.e. the
     // optimize step neither errors nor corrupts the segment merge.
     let (_tmp, mut store) = fresh_store();

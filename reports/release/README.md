@@ -42,7 +42,7 @@ vub: java_method(11423) file(3112) java_class(2452) java_interface(635) java_con
 ## 复现方式
 
 ```bash
-cargo build -p groundgraph-cli --release
+cargo build -p graphity-cli --release
 bash scripts/release_scan.sh pixcraft-app    /Users/qjs/Code/My/bean/pixcraft-app     dart
 bash scripts/release_scan.sh pixcraft-landing /Users/qjs/Code/My/bean/pixcraft-landing typescript
 bash scripts/release_scan.sh atagent          /Users/qjs/Code/Projects/atagent          python

@@ -11,7 +11,7 @@ Graphity connects source code, documents, requirements, concepts, architecture a
 
 **English** · [简体中文](README.zh-CN.md) · [Bahasa Indonesia](README.id-ID.md)
 
-> **Status: T1 stage, tagged v0.1.0; no packaged binaries are documented here.** Graphity is built on the GroundGraph foundation (see [Credits](#credits-and-upstream)). The crates, CLI binaries (`groundgraph`, `groundgraph-mcp`), config file and `.groundgraph/` cache directory still carry the upstream name until the planned rename to `graphity-*` is done; command examples below use the names that exist today.
+> **Status: T1 stage, tagged v0.1.0; no packaged binaries are documented here.** Graphity is built on the Graphity foundation (see [Credits](#credits-and-upstream)). The crates, CLI binaries (`graphity`, `graphity-mcp`), config file and `.groundgraph/` cache directory still carry the upstream name until the planned rename to `graphity-*` is done; command examples below use the names that exist today.
 
 </div>
 
@@ -67,25 +67,25 @@ How to read it (solid lines exist today; dashed lines are optional or planned):
 - **Normalize → resolve → write** — identities are canonicalized, relationships and evidence are reconciled (contradictions are flagged, not merged), and a single writer per workspace commits atomically with FTS updates. A generation is published only after a successful commit.
 - **Query** — reads only committed snapshots, applies scope first, and returns bounded results with freshness and evidence.
 
-### Combining GroundGraph and Graphify
+### Combining Graphity and Graphify
 
-<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity builds on GroundGraph for structural extraction and adopts the semantic-extraction concept from Graphify." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity builds on Graphity for structural extraction and adopts the semantic-extraction concept from Graphify." width="420"></p>
 
 Graphity merges two ideas into one engine:
 
-- **From GroundGraph** — structural extraction in native Rust (tree-sitter, document scanners), the evidence-linked SQLite graph, search and impact analysis. This is the code foundation Graphity is built on.
+- **From Graphity** — structural extraction in native Rust (tree-sitter, document scanners), the evidence-linked SQLite graph, search and impact analysis. This is the code foundation Graphity is built on.
 - **From Graphify** — the concept of *semantic extraction*: using a model to pull concepts and relationships out of prose-like content. Graphity adopts the concept behind a provider adapter. Model output is always a grounded *candidate*, never a fact, and runs under budgets and policy.
 
 A unified relationship resolver then links code, documents, requirements and tests, and an incremental delta engine persists only what changed. No Graphify code or API is integrated or audited yet; today only generic local command workers are supported.
 
 ### Layers
 
-<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: an extension layer on the GroundGraph foundation, targeted as a drop-in replacement for GroundGraph." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: an extension layer on the Graphity foundation, targeted as a drop-in replacement for Graphity." width="420"></p>
 
-Graphity is built on the GroundGraph foundation and is targeted as a **drop-in replacement for GroundGraph**: it keeps the foundation's capabilities and adds its own extension layer on top. Until the crate and binary rename lands, the upstream names remain and drop-in compatibility is a goal, not a verified claim.
+Graphity is built on the Graphity foundation and is targeted as a **drop-in replacement for Graphity**: it keeps the foundation's capabilities and adds its own extension layer on top. Until the crate and binary rename lands, the upstream names remain and drop-in compatibility is a goal, not a verified claim.
 
 - **Graphity Extension Layer** — workspace and project management, the incremental delta controller, cross-project relationship resolution, query scope and access control, and (planned, T2) a branch/worktree manager.
-- **GroundGraph Foundation** — core model and evidence, code and document extraction, analysis and search, requirement tracing, and test/impact analysis.
+- **Graphity Foundation** — core model and evidence, code and document extraction, analysis and search, requirement tracing, and test/impact analysis.
 - **Storage** — one SQLite knowledge graph per workspace with FTS5 and evidence.
 
 Interfaces: CLI and MCP exist today; REST and the SDK are planned for T3. The first diagram lists "SQLite / LadybugDB" as storage; SQLite + FTS5 is the only authoritative store in the current plan, and an alternative graph store is not committed.
@@ -155,17 +155,17 @@ Battle-tested on large codebases across languages: Redis (C, ~200k lines) indexe
 
 ## Install
 
-Graphity has no published binary release yet; build from source. (The upstream GroundGraph release binaries are a different product and are not Graphity.)
+Graphity has no published binary release yet; build from source. (The upstream Graphity release binaries are a different product and are not Graphity.)
 
 ### Build from source
 
-Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; the existing Rust library import names and the `groundgraph` / `groundgraph-mcp` executables remain unchanged for compatibility:
+Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; the existing Rust library import names and the `graphity` / `graphity-mcp` executables remain unchanged for compatibility:
 
 ```bash
 git clone git@github.com:semanggilab/graphity.git
 cd graphity
 
-# Install the CLI (`groundgraph`) and the MCP server (`groundgraph-mcp`).
+# Install the CLI (`graphity`) and the MCP server (`graphity-mcp`).
 # `--locked` honours the committed Cargo.lock so the build is reproducible.
 cargo install --locked --path crates/graphity-cli
 cargo install --locked --path crates/graphity-mcp   # optional, for AI agents
@@ -179,19 +179,19 @@ cargo build --release
 ```bash
 cd /path/to/your/repo
 
-groundgraph init                    # create .groundgraph.yaml + .groundgraph/graph.db
-groundgraph index                   # index docs + code into the graph
-groundgraph install --agent cursor,claude # write local MCP config for agents
-groundgraph watch                   # re-index when repository files change
+graphity init                    # create .groundgraph.yaml + .groundgraph/graph.db
+graphity index                   # index docs + code into the graph
+graphity install --agent cursor,claude # write local MCP config for agents
+graphity watch                   # re-index when repository files change
 
-groundgraph search "parse sql tables" # ranked, evidence-backed hits
-groundgraph dead-code                 # unreachable symbols, with reasons
-groundgraph trace UserController      # full downstream chain of an endpoint
-groundgraph propose                   # AI business-logic evidence pack (+ prompt)
-groundgraph dashboard                 # one-file offline HTML management panel
+graphity search "parse sql tables" # ranked, evidence-backed hits
+graphity dead-code                 # unreachable symbols, with reasons
+graphity trace UserController      # full downstream chain of an endpoint
+graphity propose                   # AI business-logic evidence pack (+ prompt)
+graphity dashboard                 # one-file offline HTML management panel
 ```
 
-Graphity's graph cache stays under `.groundgraph/`. Delete that directory to start clean. `groundgraph install` may write agent configuration files such as `.cursor/mcp.json` or `.mcp.json`, but Graphity never annotates or rewrites your source files.
+Graphity's graph cache stays under `.groundgraph/`. Delete that directory to start clean. `graphity install` may write agent configuration files such as `.cursor/mcp.json` or `.mcp.json`, but Graphity never annotates or rewrites your source files.
 
 ## Use as a Rust library
 
@@ -205,12 +205,12 @@ during the `0.x` series.
 anyhow = "1"
 
 # Git dependency (no crates.io release; crate name pending the graphity-* rename):
-groundgraph-engine = { git = "https://github.com/semanggilab/graphity", package = "groundgraph-engine" }
+graphity-engine = { git = "https://github.com/semanggilab/graphity", package = "graphity-engine" }
 
 ```
 
 ```rust
-use groundgraph_engine::prelude::*;
+use graphity_engine::prelude::*;
 
 fn main() -> anyhow::Result<()> {
     let repo_root = std::env::current_dir()?;
@@ -229,25 +229,25 @@ fn main() -> anyhow::Result<()> {
 
 Crate layering:
 
-- `groundgraph-core` — graph model, evidence and language batch types.
-- `groundgraph-store` — SQLite-backed graph store.
-- `groundgraph-engine` — high-level workflows for init, index, search, checks,
+- `graphity-core` — graph model, evidence and language batch types.
+- `graphity-store` — SQLite-backed graph store.
+- `graphity-engine` — high-level workflows for init, index, search, checks,
   impact, context packs and analysis reports.
 
 ## Graphity workspace onboarding (T1 preview)
 
 Build and run the pinned Rust workspace (`cargo build --locked -p
-groundgraph-cli`) or use an independently verified binary. Create the registry
+graphity-cli`) or use an independently verified binary. Create the registry
 outside your source directory; `$GRAPHITY_HOME` defaults to `~/.graphity` and
 must be private to the current user. For example:
 
 ```sh
-groundgraph workspace create my-workspace
-groundgraph project add --workspace my-workspace my-project
-groundgraph source add --workspace my-workspace --project my-project \
+graphity workspace create my-workspace
+graphity project add --workspace my-workspace my-project
+graphity source add --workspace my-workspace --project my-project \
   --name docs --path /absolute/path/to/docs --kind documentation
-groundgraph ingest --workspace my-workspace --source docs --mode structural
-groundgraph query --workspace my-workspace --verify-freshness "search terms"
+graphity ingest --workspace my-workspace --source docs --mode structural
+graphity query --workspace my-workspace --verify-freshness "search terms"
 ```
 
 Omit `--project` when adding a source to make it shared within the workspace.
@@ -257,7 +257,7 @@ inspect the source. Model workers are optional and never called by this example.
 
 ## Graphity ingest (T1 preview)
 
-`groundgraph ingest --workspace <ws> --source <source> [--json]` incrementally
+`graphity ingest --workspace <ws> --source <source> [--json]` incrementally
 indexes the text and structured documents (Markdown, text, HTML, JSON, YAML,
 TOML, XML, SQL) of a source registered in the Graphity registry
 (`$GRAPHITY_HOME` or `~/.graphity/registry.sqlite`; the graph lives under
@@ -285,13 +285,13 @@ given. The legacy GroundGraph-derived code indexers (`index`, `schema-index`, ..
 use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
 only generic command workers are supported.
 
-`groundgraph query --workspace <ws> [--project <project>] [--source <source>]
+`graphity query --workspace <ws> [--project <project>] [--source <source>]
 [--limit N] [--max-depth N] [--cursor <cursor>] [--verify-freshness] <query>` searches the registered
 workspace and emits JSON. Project and source filters intersect; shared sources
 are included with a project unless a source filter excludes them. Results and
 traversal are bounded, evidence IDs are scope-filtered, and cursors are tied to
 the query scope and graph generation. The same service is available through the
-MCP `query_graph` tool when running `groundgraph-mcp --graphity`; that mode
+MCP `query_graph` tool when running `graphity-mcp --graphity`; that mode
 excludes legacy repository-scoped tools. By default freshness is `unknown` (or
 `stale` when a known change is detected), results are partial, and the CLI exits
 4. Opt in with `--verify-freshness` or MCP `verify_freshness: true` to compare
@@ -315,14 +315,14 @@ worker and reports per-source failures and partial coverage.
 
 ### Workspace backup and recovery
 
-With writers stopped where practical, run `groundgraph backup --workspace <ws>
+With writers stopped where practical, run `graphity backup --workspace <ws>
 <new-bundle-directory>` to snapshot that workspace's registry metadata and graph,
 including declarations and committed WAL data. The destination must not exist;
 it is created with owner-only permissions. Backup takes SQLite writer locks and
 fails if they cannot be acquired. It excludes source files and other workspaces.
 Treat the bundle as sensitive: permissions do not encrypt it.
 
-Run `groundgraph restore <bundle-directory> <new-home-directory>` to restore to
+Run `graphity restore <bundle-directory> <new-home-directory>` to restore to
 a separate, non-existing location. Restore validates checksums, SQLite integrity,
 foreign keys, and the workspace identity before copying. Checksums detect
 accidental changes; they do not authenticate a bundle from an untrusted source.
@@ -342,7 +342,7 @@ backup until the upgrade is accepted.
 
 ## Command reference
 
-Run `groundgraph --help` (or `groundgraph <command> --help`) for the full, authoritative list. The most-used commands:
+Run `graphity --help` (or `graphity <command> --help`) for the full, authoritative list. The most-used commands:
 
 | Area | Command | What it does |
 | --- | --- | --- |
@@ -365,7 +365,7 @@ Run `groundgraph --help` (or `groundgraph <command> --help`) for the full, autho
 | Dart | Bundled **analyzer sidecar** (domain-aware: Riverpod / Hive / navigation / IAP) | Dart |
 | Docs | Markdown / RST / AsciiDoc / requirements / ADR | `.md`, `.mdx`, `.rst`, `.adoc` |
 
-Select languages in `.groundgraph.yaml` (the unified `languages:` selector) and re-run `groundgraph index`.
+Select languages in `.groundgraph.yaml` (the unified `languages:` selector) and re-run `graphity index`.
 
 ### Optional precision overlay (SCIP)
 
@@ -384,14 +384,14 @@ A missing or failing indexer is a clear, non-fatal "structure-only" note — nev
 
 ## MCP integration
 
-`groundgraph-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the graph (search, subgraph, impact, context packs, dead-code, …) to AI agents. It speaks **MCP over stdio** (the standard local-server transport — not SSE/HTTP), so point any stdio-capable MCP client at the binary:
+`graphity-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the graph (search, subgraph, impact, context packs, dead-code, …) to AI agents. It speaks **MCP over stdio** (the standard local-server transport — not SSE/HTTP), so point any stdio-capable MCP client at the binary:
 
 ```jsonc
 {
   "mcpServers": {
-    "groundgraph": {
+    "graphity": {
       "type": "stdio",
-      "command": "groundgraph-mcp",
+      "command": "graphity-mcp",
       "args": ["--repo-root", "/path/to/your/repo"]
     }
   }
@@ -401,29 +401,29 @@ A missing or failing indexer is a clear, non-fatal "structure-only" note — nev
 Prepare the repository first:
 
 ```bash
-groundgraph --repo-root /path/to/your/repo init
-groundgraph --repo-root /path/to/your/repo index
+graphity --repo-root /path/to/your/repo init
+graphity --repo-root /path/to/your/repo index
 ```
 
 Or let Graphity write supported agent config for you:
 
 ```bash
 # Project-local MCP config for Cursor and Claude Code.
-groundgraph --repo-root /path/to/your/repo install --agent cursor,claude
+graphity --repo-root /path/to/your/repo install --agent cursor,claude
 
 # Codex CLI has no project-local MCP config; install it globally.
-groundgraph --repo-root /path/to/your/repo install --location global --agent codex
+graphity --repo-root /path/to/your/repo install --location global --agent codex
 ```
 
-Run `groundgraph --repo-root /path/to/your/repo watch` during active work to poll repository files and re-run `index` after debounced changes. Generated/cache directories such as `.groundgraph/`, `.git/`, `target/`, `node_modules/`, `build/` and `dist/` are ignored.
+Run `graphity --repo-root /path/to/your/repo watch` during active work to poll repository files and re-run `index` after debounced changes. Generated/cache directories such as `.groundgraph/`, `.git/`, `target/`, `node_modules/`, `build/` and `dist/` are ignored.
 
-The server advertises seven tools: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, and `check_drift`. For agent reviews of uncommitted tracked changes, call `impact` with `worktree: true` so the MCP path matches `groundgraph impact --worktree`.
+The server advertises seven tools: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, and `check_drift`. For agent reviews of uncommitted tracked changes, call `impact` with `worktree: true` so the MCP path matches `graphity impact --worktree`.
 
 See [Graphity for agents and MCP clients](docs/agent-mcp.md) for copyable client config, tool-selection guidance, and recommended agent policy.
 
 ## Configuration
 
-`groundgraph init` writes a `.groundgraph.yaml` you can edit. Key sections:
+`graphity init` writes a `.groundgraph.yaml` you can edit. Key sections:
 
 ```yaml
 storage:
@@ -448,12 +448,12 @@ enrichment:
 
 ```
 crates/
-├── groundgraph-core      # graph domain model: nodes, edges, evidence, ids
-├── groundgraph-store     # SQLite store + migrations (the .groundgraph/graph.db)
-├── groundgraph-engine    # indexers, scanners, search, analyses (the brains)
-├── groundgraph-lang-dart # Dart language support
-├── groundgraph-cli       # the `groundgraph` CLI
-└── groundgraph-mcp      # the `groundgraph-mcp` server
+├── graphity-core      # graph domain model: nodes, edges, evidence, ids
+├── graphity-store     # SQLite store + migrations (the .groundgraph/graph.db)
+├── graphity-engine    # indexers, scanners, search, analyses (the brains)
+├── graphity-lang-dart # Dart language support
+├── graphity-cli       # the `graphity` CLI
+└── graphity-mcp      # the `graphity-mcp` server
 ```
 
 `index` runs structural passes (tree-sitter / Dart) first, then an optional SCIP overlay binds precise edges onto the symbols that already exist. Read commands open the store and query the graph — they idempotently ensure performance indexes on open, so queries stay fast even right after a binary upgrade.
@@ -488,7 +488,7 @@ Licensed under either of
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
-at your option — the same license as GroundGraph. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+at your option — the same license as Graphity. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
 
 ### Migration review gate
 

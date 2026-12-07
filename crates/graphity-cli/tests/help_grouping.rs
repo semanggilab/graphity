@@ -5,7 +5,7 @@ use assert_cmd::Command;
 
 #[test]
 fn top_help_groups_subcommands_by_category() {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .arg("--help")
         .assert()
@@ -27,7 +27,7 @@ fn top_help_groups_subcommands_by_category() {
 
 #[test]
 fn index_help_has_examples() {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .args(["index", "--help"])
         .assert()
@@ -38,14 +38,14 @@ fn index_help_has_examples() {
         "index --help should show an Examples block: {help}"
     );
     assert!(
-        help.contains("groundgraph index"),
+        help.contains("graphity index"),
         "the examples should reference the command: {help}"
     );
 }
 
 #[test]
 fn search_help_has_examples() {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .args(["search", "--help"])
         .assert()
@@ -59,7 +59,7 @@ fn search_help_has_examples() {
 
 #[test]
 fn impact_help_has_examples() {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .args(["impact", "--help"])
         .assert()
@@ -75,7 +75,7 @@ fn impact_help_has_examples() {
 fn top_help_lists_environment_variables() {
     // #234 — the Environment section is generated from env::REGISTRY, so a
     // representative user-facing variable must appear on the top-level --help.
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .arg("--help")
         .assert()
@@ -104,7 +104,7 @@ fn top_help_lists_environment_variables() {
 fn top_help_admits_verbose_and_quiet_global_flags() {
     // #127 — `-v` / `-q` are global flags so they appear on the top-level
     // --help Options block regardless of the chosen subcommand.
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .arg("--help")
         .assert()

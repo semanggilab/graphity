@@ -6,8 +6,8 @@
 //! write→read round-trip is lossless and `upsert` is idempotent regardless of
 //! the byte content SQLite has to store.
 
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_store::Store;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -95,7 +95,7 @@ proptest! {
             EdgeKind::Calls,
             EdgeSource::ExternalManifest,
         );
-        edge.confidence = groundgraph_core::Confidence::new(confidence);
+        edge.confidence = graphity_core::Confidence::new(confidence);
         edge.evidence_json = evidence_json;
         edge.source_file = source_file;
         edge.indexer = indexer;

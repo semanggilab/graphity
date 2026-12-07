@@ -1,7 +1,7 @@
 //! `dead_code` — dead code report with confidence buckets.
 
 use anyhow::{bail, Context, Result};
-use groundgraph_engine::{analyze_dead_code, DeadCodeConfidence, DeadCodeOptions};
+use graphity_engine::{analyze_dead_code, DeadCodeConfidence, DeadCodeOptions};
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -12,7 +12,7 @@ use super::{object_schema, resolve_repo_root};
 pub fn descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "dead_code",
-        description: "Report symbols that the GroundGraph graph cannot reach from \
+        description: "Report symbols that the Graphity graph cannot reach from \
             any configured entry point (main / routes / providers / tests \
             / public_api_roots / Flutter lifecycle). Output bucketed by \
             confidence — High / Medium / Low — with human-readable \
@@ -69,7 +69,7 @@ pub fn call(server: &Server, args: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use groundgraph_engine::{DeadCodeReport, DeadCodeStats, DEAD_CODE_SCHEMA_VERSION};
+    use graphity_engine::{DeadCodeReport, DeadCodeStats, DEAD_CODE_SCHEMA_VERSION};
 
     /// v0.3.0-A Phase 4 — `serde_json::to_value(&report)` is the only
     /// transformation the MCP tool performs, so verifying it carries

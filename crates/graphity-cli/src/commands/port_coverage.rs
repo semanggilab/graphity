@@ -1,18 +1,18 @@
-//! `groundgraph port-coverage` — porting coverage ledger (P24 gap #4).
+//! `graphity port-coverage` — porting coverage ledger (P24 gap #4).
 //!
 //! Diffs two prebuilt graph databases by symbol name to show what has been
 //! ported from a source project into a target rewrite, and what is missing.
 //!
 //! ```text
-//! groundgraph port-coverage --source-db old/.groundgraph/graph.db \
+//! graphity port-coverage --source-db old/.groundgraph/graph.db \
 //!                         --target-db new/.groundgraph/graph.db
-//! groundgraph port-coverage --source-db a.db --target-db b.db --json
+//! graphity port-coverage --source-db a.db --target-db b.db --json
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::port_coverage::{
+use graphity_engine::port_coverage::{
     analyze_port_coverage, load_port_map, PortCoverageOptions, PortCoverageReport,
 };
 
@@ -75,7 +75,7 @@ fn print_human(report: &PortCoverageReport) {
     println!("仅比较结构和名称；未验证业务行为等价，不能作为迁移验收。");
     let s = &report.stats;
     println!(
-        "GroundGraph 名称匹配账本 (schema v{})",
+        "Graphity 名称匹配账本 (schema v{})",
         report.schema_version
     );
     println!(

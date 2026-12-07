@@ -1,10 +1,10 @@
 //! V09 across registered projects, including a source disabled after indexing.
 use assert_cmd::Command;
-use groundgraph_store::registry::{Registry, SourceKind};
+use graphity_store::registry::{Registry, SourceKind};
 use serde_json::Value;
 
 fn ingest(home: &std::path::Path, source: &str) -> Value {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(["ingest", "--workspace", "ws", "--source", source, "--json"])
@@ -57,7 +57,7 @@ fn registered_cross_project_reference_excludes_disabled_source() {
     assert_eq!(disabled["references"]["resolved"], 0);
     assert_eq!(disabled["references"]["unresolved"], 1);
     let ws = reg.resolve_workspace("ws").unwrap();
-    let store = groundgraph_store::Store::open(reg.workspace_db_path(&ws)).unwrap();
+    let store = graphity_store::Store::open(reg.workspace_db_path(&ws)).unwrap();
     let active = reg
         .list_sources("ws", None)
         .unwrap()

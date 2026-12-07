@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph check` and `groundgraph context`.
+//! CLI e2e tests for `graphity check` and `graphity context`.
 
 use std::path::{Path, PathBuf};
 
@@ -30,13 +30,13 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn init_and_index(tmp: &Path) {
     copy_dir(&fixture_path(), tmp);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp)
         .arg("index")
@@ -48,7 +48,7 @@ fn init_and_index(tmp: &Path) {
 fn check_on_clean_fixture_reports_no_findings() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["check"])
@@ -65,14 +65,14 @@ fn check_reports_broken_manifest_link() {
     let original = std::fs::read_to_string(&links_path).unwrap();
     let edited = original.replace("AutoPlacementService", "MissingService");
     std::fs::write(&links_path, edited).unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .arg("index")
         .assert()
         .success();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["check"])
@@ -86,7 +86,7 @@ fn check_reports_broken_manifest_link() {
 fn check_json_is_machine_readable() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
-    let out = Command::cargo_bin("groundgraph")
+    let out = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["check", "--json"])
@@ -104,7 +104,7 @@ fn check_json_is_machine_readable() {
 fn context_pack_json_has_slice_and_snippets() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
-    let out = Command::cargo_bin("groundgraph")
+    let out = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["context", "REQ-WATERMARK-001", "--json"])

@@ -10,7 +10,7 @@ use crate::treesitter::{
     no_src_roots, no_test_of, no_text, node_text, resolve_c_include, strip_quotes, CallKind,
     LangSpec, RefKind, SymKind,
 };
-use groundgraph_core::NodeKind;
+use graphity_core::NodeKind;
 
 fn c_language() -> tree_sitter::Language {
     tree_sitter_c::LANGUAGE.into()

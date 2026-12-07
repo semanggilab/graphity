@@ -21,8 +21,8 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_core::language_batch::LanguageIndexBatch;
-use groundgraph_store::Store;
+use graphity_core::language_batch::LanguageIndexBatch;
+use graphity_store::Store;
 
 use crate::dart_indexer::ingest_language_batch_minimal;
 use crate::treesitter::{self, TsIndexOptions};
@@ -173,7 +173,7 @@ pub fn index_typescript(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::NodeKind;
+    use graphity_core::NodeKind;
     use std::path::Path;
     use tempfile::tempdir;
 
@@ -276,7 +276,7 @@ mod tests {
 
         let edges = store.list_all_edges().unwrap();
         let cross = edges.iter().any(|e| {
-            e.kind == groundgraph_core::EdgeKind::Imports
+            e.kind == graphity_core::EdgeKind::Imports
                 && e.from_id.as_str() == "file::src/index.ts"
                 && e.to_id.as_str() == "file::src/Button.tsx"
         });
@@ -340,7 +340,7 @@ mod tests {
         // `.js` → `.ts` import resolves across the extension boundary.
         let edges = store.list_all_edges().unwrap();
         let cross = edges.iter().any(|e| {
-            e.kind == groundgraph_core::EdgeKind::Imports
+            e.kind == graphity_core::EdgeKind::Imports
                 && e.from_id.as_str() == "file::src/app.js"
                 && e.to_id.as_str() == "file::src/util.ts"
         });
@@ -353,7 +353,7 @@ mod tests {
     #[test]
     fn emits_heuristic_call_edges_across_ts_js() {
         use crate::EdgeConfidence;
-        use groundgraph_core::EdgeKind;
+        use graphity_core::EdgeKind;
         let tmp = tempdir().unwrap();
         let root = tmp.path();
         for (rel, body) in [
@@ -404,7 +404,7 @@ mod tests {
     /// `export default { methods: { … } }` are captured as symbols.
     #[test]
     fn vue_sfc_script_block_indexes_imports_and_options_methods() {
-        use groundgraph_core::EdgeKind;
+        use graphity_core::EdgeKind;
         let tmp = tempdir().unwrap();
         let root = tmp.path();
         for (rel, body) in [

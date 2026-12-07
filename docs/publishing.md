@@ -52,17 +52,17 @@ dependencies should default to a wide range and rely on the lock for precision.
 Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds and
 attaches precompiled packages to a GitHub Release for macOS (universal arm64 +
 x86_64), Linux (x86_64 and aarch64 musl) and Windows (x86_64) — each package
-contains both the `groundgraph` CLI and the `groundgraph-mcp` server. Release
+contains both the `groundgraph` CLI and the `graphity-mcp` server. Release
 notes are generated from commits. A `workflow_dispatch` run builds and uploads
 the same artifacts as workflow artifacts without publishing a Release, so the
 pipeline can be dry-run between tags.
 
-`groundgraph-core` has no internal crate dependency, so it can always be
+`graphity-core` has no internal crate dependency, so it can always be
 packaged directly. Downstream crates use internal dependencies with both `path`
 and `version` requirements, for example:
 
 ```toml
-groundgraph-core = { path = "../graphity-core", version = "0.3.0" }
+graphity-core = { path = "../graphity-core", version = "0.3.0" }
 ```
 
 That is the correct crates.io manifest shape. Before the upstream sibling crate
@@ -102,7 +102,7 @@ just-published package. Re-run the dry-run rather than skipping it.
 Applications embedding GroundGraph should import:
 
 ```rust
-use groundgraph_engine::prelude::*;
+use graphity_engine::prelude::*;
 ```
 
 The prelude is the supported high-level facade for the `0.x` line. Lower-level

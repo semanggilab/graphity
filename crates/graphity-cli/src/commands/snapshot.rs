@@ -2,8 +2,8 @@
 use std::path::PathBuf;
 
 use anyhow::{anyhow, Result};
-use groundgraph_store::registry::Registry;
-use groundgraph_store::Store;
+use graphity_store::registry::Registry;
+use graphity_store::Store;
 
 #[derive(Debug, clap::Args)]
 pub struct SnapshotArgs {
@@ -28,7 +28,7 @@ pub enum SnapshotAction {
     Gc { #[arg(long)] workspace: String, #[arg(long, default_value_t = 5)] keep_last: usize, #[arg(long)] yes: bool, #[arg(long)] registry: Option<PathBuf> },
 }
 
-fn info_json(i: &groundgraph_store::SnapshotInfo) -> serde_json::Value {
+fn info_json(i: &graphity_store::SnapshotInfo) -> serde_json::Value {
     serde_json::json!({
         "id": i.id, "source_id": i.source_id, "label": i.label, "revision": i.revision,
         "generation": i.generation, "files": i.file_count, "stale_files": i.stale_files,
@@ -37,7 +37,7 @@ fn info_json(i: &groundgraph_store::SnapshotInfo) -> serde_json::Value {
     })
 }
 
-fn open(workspace: &str, registry: Option<PathBuf>) -> Result<(Registry, groundgraph_store::registry::Workspace, Store)> {
+fn open(workspace: &str, registry: Option<PathBuf>) -> Result<(Registry, graphity_store::registry::Workspace, Store)> {
     let path = match registry {
         Some(p) => p,
         None => super::ingest::default_registry()?,
@@ -78,7 +78,7 @@ pub fn run(action: SnapshotAction) -> Result<()> {
         }
         SnapshotAction::Query { workspace, snapshot, limit, registry, query } => {
             let (_r, _w, store) = open(&workspace, registry)?;
-            serde_json::to_value(groundgraph_engine::history::query_snapshot(&store, &snapshot, &query, limit)?)?
+            serde_json::to_value(graphity_engine::history::query_snapshot(&store, &snapshot, &query, limit)?)?
         }
         SnapshotAction::Pin { workspace, snapshot, registry } => {
             let (_r, _w, mut store) = open(&workspace, registry)?;

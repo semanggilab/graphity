@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph candidate` 与 `groundgraph logic`。
+//! CLI e2e tests for `graphity candidate` 与 `graphity logic`。
 //!
 //! 使用 pixcraft_iap fixture，因为它附带 `business_logic.yaml` 候选。
 
@@ -32,13 +32,13 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -51,7 +51,7 @@ fn candidate_list_shows_chinese_pending_review_items() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["candidate", "list"])
@@ -59,7 +59,7 @@ fn candidate_list_shows_chinese_pending_review_items() {
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(
-        stdout.contains("GroundGraph 候选审阅清单"),
+        stdout.contains("Graphity 候选审阅清单"),
         "缺少标题: {stdout}",
     );
     assert!(stdout.contains("待审"), "缺少 待审 字样: {stdout}");
@@ -78,7 +78,7 @@ fn candidate_show_renders_full_chinese_detail() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["candidate", "show", "restore_purchases_is_incomplete"])
@@ -99,7 +99,7 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([
@@ -131,7 +131,7 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
         "YAML 应该包含 reviewer note:\n{yaml}",
     );
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["candidate", "show", "restore_purchases_is_incomplete"])
@@ -153,7 +153,7 @@ fn candidate_review_requires_a_verdict_flag() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["candidate", "review", "restore_purchases_is_incomplete"])
@@ -171,7 +171,7 @@ fn candidate_review_unknown_id_fails_with_helpful_message() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([
@@ -196,14 +196,14 @@ fn logic_reports_candidates_as_candidate_only_then_confirmed_link_after_review()
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["logic"])
         .assert();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(
-        stdout.contains("GroundGraph 逻辑可信度报告"),
+        stdout.contains("Graphity 逻辑可信度报告"),
         "缺少标题: {stdout}",
     );
     assert!(
@@ -215,7 +215,7 @@ fn logic_reports_candidates_as_candidate_only_then_confirmed_link_after_review()
         "应该标注为 AI 候选: {stdout}",
     );
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([
@@ -229,7 +229,7 @@ fn logic_reports_candidates_as_candidate_only_then_confirmed_link_after_review()
         .assert()
         .success();
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["logic"])
@@ -246,7 +246,7 @@ fn logic_only_risks_filters_out_confirmed_link() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([
@@ -258,7 +258,7 @@ fn logic_only_risks_filters_out_confirmed_link() {
         .assert()
         .success();
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["logic", "--only-risks", "--json"])
@@ -280,7 +280,7 @@ fn graph_accepts_include_candidates_false_and_hides_candidates() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([

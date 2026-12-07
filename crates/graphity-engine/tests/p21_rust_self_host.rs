@@ -1,6 +1,6 @@
 //! P21 self-hosting proof.
 //!
-//! The LSP-first adapters could never index GroundGraph's own Rust sources
+//! The LSP-first adapters could never index Graphity's own Rust sources
 //! — the most embarrassing gap surfaced by the CodeGraph benchmark. This
 //! test pins the fix permanently: the in-process tree-sitter backend
 //! indexes the *actual* `crates/` tree of this very workspace and must
@@ -10,9 +10,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use groundgraph_core::NodeKind;
-use groundgraph_engine::{index_rust, RustIndexOptions, RUST_INDEXER_NAME};
-use groundgraph_store::Store;
+use graphity_core::NodeKind;
+use graphity_engine::{index_rust, RustIndexOptions, RUST_INDEXER_NAME};
+use graphity_store::Store;
 
 /// Wall-clock budget for self-indexing. Tree-sitter over the whole workspace is
 /// normally sub-second; this only guards against a parser/SQLite hang so CI
@@ -34,7 +34,7 @@ fn groundgraph_indexes_its_own_rust_workspace() {
     let root = workspace_root();
     assert!(
         root.join("crates").join("graphity-engine").exists(),
-        "expected to run from the GroundGraph workspace, got {}",
+        "expected to run from the Graphity workspace, got {}",
         root.display()
     );
 

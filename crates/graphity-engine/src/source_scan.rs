@@ -13,7 +13,7 @@ use std::io::Read;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use groundgraph_store::{FileStat, ScannedFile, StatHint};
+use graphity_store::{FileStat, ScannedFile, StatHint};
 use walkdir::WalkDir;
 
 use crate::structured_extract::{content_hash, detect_format};

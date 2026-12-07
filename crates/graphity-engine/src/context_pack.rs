@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::EdgeKind;
-use groundgraph_store::Store;
+use graphity_core::EdgeKind;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -96,7 +96,7 @@ pub fn build_context(options: ContextOptions) -> EngineResult<ContextPack> {
     }
 
     let mut edges_summary = Vec::new();
-    let req_id = groundgraph_core::artifact_id::requirement_id(&options.requirement);
+    let req_id = graphity_core::artifact_id::requirement_id(&options.requirement);
     for edge in store.list_edges_to(&req_id)? {
         if matches!(
             edge.kind,

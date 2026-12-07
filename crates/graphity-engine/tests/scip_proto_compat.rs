@@ -15,7 +15,7 @@
 //! the in-module round-trip tests (which encode + decode with the same library)
 //! cannot reach.
 
-use groundgraph_engine::scip_overlay::parse_index;
+use graphity_engine::scip_overlay::parse_index;
 use std::path::Path;
 
 fn fixture_path() -> std::path::PathBuf {
@@ -24,7 +24,7 @@ fn fixture_path() -> std::path::PathBuf {
 
 /// Re-generate the committed fixture from the canonical in-memory index using
 /// the prost encoder. Ignored by default; run with `cargo test -p
-/// groundgraph-engine --test scip_proto_compat -- --ignored
+/// graphity-engine --test scip_proto_compat -- --ignored
 /// regenerate_sample_fixture` after intentionally changing the fixture shape.
 ///
 /// prost and rust-protobuf emit byte-identical wire format for this index, so
@@ -35,7 +35,7 @@ fn fixture_path() -> std::path::PathBuf {
 #[test]
 #[ignore = "fixture regen only — run with --ignored"]
 fn regenerate_sample_fixture() {
-    use groundgraph_engine::scip_proto::{Document, Index, Metadata, Occurrence};
+    use graphity_engine::scip_proto::{Document, Index, Metadata, Occurrence};
     use prost::Message;
 
     let metadata = Metadata {

@@ -1,6 +1,6 @@
 //! Coarse index-phase progress reporting (issues.md #231).
 //!
-//! `groundgraph index` on a large repo (spring-framework / django) is silent
+//! `graphity index` on a large repo (spring-framework / django) is silent
 //! for tens of seconds before its summary dump. To surface progress without
 //! coupling the engine to a terminal library, the indexer calls into a
 //! [`ProgressSink`] once per phase (docs → each language → scip → links →

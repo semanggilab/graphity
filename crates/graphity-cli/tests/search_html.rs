@@ -1,4 +1,4 @@
-//! P6 — `groundgraph search --format html` CLI integration test.
+//! P6 — `graphity search --format html` CLI integration test.
 //!
 //! Uses the watermark fixture (no Dart sidecar required) to exercise
 //! the search-driven HTML reader end-to-end through the real binary so
@@ -37,13 +37,13 @@ fn bootstrap(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -56,7 +56,7 @@ fn search_html_writes_self_contained_reader_to_default_path() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["search", "watermark", "--format", "html"])
@@ -83,7 +83,7 @@ fn search_html_writes_self_contained_reader_to_default_path() {
         "rendered HTML must not reference remote URLs"
     );
     // Reader scaffolding present.
-    assert!(html.contains("GroundGraph Search"));
+    assert!(html.contains("Graphity Search"));
     assert!(html.contains("groundgraph-search-data"));
     // The query and at least one default-Chinese badge must be embedded.
     assert!(html.contains("watermark"));
@@ -118,7 +118,7 @@ fn search_html_respects_explicit_output_path() {
     bootstrap(tmp.path());
     let out = tmp.path().join("custom/search.html");
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args([
@@ -134,7 +134,7 @@ fn search_html_respects_explicit_output_path() {
     assert!(out.exists());
     assert!(std::fs::read_to_string(&out)
         .unwrap()
-        .contains("GroundGraph Search"));
+        .contains("Graphity Search"));
 }
 
 #[test]
@@ -142,13 +142,13 @@ fn search_text_format_default_keeps_human_output_compatible() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
-    let out = Command::cargo_bin("groundgraph")
+    let out = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["search", "watermark"])
         .assert()
         .success();
     let stdout = String::from_utf8(out.get_output().stdout.clone()).unwrap();
-    assert!(stdout.contains("GroundGraph search"));
+    assert!(stdout.contains("Graphity search"));
     assert!(stdout.contains("查询: watermark"));
 }

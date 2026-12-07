@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_store::Store;
+use graphity_store::Store;
 
 use crate::treesitter::{self, TsIndexOptions};
 
@@ -73,7 +73,7 @@ pub fn index_java(store: &mut Store, options: &JavaIndexOptions) -> Result<JavaI
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_core::NodeKind;
+    use graphity_core::NodeKind;
     use std::path::Path;
     use tempfile::tempdir;
 
@@ -153,7 +153,7 @@ mod tests {
         let edges = store.list_all_edges().unwrap();
         assert!(
             edges.iter().any(|e| {
-                e.kind == groundgraph_core::EdgeKind::Imports
+                e.kind == graphity_core::EdgeKind::Imports
                     && e.from_id.as_str() == "file::src/test/java/com/example/GreeterTest.java"
                     && e.to_id.as_str() == "file::src/main/java/com/example/Greeter.java"
             }),

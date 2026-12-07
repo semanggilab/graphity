@@ -31,7 +31,7 @@ pub const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
 pub const SUPPORTED_PROTOCOL_VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-06-18"];
 
 /// Server identity returned by `initialize.result.serverInfo`.
-pub const SERVER_NAME: &str = "groundgraph-mcp";
+pub const SERVER_NAME: &str = "graphity-mcp";
 pub const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Standard JSON-RPC error codes (see §5.1).

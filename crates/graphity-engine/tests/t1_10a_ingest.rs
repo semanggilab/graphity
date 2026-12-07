@@ -2,11 +2,9 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use groundgraph_engine::ingest::{ingest_semantic, IngestOptions};
-use groundgraph_engine::semantic_adapter::{
-    Policy, ProviderError, SemanticAdapter, SemanticProvider,
-};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_semantic, IngestOptions};
+use graphity_engine::semantic_adapter::{Policy, ProviderError, SemanticAdapter, SemanticProvider};
+use graphity_store::Store;
 
 const SOURCE: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 

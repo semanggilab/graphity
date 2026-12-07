@@ -25,8 +25,8 @@
 
 use std::collections::BTreeMap;
 
-use groundgraph_core::NodeKind;
-use groundgraph_store::SourceBatch;
+use graphity_core::NodeKind;
+use graphity_store::SourceBatch;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 

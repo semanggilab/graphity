@@ -20,7 +20,7 @@
 //!   in business logic ("is this similarity-eligible?" lives here, but
 //!   *deciding whether to actually run similarity on it* lives in the
 //!   similarity engine, which calls us).
-//! - `GraphColumn` lives in `groundgraph-engine` to keep this crate
+//! - `GraphColumn` lives in `graphity-engine` to keep this crate
 //!   dependency-light; the column predicate returns a small enum
 //!   ([`SymbolFamily`]) that the engine maps to its own type.
 

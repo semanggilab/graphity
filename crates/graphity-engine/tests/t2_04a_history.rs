@@ -1,9 +1,9 @@
 //! T2.04.A (R16/V16): content-addressed snapshots, historical materialization,
 //! diff, retention/GC, tamper detection and backup/restore. Synthetic data.
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_store::backup::{backup_workspace, restore_workspace_backup};
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::{Store, StoreError, WriterLock};
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_store::backup::{backup_workspace, restore_workspace_backup};
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::{Store, StoreError, WriterLock};
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 

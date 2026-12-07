@@ -1,6 +1,6 @@
 //! Auto-invoke installed SCIP indexers (ADR-0001 R1/R2).
 //!
-//! When `groundgraph index` runs, for every indexed language whose SCIP indexer
+//! When `graphity index` runs, for every indexed language whose SCIP indexer
 //! binary is on `PATH`, invoke it **once** — a one-shot batch process, not a
 //! long-running LSP server — to regenerate `.groundgraph/scip/<lang>.scip`. The
 //! [`scip_overlay`](crate::scip_overlay) then ingests that file as the
@@ -158,7 +158,7 @@ pub fn plan_with(
         return ScipRunPlan::Skipped {
             language: language.to_string(),
             reason: format!(
-                "未在 PATH 找到 `{binary}`（{language} 的 SCIP indexer）；安装后 `groundgraph index` 会自动生成 .groundgraph/scip/{language}.scip，或设 {env_key} 指定路径",
+                "未在 PATH 找到 `{binary}`（{language} 的 SCIP indexer）；安装后 `graphity index` 会自动生成 .groundgraph/scip/{language}.scip，或设 {env_key} 指定路径",
             ),
         };
     };
@@ -228,7 +228,7 @@ pub fn plan_language(
         return vec![ScipRunPlan::Skipped {
             language: "go".to_string(),
             reason: format!(
-                "未在 PATH 找到 `{binary}`（go 的 SCIP indexer）；安装后 `groundgraph index` 会自动生成 .groundgraph/scip/go.scip，或设 {env_key} 指定路径",
+                "未在 PATH 找到 `{binary}`（go 的 SCIP indexer）；安装后 `graphity index` 会自动生成 .groundgraph/scip/go.scip，或设 {env_key} 指定路径",
             ),
         }];
     };
@@ -741,7 +741,7 @@ fn run_with_capped_stderr(
 /// thread polls `try_wait`; if the budget is exceeded the child is killed and
 /// `ErrorKind::TimedOut` is returned. Previously this blocked on
 /// `stderr.read()` to EOF with no timeout, so a hung indexer (rust-analyzer
-/// stuck on a bad toolchain, a sidecar that never exits) hung `groundgraph index`
+/// stuck on a bad toolchain, a sidecar that never exits) hung `graphity index`
 /// indefinitely. The Dart sidecar already had this guard; SCIP did not.
 pub(crate) fn run_with_capped_stderr_budget(
     cmd: &mut Command,

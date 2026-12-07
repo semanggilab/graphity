@@ -4,7 +4,7 @@
 //! These are user-facing products of expensive flows (AI candidate review,
 //! manual link manifests). A plain `std::fs::write` truncates the target
 //! before writing, so a crash / full disk / power loss mid-write leaves a
-//! half-written YAML that fails to parse on the next `groundgraph index` —
+//! half-written YAML that fails to parse on the next `graphity index` —
 //! and, for a review result, destroys work that took a full AI round to
 //! produce. Write to a sibling temp file then `rename` into place so the
 //! target is only ever replaced as a whole (issues2.md #71; mirrors the CLI

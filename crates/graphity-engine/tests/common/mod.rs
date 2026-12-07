@@ -31,8 +31,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, Once};
 
-use groundgraph_engine::dart_indexer::{index_dart, DartIndexOptions, RESOLVER_DART_ANALYZER};
-use groundgraph_engine::init::{init_repository, InitOptions};
+use graphity_engine::dart_indexer::{index_dart, DartIndexOptions, RESOLVER_DART_ANALYZER};
+use graphity_engine::init::{init_repository, InitOptions};
 
 static SET_ENV: Once = Once::new();
 
@@ -157,8 +157,8 @@ pub fn setup_indexed_dart_repo(
     .expect("init_repository");
     copy_fixture_into(&fixture_dir(fixture_name), tmp.path());
 
-    let mut store = groundgraph_store::Store::open(tmp.path().join(".groundgraph/graph.db"))
-        .expect("open store");
+    let mut store =
+        graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).expect("open store");
     store.migrate().expect("migrate store");
     let result = index_dart(
         &mut store,

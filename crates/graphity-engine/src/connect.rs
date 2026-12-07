@@ -1,6 +1,6 @@
 //! P1: AI candidate links + human confirmation.
 //!
-//! `groundgraph connect` is split into two file-driven phases so the AI step
+//! `graphity connect` is split into two file-driven phases so the AI step
 //! stays external:
 //!
 //! 1. [`propose_evidence`] reads the indexed graph and produces an
@@ -18,8 +18,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_core::{ArtifactId, EdgeKind, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeKind, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{resolve_storage_path, EngineConfig};
@@ -31,7 +31,7 @@ use crate::links_indexer::{
 pub const EVIDENCE_SCHEMA_VERSION: u32 = 1;
 pub const CANDIDATES_SCHEMA_VERSION: u32 = 1;
 
-const PROMPT: &str = "You are GroundGraph's external candidate generator. Read the evidence pack \
+const PROMPT: &str = "You are Graphity's external candidate generator. Read the evidence pack \
 and propose link candidates that connect each REQ to its implementation symbol(s) and verifying \
 test case(s). Output YAML matching the `CandidatesDocument` schema. Never invent paths, names, or \
 identifiers that are not present in the evidence pack. If unsure, output a clarifying question \
@@ -336,7 +336,7 @@ fn collect_orphan_tests(store: &Store) -> Result<Vec<EvidenceTest>> {
     Ok(out)
 }
 
-fn line_range(node: &groundgraph_core::Node) -> Option<(u32, u32)> {
+fn line_range(node: &graphity_core::Node) -> Option<(u32, u32)> {
     match (node.start_line, node.end_line) {
         (Some(s), Some(e)) => Some((s, e)),
         _ => None,
@@ -586,7 +586,7 @@ mod tests {
         assert!(confine_manifest_path(root, ".groundgraph/../../escape").is_err());
     }
 
-    use groundgraph_core::{EdgeAssertion, EdgeSource, Node};
+    use graphity_core::{EdgeAssertion, EdgeSource, Node};
 
     fn empty_store() -> (Store, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();

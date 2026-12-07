@@ -1,4 +1,4 @@
-//! `groundgraph dashboard` — one-shot self-contained HTML management panel.
+//! `graphity dashboard` — one-shot self-contained HTML management panel.
 //!
 //! Aggregates the full analysis surface (overview, business modules, feature
 //! clusters, checks, dead code, questions, purity) into a single offline HTML
@@ -9,14 +9,14 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_engine::business_pack::{propose_business_pack, BusinessPackOptions};
-use groundgraph_engine::checks::{run_checks, CheckOptions};
-use groundgraph_engine::config::{storage_path_for_repo, DEFAULT_STORAGE_DIR};
-use groundgraph_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
-use groundgraph_engine::feature_map::{analyze_feature_map, FeatureMapOptions};
-use groundgraph_engine::questions::{analyze_questions, QuestionsOptions};
-use groundgraph_engine::symbol_facts::{analyze_symbol_facts, Purity, SymbolFactsOptions};
-use groundgraph_store::Store;
+use graphity_engine::business_pack::{propose_business_pack, BusinessPackOptions};
+use graphity_engine::checks::{run_checks, CheckOptions};
+use graphity_engine::config::{storage_path_for_repo, DEFAULT_STORAGE_DIR};
+use graphity_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
+use graphity_engine::feature_map::{analyze_feature_map, FeatureMapOptions};
+use graphity_engine::questions::{analyze_questions, QuestionsOptions};
+use graphity_engine::symbol_facts::{analyze_symbol_facts, Purity, SymbolFactsOptions};
+use graphity_store::Store;
 use serde_json::{json, Value};
 
 #[derive(Debug, Clone)]
@@ -115,7 +115,7 @@ fn collect(repo_root: &Path) -> Value {
         "meta": {
             "repo": repo_name,
             "generated_at": chrono_lite_now(),
-            "tool": format!("groundgraph {}", env!("CARGO_PKG_VERSION")),
+            "tool": format!("graphity {}", env!("CARGO_PKG_VERSION")),
         },
         "overview": overview,
         "modules": modules,
@@ -205,7 +205,7 @@ const DASHBOARD_TEMPLATE: &str = r##"<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GroundGraph Dashboard</title>
+<title>Graphity Dashboard</title>
 <style>
 :root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212b;--text:#e6e9f0;--muted:#8b93a7;--accent:#5b8cff;--ok:#3fb96f;--warn:#e0a93e;--err:#e05c5c;--border:#262b38}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -247,7 +247,7 @@ section{display:none}section.show{display:block}
 <script>/*SS_DASHBOARD_DATA*/</script>
 <div class="layout">
 <nav>
-  <h1>GroundGraph</h1>
+  <h1>Graphity</h1>
   <button data-t="overview" class="active">概览</button>
   <button data-t="modules">业务模块</button>
   <button data-t="features">功能簇</button>
@@ -312,7 +312,7 @@ el('meta').innerHTML='repo: '+esc(meta.repo||'?')+'<br>'+esc(meta.tool||'')+'<br
   var nkRows=Object.keys(nk).sort(function(a,b){return nk[b]-nk[a];}).slice(0,18).map(function(k){return [esc(k),'<span class="num">'+nk[k]+'</span>'];});
   var ekRows=Object.keys(ek).sort(function(a,b){return ek[b]-ek[a];}).map(function(k){return [esc(k),'<span class="num">'+ek[k]+'</span>'];});
   html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><h2>节点类型</h2>'+table(['kind','count'],nkRows)+'</div><div><h2>边类型</h2>'+table(['kind','count'],ekRows)+'</div></div>';
-  html+='<p class="hint">交互式代码图请用 <code>groundgraph graph --format web</code> 生成。</p>';
+  html+='<p class="hint">交互式代码图请用 <code>graphity graph --format web</code> 生成。</p>';
   s.innerHTML=html;
 })();
 

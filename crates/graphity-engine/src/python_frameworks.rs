@@ -2,7 +2,7 @@
 //!
 //! Python projects rely heavily on decorators to register framework
 //! entry points (HTTP routes, background tasks, CLI commands).
-//! GroundGraph's tree-sitter driver ([`crate::python_treesitter`])
+//! Graphity's tree-sitter driver ([`crate::python_treesitter`])
 //! captures those decorators verbatim; this module turns that raw
 //! text into a structured [`FrameworkRole`] so the rest of the
 //! engine can:
@@ -29,7 +29,7 @@ use serde::{Deserialize, Serialize};
 
 /// Structured framework role assigned to a Python symbol based on
 /// the decorators above it. Variants stay flat so the JSON form
-/// stored in [`groundgraph_core::Node::metadata_json`] is easy to
+/// stored in [`graphity_core::Node::metadata_json`] is easy to
 /// consume from MCP / CLI clients without round-tripping through
 /// Rust types.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

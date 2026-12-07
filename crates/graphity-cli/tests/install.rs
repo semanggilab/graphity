@@ -1,4 +1,4 @@
-//! CLI e2e tests for `groundgraph install`.
+//! CLI e2e tests for `graphity install`.
 
 use std::fs;
 
@@ -23,7 +23,7 @@ fn install_local_writes_cursor_and_claude_mcp_configs_preserving_siblings() {
     )
     .unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(repo.path())
         .args(["install", "--agent", "cursor,claude"])
@@ -37,12 +37,9 @@ fn install_local_writes_cursor_and_claude_mcp_configs_preserving_siblings() {
 
     let cursor: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(&cursor_config).unwrap()).unwrap();
+    assert_eq!(cursor["mcpServers"]["graphity"]["command"], "graphity-mcp");
     assert_eq!(
-        cursor["mcpServers"]["groundgraph"]["command"],
-        "groundgraph-mcp"
-    );
-    assert_eq!(
-        cursor["mcpServers"]["groundgraph"]["args"],
+        cursor["mcpServers"]["graphity"]["args"],
         json!(["--repo-root", repo_arg.as_ref()])
     );
     assert_eq!(cursor["mcpServers"]["other"]["command"], "other-mcp");
@@ -50,12 +47,9 @@ fn install_local_writes_cursor_and_claude_mcp_configs_preserving_siblings() {
     let claude_config = repo.path().join(".mcp.json");
     let claude: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(&claude_config).unwrap()).unwrap();
+    assert_eq!(claude["mcpServers"]["graphity"]["command"], "graphity-mcp");
     assert_eq!(
-        claude["mcpServers"]["groundgraph"]["command"],
-        "groundgraph-mcp"
-    );
-    assert_eq!(
-        claude["mcpServers"]["groundgraph"]["args"],
+        claude["mcpServers"]["graphity"]["args"],
         json!(["--repo-root", repo_arg.as_ref()])
     );
 }
@@ -64,7 +58,7 @@ fn install_local_writes_cursor_and_claude_mcp_configs_preserving_siblings() {
 fn install_dry_run_reports_targets_without_writing_files() {
     let repo = tempfile::TempDir::new().unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(repo.path())
         .args(["install", "--agent", "cursor,claude", "--dry-run"])
@@ -83,7 +77,7 @@ fn install_global_codex_writes_codex_toml_under_home() {
     let repo = tempfile::TempDir::new().unwrap();
     let home = tempfile::TempDir::new().unwrap();
 
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(repo.path())
         .env("HOME", home.path())
@@ -95,5 +89,5 @@ fn install_global_codex_writes_codex_toml_under_home() {
 
     let toml = fs::read_to_string(home.path().join(".codex/config.toml")).unwrap();
     assert!(toml.contains("[mcp_servers.groundgraph]"));
-    assert!(toml.contains("command = \"groundgraph-mcp\""));
+    assert!(toml.contains("command = \"graphity-mcp\""));
 }

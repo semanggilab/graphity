@@ -23,7 +23,7 @@ fn git(dir: &Path, args: &[&str]) {
 }
 
 fn run(home: &Path, args: &[&str]) -> Value {
-    let o = Command::cargo_bin("groundgraph")
+    let o = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(args)

@@ -1,8 +1,8 @@
-//! P19 — `groundgraph select-tests`: pick the subset of tests that
+//! P19 — `graphity select-tests`: pick the subset of tests that
 //! *should* run for a given diff, with an explicit confidence
 //! label per selection.
 //!
-//! This complements `groundgraph impact` but answers a different
+//! This complements `graphity impact` but answers a different
 //! question. `impact` tells humans "what business / requirement
 //! surfaces are at risk". `select-tests` tells CI "which test
 //! files do I actually need to run".
@@ -34,8 +34,8 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_core::{ArtifactId, EdgeKind, Node, NodeKind};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeKind, Node, NodeKind};
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::error::EngineResult;
@@ -437,7 +437,7 @@ fn ancestor_chain(store: &Store, mut cur: ArtifactId, max_hops: usize) -> Result
 mod tests {
     use super::*;
     use crate::git_diff::{ChangeStatus, ChangedFile, Hunk};
-    use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+    use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
     use tempfile::TempDir;
 
     fn empty_store() -> (Store, TempDir) {
@@ -474,7 +474,7 @@ mod tests {
         path: &str,
         lines: (u32, u32),
     ) {
-        use groundgraph_core::SymbolRange;
+        use graphity_core::SymbolRange;
         store
             .upsert_symbol_range(&SymbolRange {
                 file_path: path.into(),

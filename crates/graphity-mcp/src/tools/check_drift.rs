@@ -1,7 +1,7 @@
 //! `check_drift` — consistency checks + content-level doc→code drift.
 
 use anyhow::{Context, Result};
-use groundgraph_engine::{run_checks, CheckOptions};
+use graphity_engine::{run_checks, CheckOptions};
 use serde_json::{json, Value};
 
 use crate::protocol::ToolDescriptor;
@@ -12,7 +12,7 @@ use super::{object_schema, resolve_repo_root};
 pub fn descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "check_drift",
-        description: "Run GroundGraph consistency checks: broken declared links, \
+        description: "Run Graphity consistency checks: broken declared links, \
             requirements missing linked tests, orphan requirements, \
             `doc_stale_code_ref` (a doc body references a path/symbol that no \
             longer exists — stale doc or unimplemented code) and \

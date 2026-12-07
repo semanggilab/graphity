@@ -1,4 +1,4 @@
-//! #113 — `groundgraph completions <shell>` emits a shell-completion script
+//! #113 — `graphity completions <shell>` emits a shell-completion script
 //! for bash / zsh / fish / powershell / elvish. Each script must be non-empty
 //! and reference the subcommands so a user actually gets completion candidates.
 
@@ -7,7 +7,7 @@ use tempfile::TempDir;
 
 fn completion_stdout(shell: &str) -> String {
     let tmp = TempDir::new().unwrap();
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["completions", shell])
@@ -72,7 +72,7 @@ fn elvish_completion_is_nonempty_and_lists_subcommands() {
 #[test]
 fn unknown_shell_rejected_with_exit_2() {
     let tmp = TempDir::new().unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp.path())
         .args(["completions", "tcsh"])

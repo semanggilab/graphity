@@ -1,5 +1,5 @@
 //! #219 — end-to-end CLI coverage for the ten analysis commands that
-//! previously had zero `cargo_bin("groundgraph")` exercise:
+//! previously had zero `cargo_bin("graphity")` exercise:
 //! `trace`, `schema-index`, `questions`, `suggest-tests`, `feature-pack`,
 //! `contract` (single-graph) and `port-coverage`, `route-coverage`,
 //! `graph-equiv`, `graph-diff` (dual-db).
@@ -44,13 +44,13 @@ fn bootstrap(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(tmp_root)
         .arg("index")
@@ -60,7 +60,7 @@ fn bootstrap(tmp_root: &Path) {
 
 /// Run a subcommand in `cwd`, assert exit 0, and return stdout parsed as JSON.
 fn run_json(cwd: &Path, args: &[&str]) -> Value {
-    let assert = Command::cargo_bin("groundgraph")
+    let assert = Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(cwd)
         .args(args)

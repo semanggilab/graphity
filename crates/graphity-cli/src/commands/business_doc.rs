@@ -1,4 +1,4 @@
-//! `groundgraph business-doc` — render the human-confirmed business
+//! `graphity business-doc` — render the human-confirmed business
 //! candidates into a reader-facing business document.
 //!
 //! This is the back half of "build business documentation from code":
@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::business_doc::{
+use graphity_engine::business_doc::{
     build_business_doc, BusinessDoc, BusinessDocEntry, BusinessDocOptions, DocEvidence,
 };
 
@@ -86,8 +86,8 @@ fn confidence_str(c: Option<f32>) -> String {
 
 fn render_markdown(doc: &BusinessDoc) -> String {
     let mut s = String::new();
-    s.push_str("# 业务逻辑文档（GroundGraph）\n\n");
-    s.push_str("> 由 `groundgraph business-doc` 基于**已确认**的业务候选（`.groundgraph/candidates/business_logic.yaml`）生成。\n");
+    s.push_str("# 业务逻辑文档（Graphity）\n\n");
+    s.push_str("> 由 `graphity business-doc` 基于**已确认**的业务候选（`.groundgraph/candidates/business_logic.yaml`）生成。\n");
     s.push_str(
         "> 每条业务能力都引用代码图中的真实证据（代码 / 文档 / 测试 / 框架信号），可逐条审计。\n\n",
     );
@@ -104,9 +104,9 @@ fn render_markdown(doc: &BusinessDoc) -> String {
     if doc.entries.is_empty() {
         s.push_str("## 尚无可导出的业务能力\n\n");
         s.push_str("当前没有**已确认**的业务候选。请先：\n\n");
-        s.push_str("1. `groundgraph propose --format markdown --out .groundgraph/export/business-pack.md` 生成证据包；\n");
+        s.push_str("1. `graphity propose --format markdown --out .groundgraph/export/business-pack.md` 生成证据包；\n");
         s.push_str("2. 交给 AI 产出 `.groundgraph/candidates/business_logic.yaml`；\n");
-        s.push_str("3. `groundgraph candidate review` 确认；\n");
+        s.push_str("3. `graphity candidate review` 确认；\n");
         s.push_str("4. 重新运行本命令。或加 `--include-proposed` 预览未确认草稿。\n");
         return s;
     }
@@ -234,7 +234,7 @@ fn evidence_line(it: &DocEvidence) -> String {
 
 fn render_text(doc: &BusinessDoc) -> String {
     let mut s = String::new();
-    s.push_str("GroundGraph 业务文档\n");
+    s.push_str("Graphity 业务文档\n");
     let st = &doc.stats;
     s.push_str(&format!(
         "已确认 {} · 草稿 {} · 漂移 {} · 导出 {}（候选共 {}）\n\n",
@@ -246,7 +246,7 @@ fn render_text(doc: &BusinessDoc) -> String {
     ));
     if doc.entries.is_empty() {
         s.push_str(
-            "（无已确认业务能力；先 `groundgraph candidate review`，或加 --include-proposed 预览）\n",
+            "（无已确认业务能力；先 `graphity candidate review`，或加 --include-proposed 预览）\n",
         );
         return s;
     }
@@ -281,7 +281,7 @@ fn escape_pipe(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use groundgraph_engine::business_doc::{
+    use graphity_engine::business_doc::{
         BusinessDoc, BusinessDocStats, BUSINESS_DOC_SCHEMA_VERSION,
     };
 

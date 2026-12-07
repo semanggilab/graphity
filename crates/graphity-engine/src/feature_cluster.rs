@@ -11,7 +11,7 @@
 //!
 //! This module is a small, dependency-free, **deterministic** Louvain
 //! implementation over an abstract weighted undirected graph (node =
-//! `usize` index). It is intentionally decoupled from the GroundGraph graph
+//! `usize` index). It is intentionally decoupled from the Graphity graph
 //! types so it is exhaustively unit-testable on tiny synthetic graphs;
 //! [`crate::business_pack`] is responsible for lifting the code graph onto
 //! file-indices and naming the resulting communities.

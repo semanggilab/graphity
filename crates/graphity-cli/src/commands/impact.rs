@@ -2,13 +2,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_engine::graph::GraphLayer;
-use groundgraph_engine::slice::SliceItem;
-use groundgraph_engine::{run_impact, ImpactOptions, ImpactReport};
+use graphity_engine::graph::GraphLayer;
+use graphity_engine::slice::SliceItem;
+use graphity_engine::{run_impact, ImpactOptions, ImpactReport};
 
 use crate::commands::graph_mermaid::{render_parts, MermaidEdge, MermaidNode};
 
-/// P14 — output format for `groundgraph impact`.
+/// P14 — output format for `graphity impact`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImpactFormat {
     Text,
@@ -249,7 +249,7 @@ pub fn render_impact_mermaid(report: &ImpactReport) -> String {
     }
 
     let notes = vec![format!(
-        "groundgraph impact — changed_files={} changed_symbols={} affected_requirements={} \
+        "graphity impact — changed_files={} changed_symbols={} affected_requirements={} \
          linked_tests={} candidates={} propagated_symbols={} impact_edges={}",
         report.changed_files.len(),
         report.changed_symbols.len(),
@@ -292,7 +292,7 @@ fn impact_item_line(item: &SliceItem) -> String {
 fn render_human(report: &ImpactReport) -> String {
     use std::fmt::Write as _;
     let mut out = String::new();
-    let _ = writeln!(out, "GroundGraph Impact Report");
+    let _ = writeln!(out, "Graphity Impact Report");
     let _ = writeln!(out);
     let _ = writeln!(out, "Changed files:");
     if report.changed_files.is_empty() {
@@ -380,7 +380,7 @@ mod tests {
     }
 
     fn sample_report() -> ImpactReport {
-        use groundgraph_engine::impact::ImpactEdge;
+        use graphity_engine::impact::ImpactEdge;
         ImpactReport {
             changed_files: vec!["lib/foo.dart".into()],
             changed_symbols: vec![item(
@@ -529,7 +529,7 @@ mod tests {
         // Note line carries the summary including impact_edges count
         // so reviewers can sanity-check provenance.
         assert!(
-            out.contains("groundgraph impact"),
+            out.contains("graphity impact"),
             "missing summary comment: {out}"
         );
         assert!(

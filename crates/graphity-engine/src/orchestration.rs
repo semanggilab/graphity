@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use groundgraph_store::registry::{Registry, SourceKind};
+use graphity_store::registry::{Registry, SourceKind};
 use rusqlite::{params, Connection, OpenFlags};
 use serde::Serialize;
 

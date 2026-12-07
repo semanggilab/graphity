@@ -1,6 +1,6 @@
-use groundgraph_core::NodeKind;
-use groundgraph_engine::index::{index_repository, IndexOptions};
-use groundgraph_store::Store;
+use graphity_core::NodeKind;
+use graphity_engine::index::{index_repository, IndexOptions};
+use graphity_store::Store;
 use serde_json::Value;
 use std::path::Path;
 
@@ -284,7 +284,7 @@ fn broken_argument_keeps_unique_interface_dispatch_as_candidate() {
     write(root, "src/shop/Action.java", "package shop; class Action { Port port; void run(Order order) { port.send(order.getId()); } }");
     let store = index(root);
     let edges = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::Calls)
+        .list_edges_by_kind(graphity_core::EdgeKind::Calls)
         .unwrap();
     let edge = edges
         .iter()
@@ -299,7 +299,7 @@ fn broken_argument_keeps_unique_interface_dispatch_as_candidate() {
         .any(|e| e.from_id.as_str().ends_with("Action.run(Order)")
             && e.to_id.as_str().ends_with("Other.send(long)")));
     assert!(store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::DeclaresImplementation)
+        .list_edges_by_kind(graphity_core::EdgeKind::DeclaresImplementation)
         .unwrap()
         .iter()
         .any(|e| e.from_id.as_str().ends_with("Port.send(long)")
@@ -315,7 +315,7 @@ fn broken_argument_keeps_private_same_class_call_as_candidate() {
     write(root, "src/shop/Action.java", "package shop; class Action { void run(Order order) { finish(order.missing()); } private void finish(long id) {} }");
     let store = index(root);
     let calls = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::Calls)
+        .list_edges_by_kind(graphity_core::EdgeKind::Calls)
         .unwrap();
     let link = calls
         .iter()
@@ -342,7 +342,7 @@ fn jdbc_update_in_private_method_reaches_table_but_unused_sql_does_not() {
     write(root, "src/shop/Review.java", "package shop; class Review { Jdbc jdbc; void audit() { sync(); } private void sync() { String sql = \"UPDATE t_order SET id = 1\"; jdbc.update(sql); } void unused() { String sql = \"UPDATE t_order SET id = 2\"; } }");
     let store = index(root);
     let edges = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::PersistsTo)
+        .list_edges_by_kind(graphity_core::EdgeKind::PersistsTo)
         .unwrap();
     assert!(
         edges
@@ -382,7 +382,7 @@ fn unresolved_wrapper_update_keeps_entity_and_update_operation_as_candidate() {
     write(root, "src/shop/Action.java", "package shop; class Action { OrderMapper mapper; void run() { mapper.update(new Object().missing()); } }");
     let store = index(root);
     let edges = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::PersistsTo)
+        .list_edges_by_kind(graphity_core::EdgeKind::PersistsTo)
         .unwrap();
     let edge = edges
         .iter()
@@ -412,7 +412,7 @@ fn wrapper_builder_is_not_a_write_but_ambiguous_mapper_update_is_candidate() {
     write(root, "src/shop/Action.java", "package shop; class Action { OrderMapper mapper; void run() { mapper.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<Order>().setSql(\"id=1\").broken()); } }");
     let store = index(root);
     let writes: Vec<_> = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::PersistsTo)
+        .list_edges_by_kind(graphity_core::EdgeKind::PersistsTo)
         .unwrap()
         .into_iter()
         .filter(|e| e.from_id.as_str().ends_with("Action.run()"))
@@ -465,7 +465,7 @@ fn mapper_update_with_unavailable_overload_remains_a_candidate() {
         "framework_crud_overload_missing_from_classpath"
     );
     let writes: Vec<_> = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::PersistsTo)
+        .list_edges_by_kind(graphity_core::EdgeKind::PersistsTo)
         .unwrap()
         .into_iter()
         .filter(|e| e.from_id.as_str().ends_with("Action.run()"))
@@ -492,7 +492,7 @@ fn external_client_calls_become_effect_nodes_without_matching_unrelated_types() 
     let effects = store.list_nodes_by_kind(NodeKind::ExternalEffect).unwrap();
     assert_eq!(effects.len(), 2, "{effects:#?}");
     let edges = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::Calls)
+        .list_edges_by_kind(graphity_core::EdgeKind::Calls)
         .unwrap();
     assert!(effects.iter().all(|n| edges.iter().any(|e| e
         .from_id
@@ -559,12 +559,12 @@ fn self_invocation_does_not_open_transaction_but_cross_bean_call_does() {
     write(root, "src/shop/Other.java", "package shop; import org.springframework.transaction.annotation.*; class Other { @Transactional(propagation=Propagation.REQUIRES_NEW) void write() {} }");
     write(root, "src/shop/Action.java", "package shop; import org.springframework.transaction.annotation.*; class Action { Other other; void run() { inner(); other.write(); } @Transactional void inner() {} }");
     let _store = index(root);
-    let trace = groundgraph_engine::trace::run_trace(groundgraph_engine::trace::TraceOptions::new(
+    let trace = graphity_engine::trace::run_trace(graphity_engine::trace::TraceOptions::new(
         root,
         "Action.run",
     ))
     .unwrap();
-    let tx = groundgraph_engine::effects::analyze_transactions(&trace);
+    let tx = graphity_engine::effects::analyze_transactions(&trace);
     assert!(
         tx.groups
             .iter()
@@ -590,12 +590,12 @@ fn nested_transactions_and_external_risks_keep_propagation_metadata() {
     write(root, "src/shop/Writer.java", "package shop; import org.springframework.transaction.annotation.*; class Writer { @Transactional(propagation=Propagation.REQUIRES_NEW, noRollbackFor=IllegalArgumentException.class) void save() {} }");
     write(root, "src/shop/Action.java", "package shop; import org.springframework.transaction.annotation.*; class Action { Writer writer; org.springframework.web.client.RestTemplate http; @Transactional void run() { writer.save(); http.postForEntity(\"/orders\", null, Object.class); } void outside() { http.postForEntity(\"/outside\", null, Object.class); } }");
     let _store = index(root);
-    let trace = groundgraph_engine::trace::run_trace(groundgraph_engine::trace::TraceOptions::new(
+    let trace = graphity_engine::trace::run_trace(graphity_engine::trace::TraceOptions::new(
         root,
         "Action.run",
     ))
     .unwrap();
-    let tx = groundgraph_engine::effects::analyze_transactions(&trace);
+    let tx = graphity_engine::effects::analyze_transactions(&trace);
     assert_eq!(tx.groups.len(), 2, "{tx:#?}");
     assert!(tx.groups.iter().any(|g| g.owner.ends_with("Writer.save()")
         && g.propagation == "REQUIRES_NEW"
@@ -604,11 +604,12 @@ fn nested_transactions_and_external_risks_keep_propagation_metadata() {
             .unwrap_or("")
             .contains("IllegalArgumentException")));
     assert!(tx.risks.iter().any(|r| r.kind == "external_in_transaction"));
-    let outside = groundgraph_engine::trace::run_trace(
-        groundgraph_engine::trace::TraceOptions::new(root, "Action.outside"),
-    )
+    let outside = graphity_engine::trace::run_trace(graphity_engine::trace::TraceOptions::new(
+        root,
+        "Action.outside",
+    ))
     .unwrap();
-    assert!(!groundgraph_engine::effects::analyze_transactions(&outside)
+    assert!(!graphity_engine::effects::analyze_transactions(&outside)
         .risks
         .iter()
         .any(|r| r.kind == "external_in_transaction"));
@@ -623,11 +624,11 @@ fn swallowed_external_failure_is_risk_but_rethrow_is_not() {
     write(root, "src/shop/Action.java", "package shop; class Action { org.springframework.web.client.RestTemplate http; void swallow() { try { http.postForEntity(\"/orders\", null, Object.class); } catch (RuntimeException ex) { } } void rethrow() { try { http.postForEntity(\"/orders\", null, Object.class); } catch (RuntimeException ex) { throw ex; } } }");
     let _store = index(root);
     for (method, expected) in [("Action.swallow", true), ("Action.rethrow", false)] {
-        let trace = groundgraph_engine::trace::run_trace(
-            groundgraph_engine::trace::TraceOptions::new(root, method),
-        )
+        let trace = graphity_engine::trace::run_trace(graphity_engine::trace::TraceOptions::new(
+            root, method,
+        ))
         .unwrap();
-        let tx = groundgraph_engine::effects::analyze_transactions(&trace);
+        let tx = graphity_engine::effects::analyze_transactions(&trace);
         assert_eq!(
             tx.risks
                 .iter()
@@ -657,20 +658,21 @@ fn async_and_transactional_event_listener_are_visible_boundaries() {
         "package shop; class Action { Worker worker; void run() { worker.work(); } }",
     );
     let _store = index(root);
-    let trace = groundgraph_engine::trace::run_trace(groundgraph_engine::trace::TraceOptions::new(
+    let trace = graphity_engine::trace::run_trace(graphity_engine::trace::TraceOptions::new(
         root,
         "Action.run",
     ))
     .unwrap();
-    assert!(groundgraph_engine::effects::analyze_transactions(&trace)
+    assert!(graphity_engine::effects::analyze_transactions(&trace)
         .risks
         .iter()
         .any(|r| r.kind == "async_boundary"));
-    let listener = groundgraph_engine::trace::run_trace(
-        groundgraph_engine::trace::TraceOptions::new(root, "Listener.receive"),
-    )
+    let listener = graphity_engine::trace::run_trace(graphity_engine::trace::TraceOptions::new(
+        root,
+        "Listener.receive",
+    ))
     .unwrap();
-    assert!(groundgraph_engine::effects::analyze_transactions(&listener)
+    assert!(graphity_engine::effects::analyze_transactions(&listener)
         .risks
         .iter()
         .any(|r| r.kind == "transactional_event_listener"));
@@ -702,9 +704,10 @@ fn effects_card_and_writers_use_write_edges_and_show_unresolved_calls() {
     write(root, "src/shop/Second.java", "package shop; import org.springframework.scheduling.annotation.Scheduled; class Second { StockMapper mapper; @Scheduled void tick() { mapper.write(); } void onlyRead() { mapper.read(); } }");
     write(root, "src/shop/Consumer.java", "package shop; import org.springframework.kafka.annotation.KafkaListener; class Consumer { StockMapper mapper; @KafkaListener void onMessage() { mapper.write(); } }");
     let _store = index(root);
-    let card = groundgraph_engine::effects::run_effects(
-        groundgraph_engine::trace::TraceOptions::new(root, "First.run"),
-    )
+    let card = graphity_engine::effects::run_effects(graphity_engine::trace::TraceOptions::new(
+        root,
+        "First.run",
+    ))
     .unwrap();
     assert!(card
         .tables
@@ -717,7 +720,7 @@ fn effects_card_and_writers_use_write_edges_and_show_unresolved_calls() {
                 .iter()
                 .any(|b| b.expression.contains("missing.call"))
     );
-    let writers = groundgraph_engine::effects::run_writers(root, "t_stock").unwrap();
+    let writers = graphity_engine::effects::run_writers(root, "t_stock").unwrap();
     assert!(writers
         .entries
         .iter()
@@ -825,23 +828,22 @@ fn utf8_junit_initializers_and_varargs_are_preserved_in_exports() {
     assert!(sites
         .iter()
         .any(|s| s["caller"].as_str().unwrap().ends_with("App.verify()")));
-    let pack = groundgraph_engine::feature_pack::build_feature_pack_with_store(
+    let pack = graphity_engine::feature_pack::build_feature_pack_with_store(
         &store,
-        &groundgraph_engine::feature_pack::FeaturePackOptions {
+        &graphity_engine::feature_pack::FeaturePackOptions {
             repo_root: root.into(),
-            selector: groundgraph_engine::feature_pack::FeaturePackSelector::Path("src".into()),
+            selector: graphity_engine::feature_pack::FeaturePackSelector::Path("src".into()),
             max_evidence_per_symbol: 10,
         },
     )
     .unwrap();
     assert_eq!(pack.java_analysis.calls.len(), 2);
-    let network = groundgraph_engine::network::build_network_graph(
-        groundgraph_engine::network::NetworkOptions {
+    let network =
+        graphity_engine::network::build_network_graph(graphity_engine::network::NetworkOptions {
             repo_root: root.into(),
             keep_isolated: true,
-        },
-    )
-    .unwrap();
+        })
+        .unwrap();
     assert_eq!(network.java_analysis.calls.len(), 2);
 }
 
@@ -889,8 +891,8 @@ fn wildcard_import_does_not_create_an_instance_receiver_and_partial_scip_keeps_c
 
 #[test]
 fn framework_annotations_keep_exact_methods_dynamic_gaps_and_entrypoints() {
-    use groundgraph_core::EdgeKind;
-    use groundgraph_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
+    use graphity_core::EdgeKind;
+    use graphity_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     config(root, "");
@@ -953,7 +955,7 @@ class Custom {
                 e.from_id.as_str().ends_with(signature) && stmts.iter().any(|s| s.id == e.to_id)
             })
             .unwrap();
-        assert_eq!(edge.certainty, groundgraph_core::EdgeCertainty::Candidate);
+        assert_eq!(edge.certainty, graphity_core::EdgeCertainty::Candidate);
         assert!(edge
             .evidence_json
             .as_deref()
@@ -998,8 +1000,8 @@ class Custom {
         .candidates
         .iter()
         .any(|c| c.id.ends_with("Custom.custom()")));
-    let facts = groundgraph_engine::symbol_facts::analyze_symbol_facts(
-        groundgraph_engine::symbol_facts::SymbolFactsOptions {
+    let facts = graphity_engine::symbol_facts::analyze_symbol_facts(
+        graphity_engine::symbol_facts::SymbolFactsOptions {
             repo_root: root.into(),
             ..Default::default()
         },
@@ -1012,7 +1014,7 @@ class Custom {
         .unwrap();
     let metadata: Value = serde_json::from_str(job.metadata_json.as_deref().unwrap()).unwrap();
     assert_eq!(metadata["java"]["framework"][0]["role"], "entrypoint");
-    let graph = groundgraph_engine::network::network_from_graph(
+    let graph = graphity_engine::network::network_from_graph(
         "test",
         &store.list_all_nodes().unwrap(),
         &[],
@@ -1028,9 +1030,9 @@ class Custom {
     assert!(job["metadata_json"]
         .as_str()
         .is_some_and(|s| s.contains("entrypoint")));
-    let trace = groundgraph_engine::trace::run_trace_with_store(
+    let trace = graphity_engine::trace::run_trace_with_store(
         &store,
-        groundgraph_engine::trace::TraceOptions::new(root, "Jobs.tick"),
+        graphity_engine::trace::TraceOptions::new(root, "Jobs.tick"),
     )
     .unwrap();
     let trace = serde_json::to_value(trace).unwrap();
@@ -1090,7 +1092,7 @@ fn mybatis_plus_inherited_crud_reaches_the_entity_table() {
     write(root, "src/p/OrderService.java", "package p; public class OrderService extends com.baomidou.mybatisplus.extension.service.impl.ServiceImpl<OrderMapper, Order> { ItemMapper items; void create(Order o) { save(o); items.insert(new Item()); } void list() { items.selectList(null); } }");
     let store = index(root);
     let mut links: Vec<(String, String)> = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::PersistsTo)
+        .list_edges_by_kind(graphity_core::EdgeKind::PersistsTo)
         .unwrap()
         .into_iter()
         .filter(|e| e.from_id.as_str().contains("OrderService"))
@@ -1118,7 +1120,7 @@ fn mybatis_plus_inherited_crud_reaches_the_entity_table() {
         ]
     );
     let operations: Vec<_> = store
-        .list_edges_by_kind(groundgraph_core::EdgeKind::PersistsTo)
+        .list_edges_by_kind(graphity_core::EdgeKind::PersistsTo)
         .unwrap()
         .into_iter()
         .filter(|e| e.from_id.as_str().contains("OrderService"))

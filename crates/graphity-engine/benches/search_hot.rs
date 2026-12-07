@@ -11,13 +11,13 @@
 use std::path::Path;
 
 use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
-use groundgraph_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
-use groundgraph_engine::{run_search_with_store, SearchOptions, SearchQuery};
-use groundgraph_store::Store;
+use graphity_core::{ArtifactId, EdgeAssertion, EdgeKind, EdgeSource, Node, NodeKind};
+use graphity_engine::{run_search_with_store, SearchOptions, SearchQuery};
+use graphity_store::Store;
 use tempfile::TempDir;
 
 /// Languages cycled through the synthetic corpus, each mapped to a kind that
-/// participates in [`groundgraph_engine::default_search_kinds`] so keyword
+/// participates in [`graphity_engine::default_search_kinds`] so keyword
 /// ranking actually scores the nodes (otherwise the corpus is invisible).
 const LANGS: [(&str, NodeKind); 6] = [
     ("dart", NodeKind::DartMethod),

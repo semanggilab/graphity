@@ -1,4 +1,4 @@
-//! CLI plumbing for `groundgraph graph`.
+//! CLI plumbing for `graphity graph`.
 //!
 //! Format dispatch:
 //!
@@ -11,8 +11,8 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use groundgraph_engine::graph::{build_graph_view, GraphOptions, GraphView, GraphViewModel};
-use groundgraph_engine::network::{build_network_graph, NetworkOptions};
+use graphity_engine::graph::{build_graph_view, GraphOptions, GraphView, GraphViewModel};
+use graphity_engine::network::{build_network_graph, NetworkOptions};
 
 use super::graph_html::render_html;
 use super::graph_mermaid::render_mermaid;

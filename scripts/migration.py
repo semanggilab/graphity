@@ -58,7 +58,7 @@ def prepare(binary, source, paths, out):
         destination.write_bytes(inside(source, item["path"]).read_bytes())
         if digest(destination) != item["sha256"]:
             raise ValueError("source changed while preparing snapshot")
-    # GroundGraph language adapters only see the selected snapshot.
+    # Graphity language adapters only see the selected snapshot.
     languages = {".java": "java", ".ts": "typescript", ".tsx": "typescript", ".py": "python", ".go": "go", ".rs": "rust"}
     ids = sorted({languages[Path(p["path"]).suffix] for p in pins if Path(p["path"]).suffix in languages})
     config = "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n"

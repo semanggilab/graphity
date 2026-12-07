@@ -20,7 +20,7 @@ fn intel_reports_gaps_rules_and_test_selection() {
     )
     .unwrap();
     let run = |args: &[&str]| {
-        Command::cargo_bin("groundgraph")
+        Command::cargo_bin("graphity")
             .unwrap()
             .env("GRAPHITY_HOME", home.path())
             .args(args)

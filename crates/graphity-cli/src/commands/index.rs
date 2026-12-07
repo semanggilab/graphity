@@ -3,8 +3,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
-use groundgraph_engine::progress::ProgressSink;
-use groundgraph_engine::{index_repository_with_progress, IndexOptions, IndexResult};
+use graphity_engine::progress::ProgressSink;
+use graphity_engine::{index_repository_with_progress, IndexOptions, IndexResult};
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
 
 pub fn run(repo_root: &Path, docs_only: bool, fail_on_partial: bool) -> Result<()> {
@@ -29,13 +29,13 @@ pub fn run(repo_root: &Path, docs_only: bool, fail_on_partial: bool) -> Result<(
     // silently omits any language added later. Surface it so the graph's
     // coverage gaps are visible instead of looking like an empty repo.
     if !docs_only {
-        match groundgraph_engine::unindexed_present_languages(repo_root) {
+        match graphity_engine::unindexed_present_languages(repo_root) {
             Ok(langs) if !langs.is_empty() => {
                 // `init` is non-destructive — it never rewrites an existing
                 // `.groundgraph.yaml` — so the actionable fix is editing the
                 // `languages:` list, not re-running `init` (which would no-op).
                 tracing::warn!(
-                    "{} 门语言有源文件但未被索引: {} — 在 .groundgraph.yaml 的 `languages:` 列表中加入它们后重新 `groundgraph index`（init 仅在首次创建配置时自动检测一次，不会覆盖已有配置）",
+                    "{} 门语言有源文件但未被索引: {} — 在 .groundgraph.yaml 的 `languages:` 列表中加入它们后重新 `graphity index`（init 仅在首次创建配置时自动检测一次，不会覆盖已有配置）",
                     langs.len(),
                     langs.join(", ")
                 );
@@ -68,30 +68,30 @@ pub fn run(repo_root: &Path, docs_only: bool, fail_on_partial: bool) -> Result<(
                     "  Consumed routes: {} (consumer→route edges {})",
                     s.consumed_routes, s.route_consumer_edges
                 );
-                groundgraph_engine::stats::set_metric("http_routes", s.http_routes as i64);
-                groundgraph_engine::stats::set_metric(
+                graphity_engine::stats::set_metric("http_routes", s.http_routes as i64);
+                graphity_engine::stats::set_metric(
                     "route_method_edges",
                     s.route_method_edges as i64,
                 );
-                groundgraph_engine::stats::set_metric("consumed_routes", s.consumed_routes as i64);
-                groundgraph_engine::stats::set_metric(
+                graphity_engine::stats::set_metric("consumed_routes", s.consumed_routes as i64);
+                graphity_engine::stats::set_metric(
                     "route_consumer_edges",
                     s.route_consumer_edges as i64,
                 );
-                groundgraph_engine::stats::set_metric("tables", (s.sql_tables + s.orm_tables) as i64);
-                groundgraph_engine::stats::set_metric(
+                graphity_engine::stats::set_metric("tables", (s.sql_tables + s.orm_tables) as i64);
+                graphity_engine::stats::set_metric(
                     "implicit_orm_tables",
                     s.implicit_orm_tables as i64,
                 );
-                groundgraph_engine::stats::set_metric("external_tables", s.external_tables as i64);
-                groundgraph_engine::stats::set_metric("columns", s.columns as i64);
-                groundgraph_engine::stats::set_metric("mapper_stmts", s.mapper_stmts as i64);
-                groundgraph_engine::stats::set_metric(
+                graphity_engine::stats::set_metric("external_tables", s.external_tables as i64);
+                graphity_engine::stats::set_metric("columns", s.columns as i64);
+                graphity_engine::stats::set_metric("mapper_stmts", s.mapper_stmts as i64);
+                graphity_engine::stats::set_metric(
                     "data_layer_edges",
                     (s.stmt_method_edges + s.stmt_table_edges) as i64,
                 );
-                groundgraph_engine::stats::set_metric("iface_impl_edges", s.iface_impl_edges as i64);
-                groundgraph_engine::stats::set_metric(
+                graphity_engine::stats::set_metric("iface_impl_edges", s.iface_impl_edges as i64);
+                graphity_engine::stats::set_metric(
                     "inline_sql_table_edges",
                     s.inline_sql_table_edges as i64,
                 );
@@ -115,7 +115,7 @@ pub fn run(repo_root: &Path, docs_only: bool, fail_on_partial: bool) -> Result<(
     Ok(())
 }
 
-/// `indicatif`-backed progress sink for `groundgraph index` (issues.md #231).
+/// `indicatif`-backed progress sink for `graphity index` (issues.md #231).
 ///
 /// On a TTY it draws a spinner labelled with the current phase
 /// (`index → dart`). Under CI / when stderr is piped (non-TTY) it hides
@@ -171,9 +171,9 @@ impl ProgressSink for IndexProgress {
 }
 
 /// Push aggregate index counts into the per-command stats collector so
-/// `groundgraph stats` can report how much each `index` run produced.
+/// `graphity stats` can report how much each `index` run produced.
 fn record_index_metrics(result: &IndexResult) {
-    use groundgraph_engine::stats::set_metric;
+    use graphity_engine::stats::set_metric;
     let mut files = 0i64;
     let mut symbols = 0i64;
     if let Some(d) = &result.docs {
@@ -215,7 +215,7 @@ fn record_index_metrics(result: &IndexResult) {
     set_metric("symbols", symbols);
 }
 
-/// Render the human-readable summary for `groundgraph index`. Factored
+/// Render the human-readable summary for `graphity index`. Factored
 /// out from [`run`] so unit tests can exercise the formatting without
 /// touching the filesystem or running the indexer.
 pub(crate) fn format_result(result: &IndexResult) -> String {
@@ -371,7 +371,7 @@ pub(crate) fn format_result(result: &IndexResult) -> String {
         }
     }
     {
-        use groundgraph_engine::scip_runner::ScipRunStatus;
+        use graphity_engine::scip_runner::ScipRunStatus;
         // Auto-invocation outcomes. `Unsupported` (no indexer spec) is not
         // actionable, so the section only appears when at least one language
         // generated / was skipped (binary absent) / failed.
@@ -462,7 +462,7 @@ pub(crate) fn format_result(result: &IndexResult) -> String {
 #[cfg(test)]
 mod tests {
     use super::format_result;
-    use groundgraph_engine::{
+    use graphity_engine::{
         GoIndexResult, IndexResult, JavaIndexResult, PythonIndexResult, SwiftIndexResult,
         TypescriptIndexResult,
     };
@@ -695,7 +695,7 @@ mod tests {
     #[test]
     fn render_includes_rust_section_with_treesitter_resolver_when_indexed() {
         let result = IndexResult {
-            rust: Some(groundgraph_engine::RustIndexResult {
+            rust: Some(graphity_engine::RustIndexResult {
                 files: 12,
                 symbols: 140,
                 imports: 60,
@@ -716,7 +716,7 @@ mod tests {
 
     #[test]
     fn render_includes_scip_indexers_section_for_generated_and_skipped() {
-        use groundgraph_engine::scip_runner::{ScipRunOutcome, ScipRunStatus};
+        use graphity_engine::scip_runner::{ScipRunOutcome, ScipRunStatus};
         let result = IndexResult {
             scip_runs: vec![
                 ScipRunOutcome {
@@ -743,7 +743,7 @@ mod tests {
 
     #[test]
     fn render_omits_unsupported_only_scip_indexers_section() {
-        use groundgraph_engine::scip_runner::{ScipRunOutcome, ScipRunStatus};
+        use graphity_engine::scip_runner::{ScipRunOutcome, ScipRunStatus};
         // Languages with no auto-invoke spec (java/swift/c/cpp) report
         // Unsupported; that is not actionable, so the section stays hidden.
         let result = IndexResult {
@@ -764,7 +764,7 @@ mod tests {
     #[test]
     fn render_includes_scip_section_when_overlay_ingested_files() {
         let result = IndexResult {
-            scip: Some(groundgraph_engine::scip_overlay::ScipOverlayResult {
+            scip: Some(graphity_engine::scip_overlay::ScipOverlayResult {
                 scip_files: 2,
                 documents: 318,
                 edges: 9681,
@@ -794,7 +794,7 @@ mod tests {
         // Enrichment ran (`Some`) but found no `.scip` file → zero counts.
         // A noisy "SCIP overlay: 0 files" line would only confuse, so suppress.
         let result = IndexResult {
-            scip: Some(groundgraph_engine::scip_overlay::ScipOverlayResult::default()),
+            scip: Some(graphity_engine::scip_overlay::ScipOverlayResult::default()),
             ..IndexResult::default()
         };
         let out = format_result(&result);
@@ -808,7 +808,7 @@ mod tests {
     fn render_includes_unified_treesitter_section_per_language() {
         let result = IndexResult {
             treesitter: vec![
-                groundgraph_engine::TreeSitterLangResult {
+                graphity_engine::TreeSitterLangResult {
                     language: "typescript".into(),
                     files: 8,
                     symbols: 64,
@@ -817,7 +817,7 @@ mod tests {
                     skipped_oversized: 0,
                     resolver_used: "typescript_treesitter".into(),
                 },
-                groundgraph_engine::TreeSitterLangResult {
+                graphity_engine::TreeSitterLangResult {
                     language: "cpp".into(),
                     files: 3,
                     symbols: 21,

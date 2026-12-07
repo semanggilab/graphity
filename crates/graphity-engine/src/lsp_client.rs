@@ -5,7 +5,7 @@
 //! and eventually Python / TypeScript / Java) we instead drive the
 //! upstream language servers — `sourcekit-lsp` and `gopls` today — over
 //! the standard Language Server Protocol. This module is deliberately a
-//! small, blocking client: GroundGraph indexes once per `groundgraph index`
+//! small, blocking client: Graphity indexes once per `graphity index`
 //! invocation and we never need concurrent requests, which dramatically
 //! simplifies framing and lifecycle management.
 //!
@@ -13,7 +13,7 @@
 //! - Spawning a server process with `Stdio::piped()` on stdin / stdout
 //!   and a capped, drained `Stdio::piped()` for stderr (so the server's
 //!   log noise is captured for diagnostics instead of leaking onto
-//!   GroundGraph's own stderr — see `captured_stderr`).
+//!   Graphity's own stderr — see `captured_stderr`).
 //! - LSP-conforming `Content-Length:` message framing.
 //! - Synchronous `request` (correlated by integer id) and `notify`
 //!   (fire-and-forget) primitives. Server-initiated requests and other
@@ -48,7 +48,7 @@ use serde_json::{json, Value};
 const DEFAULT_RESPONSE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// LSP `SymbolKind` enum values per the spec (1..=26). We only
-/// enumerate the kinds we actually map to a GroundGraph [`groundgraph_core::NodeKind`]
+/// enumerate the kinds we actually map to a Graphity [`graphity_core::NodeKind`]
 /// in any language profile — everything else gets discarded by the
 /// indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -120,7 +120,7 @@ pub struct LspDocumentSymbol {
 }
 
 /// Minimum-viable `CallHierarchyItem`: the fields we actually
-/// dereference when resolving outgoing calls back to known GroundGraph
+/// dereference when resolving outgoing calls back to known Graphity
 /// symbols. Both `range` and `selectionRange` are 0-based per the LSP
 /// spec; we only keep the identifier line for the resolver.
 ///
@@ -141,7 +141,7 @@ pub struct LspCallHierarchyItem {
 
 /// `Location` as returned by `textDocument/references`. We collapse
 /// the range to its 0-based start line + character — every consumer
-/// inside GroundGraph only needs the position, not the span.
+/// inside Graphity only needs the position, not the span.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LspLocation {
     pub uri: String,
@@ -151,7 +151,7 @@ pub struct LspLocation {
 
 /// One entry from `callHierarchy/outgoingCalls`. Bundles the callee
 /// (`to`) with the *caller-side* call sites the server reported in
-/// `fromRanges` so GroundGraph can record edge evidence at the actual
+/// `fromRanges` so Graphity can record edge evidence at the actual
 /// call location instead of the callee's declaration line.
 ///
 /// `from_ranges` carries `(line, character)` 0-based pairs in the
@@ -186,7 +186,7 @@ pub struct LspClient {
     response_timeout: Duration,
     /// Tail of the server's stderr, captured by a drainer thread (#214).
     /// We pipe + drain instead of inheriting so sourcekit-lsp / gopls log
-    /// noise never leaks into GroundGraph's own stderr (which an MCP client
+    /// noise never leaks into Graphity's own stderr (which an MCP client
     /// captures as diagnostics). Capped at [`MAX_STDERR_TAIL`] bytes.
     stderr_tail: Arc<Mutex<Vec<u8>>>,
 }
@@ -208,7 +208,7 @@ impl LspClient {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             // #214: capture stderr rather than inheriting it. An inherited
-            // stream lets the server scribble onto GroundGraph's stderr, which
+            // stream lets the server scribble onto Graphity's stderr, which
             // an MCP client reads as our diagnostics.
             .stderr(Stdio::piped());
         // #68: own process group so a teardown also reaps the analysis-server /
@@ -304,7 +304,7 @@ impl LspClient {
 
     /// The captured tail (≤ 64 KiB) of the server's stderr. Used by indexers
     /// to fold a failing server's diagnostics into their `skip_reason` instead
-    /// of letting the noise escape onto GroundGraph's own stderr (#214).
+    /// of letting the noise escape onto Graphity's own stderr (#214).
     pub fn captured_stderr(&self) -> String {
         match self.stderr_tail.lock() {
             Ok(buf) => String::from_utf8_lossy(&buf).into_owned(),
@@ -328,7 +328,7 @@ impl LspClient {
         let params = json!({
             "processId": std::process::id(),
             "rootUri": root_uri,
-            "clientInfo": { "name": "groundgraph", "version": env!("CARGO_PKG_VERSION") },
+            "clientInfo": { "name": "graphity", "version": env!("CARGO_PKG_VERSION") },
             "capabilities": {
                 "textDocument": {
                     "synchronization": { "didOpen": true, "didClose": true, "didSave": false },
@@ -457,7 +457,7 @@ impl LspClient {
     /// P13 — `textDocument/references`. Returns each `Location` where
     /// the symbol at `(line, character)` is referenced. We deliberately
     /// pass `includeDeclaration: false` because the declaration is
-    /// already a GroundGraph symbol; what we need are the *call sites*.
+    /// already a Graphity symbol; what we need are the *call sites*.
     pub fn references(&mut self, uri: &str, line: u32, character: u32) -> Result<Vec<LspLocation>> {
         let raw = self.request(
             "textDocument/references",
@@ -1137,7 +1137,7 @@ mod tests {
     /// issues.md #214: an LSP server's stderr (sourcekit-lsp / gopls push
     /// `window/logMessage`, crash backtraces, JVM warnings) must be *captured*
     /// — piped + drained into a capped buffer — never `Stdio::inherit()`ed into
-    /// GroundGraph's own stderr, or an MCP client treats GroundGraph as "randomly
+    /// Graphity's own stderr, or an MCP client treats Graphity as "randomly
     /// vomiting log noise". We spawn a stand-in server that writes a marker to
     /// stderr, then confirm the client drained it into its own buffer.
     #[cfg(unix)]
@@ -1343,7 +1343,7 @@ mod tests {
     }
 
     /// P15 — `callHierarchy/outgoingCalls` returns
-    /// `{ to: CallHierarchyItem, fromRanges: Range[] }`. GroundGraph
+    /// `{ to: CallHierarchyItem, fromRanges: Range[] }`. Graphity
     /// needs both: `to` identifies the callee while `fromRanges`
     /// pinpoints the call sites inside the *caller* file — that is
     /// the audit-trail location we want to record as edge evidence.

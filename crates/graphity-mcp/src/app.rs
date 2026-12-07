@@ -1,4 +1,4 @@
-//! `groundgraph-mcp` — MCP stdio server entry point.
+//! `graphity-mcp` — MCP stdio server entry point.
 //!
 //! Launch this binary with no arguments to serve newline-delimited
 //! JSON-RPC 2.0 on stdin/stdout. The server resolves its default repo
@@ -20,12 +20,12 @@ use std::io::{stdin, stdout, BufReader, BufWriter};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use groundgraph_mcp::server::Server;
+use graphity_mcp::server::Server;
 
 const HELP: &str = "\
-groundgraph-mcp — GroundGraph MCP (Model Context Protocol) stdio server
+graphity-mcp — Graphity MCP (Model Context Protocol) stdio server
 
-Usage: groundgraph-mcp [OPTIONS]
+Usage: graphity-mcp [OPTIONS]
 
 Serves newline-delimited JSON-RPC 2.0 over stdin/stdout (the standard local
 MCP transport). Logs go to stderr; stdout carries only JSON-RPC envelopes.
@@ -94,7 +94,7 @@ pub fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Invocation::Version => {
-            println!("groundgraph-mcp {}", env!("CARGO_PKG_VERSION"));
+            println!("graphity-mcp {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         Invocation::Serve {
@@ -122,7 +122,7 @@ fn serve(repo_root_arg: Option<PathBuf>, graphity: bool) -> ExitCode {
     tracing::info!(
         repo_root = %repo_root.display(),
         protocol = "2024-11-05",
-        "groundgraph-mcp ready"
+        "graphity-mcp ready"
     );
     let server = if graphity {
         Server::new_graphity(repo_root)
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn help_takes_precedence_over_a_preceding_repo_root() {
-        // A probe like `groundgraph-mcp --repo-root /x --help` should print help,
+        // A probe like `graphity-mcp --repo-root /x --help` should print help,
         // not start serving.
         assert_eq!(parse(&["--repo-root", "/x", "--help"]), Invocation::Help);
     }

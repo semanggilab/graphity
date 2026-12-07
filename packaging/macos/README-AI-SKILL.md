@@ -8,10 +8,10 @@ Graphity safely and non-invasively.
 ```bash
 mkdir -p ~/.codex/skills
 rm -rf ~/.codex/skills/graphity
-cp -R /usr/local/groundgraph/skills/graphity ~/.codex/skills/graphity
+cp -R /usr/local/graphity/skills/graphity ~/.codex/skills/graphity
 ```
 
-If you installed this package somewhere else, replace `/usr/local/groundgraph`
+If you installed this package somewhere else, replace `/usr/local/graphity`
 with the extracted package path.
 
 ## Verify
@@ -24,10 +24,10 @@ Use $graphity to index this repository, generate a graph, and summarize candidat
 
 The skill should guide the agent to:
 
-- run `groundgraph init/index/check/logic`
+- run `graphity init/index/check/logic`
 - generate graph HTML or JSON
-- prefer `groundgraph search "<query>" --format html` for human-readable local subgraphs
-- run `groundgraph dead-code` only as a confidence-ranked candidate report
+- prefer `graphity search "<query>" --format html` for human-readable local subgraphs
+- run `graphity dead-code` only as a confidence-ranked candidate report
 - keep AI-generated business logic as candidates
 - avoid asking for code or document annotations
 - report real command outputs and sidecar status

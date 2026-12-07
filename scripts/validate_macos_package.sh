@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
-  echo "usage: scripts/validate_macos_package.sh dist/groundgraph-<version>-macos-universal.tar.gz" >&2
+  echo "usage: scripts/validate_macos_package.sh dist/graphity-<version>-macos-universal.tar.gz" >&2
   exit 2
 fi
 
@@ -30,10 +30,10 @@ if [ "$TOP_COUNT" != "1" ]; then
 fi
 ROOT="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 
-test -x "$ROOT/bin/groundgraph"
-test -x "$ROOT/libexec/groundgraph"
-test -x "$ROOT/bin/groundgraph-mcp"
-test -x "$ROOT/libexec/groundgraph-mcp"
+test -x "$ROOT/bin/graphity"
+test -x "$ROOT/libexec/graphity"
+test -x "$ROOT/bin/graphity-mcp"
+test -x "$ROOT/libexec/graphity-mcp"
 test -f "$ROOT/tool/groundgraph_dart_analyzer/bin/groundgraph_dart_analyzer.dart"
 test -f "$ROOT/tool/groundgraph_dart_analyzer/pubspec.yaml"
 test -f "$ROOT/skills/graphity/SKILL.md"
@@ -46,11 +46,11 @@ if find "$ROOT" -path "*/.dart_tool/*" -print -quit | grep -q .; then
   exit 1
 fi
 
-lipo -info "$ROOT/libexec/groundgraph" | grep -q "x86_64"
-lipo -info "$ROOT/libexec/groundgraph" | grep -q "arm64"
-lipo -info "$ROOT/libexec/groundgraph-mcp" | grep -q "x86_64"
-lipo -info "$ROOT/libexec/groundgraph-mcp" | grep -q "arm64"
-"$ROOT/bin/groundgraph" --help >/dev/null
-"$ROOT/bin/groundgraph-mcp" --help >/dev/null
+lipo -info "$ROOT/libexec/graphity" | grep -q "x86_64"
+lipo -info "$ROOT/libexec/graphity" | grep -q "arm64"
+lipo -info "$ROOT/libexec/graphity-mcp" | grep -q "x86_64"
+lipo -info "$ROOT/libexec/graphity-mcp" | grep -q "arm64"
+"$ROOT/bin/graphity" --help >/dev/null
+"$ROOT/bin/graphity-mcp" --help >/dev/null
 
 echo "package is valid: $ARCHIVE"

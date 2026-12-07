@@ -1,9 +1,9 @@
-//! Top-level orchestration for `groundgraph index`.
+//! Top-level orchestration for `graphity index`.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use groundgraph_store::Store;
+use graphity_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{load_config, resolve_storage_path, EngineConfig};
@@ -25,7 +25,7 @@ use crate::treesitter::{self, TsIndexOptions};
 use crate::typescript_indexer::{index_typescript, TypescriptIndexOptions, TypescriptIndexResult};
 
 /// #187: opt-in to executing commands that came from the *repo's*
-/// `.groundgraph.yaml`. Off by default so pointing `groundgraph index` at an
+/// `.groundgraph.yaml`. Off by default so pointing `graphity index` at an
 /// untrusted clone can never run an attacker-chosen binary.
 pub const TRUST_CONFIG_COMMANDS_ENV: &str = "GROUNDGRAPH_TRUST_CONFIG_COMMANDS";
 
@@ -603,7 +603,7 @@ pub fn index_repository_with_progress(
     result.partial_failures = collect_partial_failures(&result.treesitter, &result.scip_runs);
     if options.include_code {
         let mut unavailable = 0;
-        for node in store.list_nodes_by_kind(groundgraph_core::NodeKind::File)? {
+        for node in store.list_nodes_by_kind(graphity_core::NodeKind::File)? {
             if let Some(meta) = node.metadata_json {
                 let value: serde_json::Value =
                     serde_json::from_str(&meta).context("reading Java analysis status")?;
@@ -762,7 +762,7 @@ mod tests {
         assert!(
             before
                 .iter()
-                .any(|n| n.kind == groundgraph_core::NodeKind::DbTable),
+                .any(|n| n.kind == graphity_core::NodeKind::DbTable),
             "library/watch callers must also index schema"
         );
         std::fs::write(root.join("src/A.java"), "class A { void replacement() {} }").unwrap();

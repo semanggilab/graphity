@@ -11,7 +11,7 @@ fn new_operator_can_register_index_query_and_recover_a_workspace() {
     let file = source.join("guide.md");
     std::fs::write(&file, "# Guide\n\nquartz onboarding\n").unwrap();
     let run = || {
-        let mut c = Command::cargo_bin("groundgraph").unwrap();
+        let mut c = Command::cargo_bin("graphity").unwrap();
         c.current_dir(root.path()).env("GRAPHITY_HOME", &home);
         c
     };
@@ -94,7 +94,7 @@ fn onboarding_rejects_nonprivate_registry_and_registry_inside_source() {
     let open_home = root.path().join("open");
     std::fs::create_dir(&open_home).unwrap();
     std::fs::set_permissions(&open_home, std::fs::Permissions::from_mode(0o755)).unwrap();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root.path())
         .env("GRAPHITY_HOME", &open_home)
@@ -105,14 +105,14 @@ fn onboarding_rejects_nonprivate_registry_and_registry_inside_source() {
     let source = root.path().join("source");
     std::fs::create_dir(&source).unwrap();
     let home = source.join("state");
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root.path())
         .env("GRAPHITY_HOME", &home)
         .args(["workspace", "create", "pilot"])
         .assert()
         .success();
-    Command::cargo_bin("groundgraph")
+    Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(root.path())
         .env("GRAPHITY_HOME", &home)

@@ -1,13 +1,13 @@
 //! V11 independent black-box verification with synthetic workspace sources.
 use assert_cmd::Command;
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_store::registry::{Registry, SourceKind};
-use groundgraph_store::Store;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_store::registry::{Registry, SourceKind};
+use graphity_store::Store;
 use serde_json::Value;
 use std::path::Path;
 
 fn query(home: &Path, args: &[&str]) -> Value {
-    let output = Command::cargo_bin("groundgraph")
+    let output = Command::cargo_bin("graphity")
         .unwrap()
         .env("GRAPHITY_HOME", home)
         .args(args)
@@ -155,7 +155,7 @@ fn workspace_project_source_and_cursor_are_isolated_through_cli() {
         ],
         vec!["query", "--workspace", "local", "--limit", "0", "peridot"],
     ] {
-        Command::cargo_bin("groundgraph")
+        Command::cargo_bin("graphity")
             .unwrap()
             .env("GRAPHITY_HOME", home.path())
             .args(args)

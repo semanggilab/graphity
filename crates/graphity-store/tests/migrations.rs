@@ -1,6 +1,6 @@
 //! Integration tests for the SQLite migration layer.
 
-use groundgraph_store::{Store, StoreError};
+use graphity_store::{Store, StoreError};
 use tempfile::TempDir;
 
 const EXPECTED_TABLES: &[&str] = &[
@@ -117,7 +117,7 @@ fn migration_creates_expected_indexes() {
 
 #[test]
 fn migration_rejects_a_future_schema_version() {
-    // A downgraded binary opening an index written by a newer groundgraph must
+    // A downgraded binary opening an index written by a newer graphity must
     // fail loudly, not silently operate on an unknown future schema (#153).
     let tmp = TempDir::new().expect("tempdir");
     let db_path = tmp.path().join("graph.db");

@@ -1,7 +1,7 @@
 //! Fulltext content pass — populates the FTS5 layer the search engine ranks
 //! with BM25.
 //!
-//! Runs once at the end of `groundgraph index`, *after* every structural pass:
+//! Runs once at the end of `graphity index`, *after* every structural pass:
 //! it mirrors whatever nodes are in the store right now, so it needs no
 //! per-indexer ownership or cleanup. For every content-bearing node (a node
 //! with a path + line span — code symbols, doc sections, requirements) it
@@ -19,8 +19,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use groundgraph_core::NodeKind;
-use groundgraph_store::{FulltextRow, Store};
+use graphity_core::NodeKind;
+use graphity_store::{FulltextRow, Store};
 use serde::{Deserialize, Serialize};
 
 use crate::fts_text::fts_tokens;

@@ -5,8 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command as StdCommand;
 
-use groundgraph_engine::index::index_repository;
-use groundgraph_engine::{
+use graphity_engine::index::index_repository;
+use graphity_engine::{
     build_context, export, init_repository, run_checks, run_impact, slice_requirement,
     CheckOptions, ContextOptions, ExportFormat, ExportOptions, ImpactOptions, IndexOptions,
     InitOptions, SliceOptions,
@@ -212,7 +212,7 @@ fn slice_requirement_missing_workspace_errors_with_message() {
     })
     .unwrap_err()
     .to_string();
-    assert!(err.contains("groundgraph init"), "err = {err}");
+    assert!(err.contains("graphity init"), "err = {err}");
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn run_checks_missing_workspace_errors_with_message() {
     })
     .unwrap_err()
     .to_string();
-    assert!(err.contains("groundgraph init"), "err = {err}");
+    assert!(err.contains("graphity init"), "err = {err}");
 }
 
 #[test]
@@ -237,7 +237,7 @@ fn build_context_missing_workspace_errors_with_message() {
     })
     .unwrap_err()
     .to_string();
-    assert!(err.contains("groundgraph init"), "err = {err}");
+    assert!(err.contains("graphity init"), "err = {err}");
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn index_repository_missing_workspace_errors_with_message() {
     let err = index_repository(IndexOptions::all(tmp.path().to_path_buf()))
         .unwrap_err()
         .to_string();
-    assert!(err.contains("groundgraph init"), "err = {err}");
+    assert!(err.contains("graphity init"), "err = {err}");
 }
 
 #[test]
@@ -309,5 +309,5 @@ fn run_impact_missing_workspace_errors_with_message() {
     })
     .unwrap_err()
     .to_string();
-    assert!(err.contains("groundgraph init"), "err = {err}");
+    assert!(err.contains("graphity init"), "err = {err}");
 }

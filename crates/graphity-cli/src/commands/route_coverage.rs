@@ -1,4 +1,4 @@
-//! `groundgraph route-coverage` — HTTP route porting coverage (P26).
+//! `graphity route-coverage` — HTTP route porting coverage (P26).
 //!
 //! Diffs two prebuilt graph databases by **normalized route path** to show
 //! which routes the client consumes that the rewritten server already serves,
@@ -6,15 +6,15 @@
 //! `port-coverage` (which diffs symbol names).
 //!
 //! ```text
-//! groundgraph route-coverage --source-db client/.groundgraph/graph.db \
+//! graphity route-coverage --source-db client/.groundgraph/graph.db \
 //!                          --target-db server/.groundgraph/graph.db
-//! groundgraph route-coverage --source-db a.db --target-db b.db --include-extra --json
+//! graphity route-coverage --source-db a.db --target-db b.db --include-extra --json
 //! ```
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use groundgraph_engine::route_coverage::{
+use graphity_engine::route_coverage::{
     analyze_route_coverage, RouteCoverageOptions, RouteCoverageReport,
 };
 
@@ -53,7 +53,7 @@ pub fn run(args: RouteCoverageRunArgs) -> Result<()> {
 fn print_human(report: &RouteCoverageReport) {
     let s = &report.stats;
     println!(
-        "GroundGraph 路由移植覆盖率账本 (schema v{} · 匹配键=末 {} 段)",
+        "Graphity 路由移植覆盖率账本 (schema v{} · 匹配键=末 {} 段)",
         report.schema_version, report.suffix_segments,
     );
     println!(

@@ -6,10 +6,10 @@
 
 use std::path::{Path, PathBuf};
 
-use groundgraph_core::NodeKind;
-use groundgraph_engine::ingest::{ingest_structural, IngestOptions};
-use groundgraph_engine::structured_extract::{content_hash, extract, ExtractError, Limits};
-use groundgraph_store::Store;
+use graphity_core::NodeKind;
+use graphity_engine::ingest::{ingest_structural, IngestOptions};
+use graphity_engine::structured_extract::{content_hash, extract, ExtractError, Limits};
+use graphity_store::Store;
 
 const S: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -182,7 +182,7 @@ fn extraction_is_deterministic_and_script_text_is_data_only() {
         let bytes = std::fs::read(dir("good").join(n)).unwrap();
         let a = extract(S, n, &bytes, &Limits::default()).unwrap();
         let b = extract(S, n, &bytes, &Limits::default()).unwrap();
-        let key = |x: &groundgraph_store::SourceBatch| {
+        let key = |x: &graphity_store::SourceBatch| {
             x.nodes
                 .iter()
                 .map(|n| (n.id.to_string(), n.start_line, n.end_line))

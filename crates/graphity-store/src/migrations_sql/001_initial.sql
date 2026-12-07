@@ -1,4 +1,4 @@
--- GroundGraph MVP-0 initial schema.
+-- Graphity MVP-0 initial schema.
 -- Mirrors PRD §5. Tables use IF NOT EXISTS for defensive idempotency, even
 -- though `schema_version` already guards against double-apply.
 
