@@ -20,7 +20,7 @@
   `.context()` 传播表达"操作性 / 内部故障"（exit 70，除非 cause 链里的 `EngineError` 重新分类）。
   缺参数、互斥参数、非法 `--kind`/`--purity` 值、`install` 非 object JSON config 等都用 `bail_user!`。
 - **分类集中在一处**：runner 继续返回 `anyhow::Result`，错误→退出码的映射全部在
-  `crates/groundgraph-cli/src/exit_code.rs::classify` 完成，便于审计。它优先级为：
+  `crates/graphity-cli/src/exit_code.rs::classify` 完成，便于审计。它优先级为：
   1. CLI 层显式 `UserError`（runner 检查一个**成功**的结果后决定仍需非零退出，如部分索引失败 / doctor 发现问题）；
   2. cause 链中的 `EngineError`（按 `EngineError::kind()`：`UserInput`/`NotFound` → 2，`Operational`/`Internal` → 70）；
   3. cause 链中的裸 `io::ErrorKind::NotFound`（runner 读了用户指定但不存在的文件）→ 2；

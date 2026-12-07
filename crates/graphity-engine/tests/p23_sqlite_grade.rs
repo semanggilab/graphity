@@ -101,7 +101,7 @@ fn snapshot_dart_structure(repo_root: &Path) -> String {
 }
 
 fn workspace_root() -> PathBuf {
-    // CARGO_MANIFEST_DIR == <root>/crates/groundgraph-engine
+    // CARGO_MANIFEST_DIR == <root>/crates/graphity-engine
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(|p| p.parent())

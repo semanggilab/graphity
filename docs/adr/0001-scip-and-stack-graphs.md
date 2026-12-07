@@ -7,7 +7,7 @@
 
 ## 1. 背景与问题
 
-GroundGraph 当前的结构来源已收敛为**唯一的 tree-sitter 通用驱动**（`crates/groundgraph-engine/src/treesitter.rs`，P22/P23）。精度层（按符号 id 叠加 `Calls`/`References`）则在 R1/R2（2026-06，§8.7/§8.8）收敛为「**SCIP 摄入为权威 + tree-sitter 启发式补空**」，实时 LSP 仅 Swift 例外保留、Dart analyzer 保留为 Dart 的 overlay。本 ADR 撰写时（2026-05-31）这两个缺口尚未解决，以下背景即据此而立：
+GroundGraph 当前的结构来源已收敛为**唯一的 tree-sitter 通用驱动**（`crates/graphity-engine/src/treesitter.rs`，P22/P23）。精度层（按符号 id 叠加 `Calls`/`References`）则在 R1/R2（2026-06，§8.7/§8.8）收敛为「**SCIP 摄入为权威 + tree-sitter 启发式补空**」，实时 LSP 仅 Swift 例外保留、Dart analyzer 保留为 Dart 的 overlay。本 ADR 撰写时（2026-05-31）这两个缺口尚未解决，以下背景即据此而立：
 
 1. **跨文件精确符号解析**：tree-sitter 只懂语法，不懂「这个 `foo()` 到底解析到哪个定义」。跨文件、跨包、考虑可见性/导入别名/泛型的「定义→引用」精度，tree-sitter 天生做不到。
 2. **Tier-3 依赖外部 LSP 进程**（诉求 #2 的痛点）：实测 Dart 22.9s、Swift ~80s 且大仓超时；要求外部二进制在 PATH、环境脆、CI 难复现。把「精度层」绑死在「实时 LSP 子进程」上，是当前最大的工程债。
@@ -91,7 +91,7 @@ Rust 侧有官方 `scip` crate（protobuf 绑定），读写 `.scip` 成本低�
 
 ## 6. 落地路线（默认延后；每步独立 TDD + 非侵入式）
 
-- **R1 SCIP 摄入 MVP**：✅ **已完成（2026-06-07，首发语言 Rust）**。`scip` crate 读 `.groundgraph/scip/*.scip` → `scip_overlay` 按 `symbol_ranges` 范围匹配 → `Calls`/`References` 边（`indexer="scip"`，高可信）。落点：`crates/groundgraph-engine/src/scip_overlay.rs`（绑定见 §3.2）、`config.rs`（`enrichment.scip` 默认开）、`index.rs`（结构层之后最后叠加）、`edge_confidence.rs`（SCIP→High）、CLI `index` 打印「SCIP overlay」段。验收实测见 §8.6：本仓 `rust-analyzer scip .` 产物经 overlay 注入 **9684 条高可信边**（启发式 `rust_treesitter` 仅 ~580 calls，≈8× calls 提升）；零运行期长驻进程；重索引幂等（计数稳定）。
+- **R1 SCIP 摄入 MVP**：✅ **已完成（2026-06-07，首发语言 Rust）**。`scip` crate 读 `.groundgraph/scip/*.scip` → `scip_overlay` 按 `symbol_ranges` 范围匹配 → `Calls`/`References` 边（`indexer="scip"`，高可信）。落点：`crates/graphity-engine/src/scip_overlay.rs`（绑定见 §3.2）、`config.rs`（`enrichment.scip` 默认开）、`index.rs`（结构层之后最后叠加）、`edge_confidence.rs`（SCIP→High）、CLI `index` 打印「SCIP overlay」段。验收实测见 §8.6：本仓 `rust-analyzer scip .` 产物经 overlay 注入 **9684 条高可信边**（启发式 `rust_treesitter` 仅 ~580 calls，≈8× calls 提升）；零运行期长驻进程；重索引幂等（计数稳定）。
   - 备注：原计划首发 TypeScript，实际改为 **Rust 先行**（本仓自举 dogfood、`rust-analyzer scip` 内置成熟、无需额外安装 indexer），符合 §4.1「对已有成熟 indexer 的语言优先摄入」。
 - **R2 推广摄入到 TypeScript/Java/Python/Go**：✅ **已推进（2026-06-04，见 §8.8）**。复用 R1 overlay（已语言无关），并新增 `scip_runner`——`groundgraph index` **自动调用** PATH 上已安装的 SCIP indexer（`rust-analyzer scip` / `scip-go` / `scip-typescript` / `scip-python`…）产出 `.groundgraph/scip/*.scip`，无 indexer 时静默降级到结构+启发式。确立「**SCIP 权威 + 启发式补空**」模型：覆盖文件压制启发式精度边、未覆盖文件由启发式兜底。据此**退役 go/python/ts/java 的实时 LSP**（删除 `lsp_command`/probe/overlay 接线），**Swift 例外保留** sourcekit-lsp。实测：Rust✓ / Go✓ / TS✓；**Python✗（`scip-python` 上游产空索引，暂由启发式独撑，见 §8.8）**。
 - **R3 SCIP 导出**：`groundgraph export --format scip`，最小可被 Sourcegraph 摄入的子集（definitions + occurrences）。验收：往返一致性（导出→第三方读取无误）。
@@ -212,7 +212,7 @@ SCIP overlay:
   Suppressed (heuristic): 560
 ```
 
-即无需操作者手敲 `rust-analyzer scip .`——索引一步到位。Go（`scip-go`）/ TS（`scip-typescript`）同机验证可自动产出并摄入；spec 见 `crates/groundgraph-engine/src/scip_runner.rs`。
+即无需操作者手敲 `rust-analyzer scip .`——索引一步到位。Go（`scip-go`）/ TS（`scip-typescript`）同机验证可自动产出并摄入；spec 见 `crates/graphity-engine/src/scip_runner.rs`。
 
 **(b) SCIP 权威 + 启发式补空（消重 → 覆盖区单一真相）。** 上方 `Suppressed (heuristic): 560` 即证据：SCIP 覆盖到的 167 个 Rust 文件，其 tree-sitter 启发式 `Calls`/`References`（约 580 条）被**压制 560 条**，由 9619 条 `indexer="scip"` 高可信边取代——覆盖区只保留一种真相，杜绝「同一调用既有启发式边又有 SCIP 边」的重复。机制：`scip_overlay` 收集本次有 occurrence 的 `covered_files`，调用 `repositories.rs::delete_precision_edges_for_files_except(covered_files, keep="scip")` 删除这些文件上的非 SCIP 精度边；**未被 SCIP 覆盖的文件其启发式边原样保留**（补空，无精度断崖）。TDD 覆盖：`repositories.rs::scip_suppression_clears_only_nonscip_precision_on_covered_files`、`scip_overlay.rs::ingest_suppresses_heuristic_edges_only_on_scip_covered_files`。
 
@@ -244,4 +244,4 @@ SCIP overlay:
 - SCIP 协议与 `scip` Rust crate（Sourcegraph）。
 - SCIP indexers：`scip-typescript`、`scip-java`、`scip-python`、`rust-analyzer scip`。
 - `tree-sitter-stack-graphs` / `stack-graphs` / `tree-sitter-graph`（GitHub）。
-- 本仓：`docs/codegraph-benchmark-and-roadmap.md` §5.1；`crates/groundgraph-engine/src/treesitter.rs`（`symbol_ranges`）；`crates/groundgraph-engine/src/dart_sidecar.rs`（Tier-3 overlay 范式）。
+- 本仓：`docs/codegraph-benchmark-and-roadmap.md` §5.1；`crates/graphity-engine/src/treesitter.rs`（`symbol_ranges`）；`crates/graphity-engine/src/dart_sidecar.rs`（Tier-3 overlay 范式）。

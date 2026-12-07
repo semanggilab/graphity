@@ -274,25 +274,25 @@ Mermaid export rules:
 
 ## Files To Create Or Modify
 
-- Create `crates/groundgraph-engine/src/graph.rs`
+- Create `crates/graphity-engine/src/graph.rs`
   - Build `GraphViewModel` from `Store`.
   - Apply focus and max-node filtering.
   - Convert checks/risks into `GraphFinding`.
-- Modify `crates/groundgraph-engine/src/lib.rs`
+- Modify `crates/graphity-engine/src/lib.rs`
   - Export `build_graph_view`, `GraphOptions`, `GraphViewModel`.
-- Create `crates/groundgraph-cli/src/commands/graph.rs`
+- Create `crates/graphity-cli/src/commands/graph.rs`
   - Print JSON, write HTML, write Mermaid.
-- Modify `crates/groundgraph-cli/src/commands/mod.rs`
+- Modify `crates/graphity-cli/src/commands/mod.rs`
   - Add `pub mod graph;`.
-- Modify `crates/groundgraph-cli/src/app.rs`
+- Modify `crates/graphity-cli/src/app.rs`
   - Add `Graph` subcommand and CLI flags.
-- Create `crates/groundgraph-cli/src/commands/graph_html.rs`
+- Create `crates/graphity-cli/src/commands/graph_html.rs`
   - Self-contained HTML renderer template.
-- Create `crates/groundgraph-cli/src/commands/graph_mermaid.rs`
+- Create `crates/graphity-cli/src/commands/graph_mermaid.rs`
   - Mermaid serializer.
-- Create `crates/groundgraph-engine/tests/graph.rs`
+- Create `crates/graphity-engine/tests/graph.rs`
   - Engine behavior tests.
-- Create `crates/groundgraph-cli/tests/graph.rs`
+- Create `crates/graphity-cli/tests/graph.rs`
   - CLI e2e tests.
 - Modify `docs/implementation-plan.md`
   - Link to this design from P6.
@@ -303,9 +303,9 @@ Mermaid export rules:
 
 **Files:**
 
-- Create: `crates/groundgraph-engine/src/graph.rs`
-- Modify: `crates/groundgraph-engine/src/lib.rs`
-- Test: `crates/groundgraph-engine/tests/graph.rs`
+- Create: `crates/graphity-engine/src/graph.rs`
+- Modify: `crates/graphity-engine/src/lib.rs`
+- Test: `crates/graphity-engine/tests/graph.rs`
 
 - [ ] **Step 1: Write the failing engine test**
 
@@ -314,7 +314,7 @@ Create a fixture graph with one doc section, one requirement from `.groundgraph/
 Run:
 
 ```bash
-cargo test -p groundgraph-engine --test graph graph_view_contains_layered_confirmed_nodes --quiet
+cargo test -p graphity-engine --test graph graph_view_contains_layered_confirmed_nodes --quiet
 ```
 
 Expected: fail because `graph` module does not exist.
@@ -333,7 +333,7 @@ Minimal behavior:
 - [ ] **Step 3: Run the focused test**
 
 ```bash
-cargo test -p groundgraph-engine --test graph graph_view_contains_layered_confirmed_nodes --quiet
+cargo test -p graphity-engine --test graph graph_view_contains_layered_confirmed_nodes --quiet
 ```
 
 Expected: pass.
@@ -341,7 +341,7 @@ Expected: pass.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add crates/groundgraph-engine/src/graph.rs crates/groundgraph-engine/src/lib.rs crates/groundgraph-engine/tests/graph.rs
+git add crates/graphity-engine/src/graph.rs crates/graphity-engine/src/lib.rs crates/graphity-engine/tests/graph.rs
 git commit -m "增加图谱可视化视图模型"
 ```
 
@@ -349,8 +349,8 @@ git commit -m "增加图谱可视化视图模型"
 
 **Files:**
 
-- Modify: `crates/groundgraph-engine/src/graph.rs`
-- Test: `crates/groundgraph-engine/tests/graph.rs`
+- Modify: `crates/graphity-engine/src/graph.rs`
+- Test: `crates/graphity-engine/tests/graph.rs`
 
 - [ ] **Step 1: Write the failing focus test**
 
@@ -359,7 +359,7 @@ Add a second unrelated requirement and assert `GraphOptions { focus: Some("REQ-W
 Run:
 
 ```bash
-cargo test -p groundgraph-engine --test graph graph_focus_keeps_only_connected_neighbourhood --quiet
+cargo test -p graphity-engine --test graph graph_focus_keeps_only_connected_neighbourhood --quiet
 ```
 
 Expected: fail because focus is ignored.
@@ -385,7 +385,7 @@ When `max_nodes` is set and the graph exceeds the limit:
 - [ ] **Step 4: Run tests**
 
 ```bash
-cargo test -p groundgraph-engine --test graph --quiet
+cargo test -p graphity-engine --test graph --quiet
 ```
 
 Expected: pass.
@@ -394,10 +394,10 @@ Expected: pass.
 
 **Files:**
 
-- Create: `crates/groundgraph-cli/src/commands/graph.rs`
-- Modify: `crates/groundgraph-cli/src/commands/mod.rs`
-- Modify: `crates/groundgraph-cli/src/app.rs`
-- Test: `crates/groundgraph-cli/tests/graph.rs`
+- Create: `crates/graphity-cli/src/commands/graph.rs`
+- Modify: `crates/graphity-cli/src/commands/mod.rs`
+- Modify: `crates/graphity-cli/src/app.rs`
+- Test: `crates/graphity-cli/tests/graph.rs`
 
 - [ ] **Step 1: Write the failing CLI test**
 
@@ -412,7 +412,7 @@ Assert stdout is valid JSON and contains `schema_version`, `nodes`, and `edges`.
 Run:
 
 ```bash
-cargo test -p groundgraph-cli --test graph graph_json_prints_view_model --quiet
+cargo test -p graphity-cli --test graph graph_json_prints_view_model --quiet
 ```
 
 Expected: fail because command does not exist.
@@ -448,7 +448,7 @@ pub struct GraphArgs {
 - [ ] **Step 3: Run CLI JSON test**
 
 ```bash
-cargo test -p groundgraph-cli --test graph graph_json_prints_view_model --quiet
+cargo test -p graphity-cli --test graph graph_json_prints_view_model --quiet
 ```
 
 Expected: pass.
@@ -457,9 +457,9 @@ Expected: pass.
 
 **Files:**
 
-- Create: `crates/groundgraph-cli/src/commands/graph_html.rs`
-- Modify: `crates/groundgraph-cli/src/commands/graph.rs`
-- Test: `crates/groundgraph-cli/tests/graph.rs`
+- Create: `crates/graphity-cli/src/commands/graph_html.rs`
+- Modify: `crates/graphity-cli/src/commands/graph.rs`
+- Test: `crates/graphity-cli/tests/graph.rs`
 
 - [ ] **Step 1: Write the failing HTML test**
 
@@ -493,7 +493,7 @@ Do not add npm, Vite, React, or external JS dependencies.
 - [ ] **Step 3: Run HTML test**
 
 ```bash
-cargo test -p groundgraph-cli --test graph graph_html_writes_self_contained_file --quiet
+cargo test -p graphity-cli --test graph graph_html_writes_self_contained_file --quiet
 ```
 
 Expected: pass.
@@ -502,9 +502,9 @@ Expected: pass.
 
 **Files:**
 
-- Create: `crates/groundgraph-cli/src/commands/graph_mermaid.rs`
-- Modify: `crates/groundgraph-cli/src/commands/graph.rs`
-- Test: `crates/groundgraph-cli/tests/graph.rs`
+- Create: `crates/graphity-cli/src/commands/graph_mermaid.rs`
+- Modify: `crates/graphity-cli/src/commands/graph.rs`
+- Test: `crates/graphity-cli/tests/graph.rs`
 
 - [ ] **Step 1: Write the failing Mermaid test**
 
@@ -529,7 +529,7 @@ Rules:
 - [ ] **Step 3: Run Mermaid test**
 
 ```bash
-cargo test -p groundgraph-cli --test graph graph_mermaid_prints_flowchart --quiet
+cargo test -p graphity-cli --test graph graph_mermaid_prints_flowchart --quiet
 ```
 
 Expected: pass.
@@ -538,10 +538,10 @@ Expected: pass.
 
 **Files:**
 
-- Modify: `crates/groundgraph-engine/src/graph.rs`
-- Modify: `crates/groundgraph-cli/src/commands/graph_html.rs`
-- Test: `crates/groundgraph-engine/tests/graph.rs`
-- Test: `crates/groundgraph-cli/tests/graph.rs`
+- Modify: `crates/graphity-engine/src/graph.rs`
+- Modify: `crates/graphity-cli/src/commands/graph_html.rs`
+- Test: `crates/graphity-engine/tests/graph.rs`
+- Test: `crates/graphity-cli/tests/graph.rs`
 
 - [ ] **Step 1: Add risk findings test**
 
@@ -558,8 +558,8 @@ Until `.groundgraph/candidates/` is implemented, `--include-candidates` should n
 - [ ] **Step 4: Run related tests**
 
 ```bash
-cargo test -p groundgraph-engine --test graph --quiet
-cargo test -p groundgraph-cli --test graph --quiet
+cargo test -p graphity-engine --test graph --quiet
+cargo test -p graphity-cli --test graph --quiet
 ```
 
 Expected: pass.
@@ -606,7 +606,7 @@ Expected: pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add crates/groundgraph-engine/src/graph.rs crates/groundgraph-cli/src/commands/graph.rs crates/groundgraph-cli/src/commands/graph_html.rs crates/groundgraph-cli/src/commands/graph_mermaid.rs crates/groundgraph-engine/tests/graph.rs crates/groundgraph-cli/tests/graph.rs crates/groundgraph-engine/src/lib.rs crates/groundgraph-cli/src/app.rs crates/groundgraph-cli/src/commands/mod.rs docs/implementation-plan.md docs/visualization-design.md
+git add crates/graphity-engine/src/graph.rs crates/graphity-cli/src/commands/graph.rs crates/graphity-cli/src/commands/graph_html.rs crates/graphity-cli/src/commands/graph_mermaid.rs crates/graphity-engine/tests/graph.rs crates/graphity-cli/tests/graph.rs crates/graphity-engine/src/lib.rs crates/graphity-cli/src/app.rs crates/graphity-cli/src/commands/mod.rs docs/implementation-plan.md docs/visualization-design.md
 git commit -m "增加可视化图谱导出"
 ```
 

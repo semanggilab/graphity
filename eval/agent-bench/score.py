@@ -38,7 +38,7 @@ def _cmd_invokes(command: str, binaries: set[str]) -> bool:
 
     Splits on shell separators and inspects the first token of each segment, so
     a search TERM or PATH that merely contains the binary's name (e.g. the
-    `groundgraph` in the path `crates/groundgraph-engine/...` or the workspace
+    `groundgraph` in the path `crates/graphity-engine/...` or the workspace
     `.../groundgraph-bench/wt`) does not count as an invocation.
     """
     if not command:
@@ -323,7 +323,7 @@ def _selftest() -> int:
                 "type": "tool_call",
                 "subtype": "started",
                 # path contains "groundgraph" — must NOT be miscounted as a groundgraph invocation
-                "tool_call": {"shellToolCall": {"args": {"command": "rg -n detach_process_group /Users/x/groundgraph-bench/wt/crates/groundgraph-engine"}}, "toolCallId": "a"},
+                "tool_call": {"shellToolCall": {"args": {"command": "rg -n detach_process_group /Users/x/groundgraph-bench/wt/crates/graphity-engine"}}, "toolCallId": "a"},
             },
             {
                 "type": "tool_call",

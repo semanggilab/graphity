@@ -2,7 +2,7 @@
 /// produces a `LanguageIndexBatch`-shaped JSON. The walker is the
 /// "accuracy core" of the GroundGraph Dart adapter — when this is
 /// available, the Rust engine prefers its output over the heuristic
-/// fallback (`crates/groundgraph-lang-dart`).
+/// fallback (`crates/graphity-lang-dart`).
 ///
 /// Design constraints:
 /// - Pure analyzer output, no Dart SDK execution.

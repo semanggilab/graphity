@@ -44,7 +44,7 @@
 
 | 检查 | 实际结果 |
 |---|---|
-| `cargo test -p groundgraph-engine --tests --locked` | 1027 通过，3 项按原设置忽略（外部工具/语料及 fixture 再生成）。 |
+| `cargo test -p graphity-engine --tests --locked` | 1027 通过，3 项按原设置忽略（外部工具/语料及 fixture 再生成）。 |
 | CLI binary、`migration_evidence`、`webui_assets` | 96 通过；首次 workspace 运行中的其余 CLI 测试也通过。 |
 | store / MCP / lang-dart 测试 | 分别 65 / 62 / 66 通过。 |
 | workspace doctests、fmt、Clippy `-D warnings`、Rustdoc `-D warnings` | 通过。 |

@@ -69,11 +69,11 @@ build_target() {
   echo "==> building $arch (groundgraph-cli + groundgraph-mcp)"
   if [ -n "$RUSTC_RUN" ]; then
     RUSTC="$RUSTC_RUN" "${CARGO_RUN[@]}" build \
-      -p groundgraph-cli -p groundgraph-mcp \
+      -p graphity-cli -p graphity-mcp \
       --release --locked --target "$arch"
   else
     "${CARGO_RUN[@]}" build \
-      -p groundgraph-cli -p groundgraph-mcp \
+      -p graphity-cli -p graphity-mcp \
       --release --locked --target "$arch"
   fi
 }

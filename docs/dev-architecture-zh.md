@@ -130,15 +130,15 @@ groundgraph search index_repository
 
 ```
 [1] index_repository (rust_function)  分数=185
-    路径: crates/groundgraph-engine/src/index.rs:199-525
+    路径: crates/graphity-engine/src/index.rs:199-525
     片段: L199: pub fn index_repository(options: IndexOptions) -> Result<IndexResult>
     出边 evidence_quality=high (55 条)
 [2] run (rust_function)
-    路径: crates/groundgraph-cli/src/commands/index.rs:7-94
+    路径: crates/graphity-cli/src/commands/index.rs:7-94
     片段: L13: let result = index_repository(options)?;
 ```
 
-即：CLI `index::run`（`crates/groundgraph-cli/src/commands/index.rs`）→ 引擎 `index_repository`（`crates/groundgraph-engine/src/index.rs:199`）是整个索引流水线的主入口。搜索结果里的「内容层分词: index, repository」说明全文层把 `index_repository` 拆成了 `index`/`repository` 子词参与匹配。
+即：CLI `index::run`（`crates/graphity-cli/src/commands/index.rs`）→ 引擎 `index_repository`（`crates/graphity-engine/src/index.rs:199`）是整个索引流水线的主入口。搜索结果里的「内容层分词: index, repository」说明全文层把 `index_repository` 拆成了 `index`/`repository` 子词参与匹配。
 
 要看一个端点/函数的**完整下游链**（而非 1 跳邻居），用 `trace`：
 
@@ -168,7 +168,7 @@ groundgraph trace index_repository --depth 14
 
 ## 8. 数据层
 
-本仓自身用 SQLite 存图谱。`schema-index` 从迁移 SQL 抽出 **24 个 `db_table` 节点 / 87 列**；核心表见 `crates/groundgraph-store/src/migrations_sql/`：`nodes`、`edge_assertions`、`evidence`、`symbol_ranges`、`file_index`、`node_fts*`（FTS5 全文）、`schema_version`、`slice_cache`。
+本仓自身用 SQLite 存图谱。`schema-index` 从迁移 SQL 抽出 **24 个 `db_table` 节点 / 87 列**；核心表见 `crates/graphity-store/src/migrations_sql/`：`nodes`、`edge_assertions`、`evidence`、`symbol_ranges`、`file_index`、`node_fts*`（FTS5 全文）、`schema_version`、`slice_cache`。
 
 `contract` 命令扫描 186 个源文件，识别 21 张表 / 134 个去重 JSON 键 / 328 处键引用——其中多数表名来自 `schema_indexer.rs` 内**内嵌的测试夹具 SQL**（这正是引擎用来验证自己 SQL 解析的样本），真实持久化表是 `migrations.rs` 里的 `schema_version` 等。
 
@@ -181,7 +181,7 @@ groundgraph trace index_repository --depth 14
 ```bash
 cargo build --release                 # 产物 ./target/release/groundgraph
 # 或安装到 PATH（canonical）：
-cargo install --path crates/groundgraph-cli --force
+cargo install --path crates/graphity-cli --force
 ```
 
 ### 全量门禁（CI 同款，提交前必过）

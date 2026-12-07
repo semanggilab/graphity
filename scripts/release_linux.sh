@@ -82,7 +82,7 @@ fi
 echo "==> building $TARGET (groundgraph-cli + groundgraph-mcp) via ${BUILDER_RUN[*]}"
 "${BUILDER_RUN[@]}" build \
   --release --locked --target "$TARGET" \
-  -p groundgraph-cli -p groundgraph-mcp
+  -p graphity-cli -p graphity-mcp
 
 rm -rf "$STAGING" "$ARCHIVE"
 mkdir -p \

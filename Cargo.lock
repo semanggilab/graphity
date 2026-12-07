@@ -699,7 +699,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "groundgraph-cli"
+name = "graphity-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -707,10 +707,10 @@ dependencies = [
  "assert_fs",
  "clap",
  "clap_complete",
- "groundgraph-core",
- "groundgraph-engine",
- "groundgraph-lang-dart",
- "groundgraph-store",
+ "graphity-core",
+ "graphity-engine",
+ "graphity-lang-dart",
+ "graphity-store",
  "indicatif",
  "lopdf",
  "predicates",
@@ -724,7 +724,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "groundgraph-core"
+name = "graphity-core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -734,15 +734,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "groundgraph-engine"
+name = "graphity-engine"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "criterion",
  "globset",
- "groundgraph-core",
- "groundgraph-lang-dart",
- "groundgraph-store",
+ "graphity-core",
+ "graphity-lang-dart",
+ "graphity-store",
  "ignore",
  "lopdf",
  "proptest",
@@ -780,24 +780,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "groundgraph-lang-dart"
+name = "graphity-lang-dart"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "groundgraph-core",
+ "graphity-core",
  "sha2 0.10.9",
  "walkdir",
 ]
 
 [[package]]
-name = "groundgraph-mcp"
+name = "graphity-mcp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
- "groundgraph-core",
- "groundgraph-engine",
- "groundgraph-store",
+ "graphity-core",
+ "graphity-engine",
+ "graphity-store",
  "predicates",
  "serde",
  "serde_json",
@@ -808,12 +808,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "groundgraph-store"
+name = "graphity-store"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "getrandom 0.3.4",
- "groundgraph-core",
+ "graphity-core",
  "proptest",
  "rusqlite",
  "serde",

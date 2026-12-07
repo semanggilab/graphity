@@ -3,7 +3,7 @@
 A Dart subprocess that uses `package:analyzer` to produce a resolved-AST
 `LanguageIndexBatch` for the GroundGraph Rust engine. When this sidecar is
 available, the engine prefers its output over the lightweight heuristic
-adapter shipped at `crates/groundgraph-lang-dart/`.
+adapter shipped at `crates/graphity-lang-dart/`.
 
 ## Why a sidecar
 

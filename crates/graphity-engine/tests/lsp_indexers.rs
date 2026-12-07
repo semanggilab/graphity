@@ -17,7 +17,7 @@
 //! Run the opt-in Swift LSP test explicitly with:
 //!
 //! ```
-//! cargo test -p groundgraph-engine --test lsp_indexers -- \
+//! cargo test -p graphity-engine --test lsp_indexers -- \
 //!   --include-ignored --nocapture
 //! ```
 //!
@@ -25,7 +25,7 @@
 //!
 //! ```
 //! GROUNDGRAPH_SWIFT_LSP_BIN=/path/to/sourcekit-lsp \
-//!   cargo test -p groundgraph-engine --test lsp_indexers -- --include-ignored
+//!   cargo test -p graphity-engine --test lsp_indexers -- --include-ignored
 //! ```
 
 use std::path::{Path, PathBuf};

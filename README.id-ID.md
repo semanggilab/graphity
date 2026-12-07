@@ -147,8 +147,8 @@ cd graphity
 
 # Pasang CLI (`groundgraph`) dan server MCP (`groundgraph-mcp`).
 # `--locked` mengikuti Cargo.lock yang di-commit agar build dapat direproduksi.
-cargo install --locked --path crates/groundgraph-cli
-cargo install --locked --path crates/groundgraph-mcp   # opsional, untuk agen AI
+cargo install --locked --path crates/graphity-cli
+cargo install --locked --path crates/graphity-mcp   # opsional, untuk agen AI
 
 # …atau cukup build biner ke target/release/
 cargo build --release
@@ -173,7 +173,7 @@ Cache graf alur ini tetap di `.groundgraph/` (perilaku upstream; akan dimigrasik
 
 ## Onboarding workspace Graphity (pratinjau T1)
 
-Bangun biner (`cargo build --locked -p groundgraph-cli`), lalu buat registri di luar direktori sumber Anda. `$GRAPHITY_HOME` default-nya `~/.graphity` dan harus privat bagi pengguna saat ini:
+Bangun biner (`cargo build --locked -p graphity-cli`), lalu buat registri di luar direktori sumber Anda. `$GRAPHITY_HOME` default-nya `~/.graphity` dan harus privat bagi pengguna saat ini:
 
 ```sh
 groundgraph workspace create my-workspace

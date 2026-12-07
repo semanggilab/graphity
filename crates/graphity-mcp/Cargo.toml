@@ -1,5 +1,5 @@
 [package]
-name = "groundgraph-mcp"
+name = "graphity-mcp"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,9 +16,9 @@ name = "groundgraph_mcp"
 path = "src/lib.rs"
 
 [dependencies]
-groundgraph-core = { path = "../groundgraph-core", version = "0.1.0" }
-groundgraph-store = { path = "../groundgraph-store", version = "0.1.0" }
-groundgraph-engine = { path = "../groundgraph-engine", version = "0.1.0" }
+groundgraph-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
+groundgraph-store = { package = "graphity-store", path = "../graphity-store", version = "0.1.0" }
+groundgraph-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.1.0" }
 anyhow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

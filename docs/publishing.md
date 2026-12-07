@@ -13,7 +13,7 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
-cargo package -p groundgraph-core --locked
+cargo package -p graphity-core --locked
 ```
 
 ## Dependency version strategy (issues.md #226)
@@ -62,7 +62,7 @@ packaged directly. Downstream crates use internal dependencies with both `path`
 and `version` requirements, for example:
 
 ```toml
-groundgraph-core = { path = "../groundgraph-core", version = "0.3.0" }
+groundgraph-core = { path = "../graphity-core", version = "0.3.0" }
 ```
 
 That is the correct crates.io manifest shape. Before the upstream sibling crate
@@ -75,23 +75,23 @@ registry copy.
 For a first release of a new version, dry-run and publish one layer at a time:
 
 ```bash
-cargo publish --dry-run -p groundgraph-core --locked
-cargo publish -p groundgraph-core --locked
+cargo publish --dry-run -p graphity-core --locked
+cargo publish -p graphity-core --locked
 
-cargo publish --dry-run -p groundgraph-store --locked
-cargo publish -p groundgraph-store --locked
+cargo publish --dry-run -p graphity-store --locked
+cargo publish -p graphity-store --locked
 
-cargo publish --dry-run -p groundgraph-lang-dart --locked
-cargo publish -p groundgraph-lang-dart --locked
+cargo publish --dry-run -p graphity-lang-dart --locked
+cargo publish -p graphity-lang-dart --locked
 
-cargo publish --dry-run -p groundgraph-engine --locked
-cargo publish -p groundgraph-engine --locked
+cargo publish --dry-run -p graphity-engine --locked
+cargo publish -p graphity-engine --locked
 
-cargo publish --dry-run -p groundgraph-cli --locked
-cargo publish -p groundgraph-cli --locked
+cargo publish --dry-run -p graphity-cli --locked
+cargo publish -p graphity-cli --locked
 
-cargo publish --dry-run -p groundgraph-mcp --locked
-cargo publish -p groundgraph-mcp --locked
+cargo publish --dry-run -p graphity-mcp --locked
+cargo publish -p graphity-mcp --locked
 ```
 
 Wait for crates.io indexing between layers if a dry-run cannot yet resolve the

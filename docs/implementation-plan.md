@@ -699,11 +699,11 @@ P13 把 Swift / Go 的 `Calls` / `References` 事实边写进 store，但下游�
 
 **测试覆盖：**
 
-- `crates/groundgraph-engine/tests/impact.rs::impact_propagates_via_calls_and_references_to_callers_and_tests` — depth=0 baseline + depth=2 双跳，反向 BFS 覆盖 `TestCase` 升级到 `linked_tests`。
-- `crates/groundgraph-engine/tests/slice.rs::slicing_fans_out_via_calls_and_references_from_implementations` — depth=0 退回 manifest-only / depth=1 单跳 / depth=2 双跳三条分支。
-- `crates/groundgraph-engine/src/dead_code.rs::tests::swift_lsp_calls_participate_in_dead_code_reachability` — 回归测，锁定按 kind 接入而非按 indexer 白名单。
-- `crates/groundgraph-mcp/src/tools/get_subgraph.rs::tests` — `parse_resolvers` 合法 / 非法形状、`resolver_allowed` 空集合 vs 非空集合的过滤语义。
-- `crates/groundgraph-cli/src/commands/graph_mermaid.rs` 新增 `render_parts_renders_minimal_diagram_and_drops_dangling_edges` / `render_parts_emits_empty_subgraph_comment_when_no_nodes`，锁定核心渲染器的 dangling edge 容错与空图退化。
+- `crates/graphity-engine/tests/impact.rs::impact_propagates_via_calls_and_references_to_callers_and_tests` — depth=0 baseline + depth=2 双跳，反向 BFS 覆盖 `TestCase` 升级到 `linked_tests`。
+- `crates/graphity-engine/tests/slice.rs::slicing_fans_out_via_calls_and_references_from_implementations` — depth=0 退回 manifest-only / depth=1 单跳 / depth=2 双跳三条分支。
+- `crates/graphity-engine/src/dead_code.rs::tests::swift_lsp_calls_participate_in_dead_code_reachability` — 回归测，锁定按 kind 接入而非按 indexer 白名单。
+- `crates/graphity-mcp/src/tools/get_subgraph.rs::tests` — `parse_resolvers` 合法 / 非法形状、`resolver_allowed` 空集合 vs 非空集合的过滤语义。
+- `crates/graphity-cli/src/commands/graph_mermaid.rs` 新增 `render_parts_renders_minimal_diagram_and_drops_dangling_edges` / `render_parts_emits_empty_subgraph_comment_when_no_nodes`，锁定核心渲染器的 dangling edge 容错与空图退化。
 - `commands/search.rs::tests::search_mermaid_highlights_matches_as_confirmed_nodes_and_uses_aliases`、`commands/impact.rs::tests::impact_mermaid_renders_changed_files_requirements_tests_and_candidates`、`commands/candidate.rs::mermaid_tests::candidate_mermaid_renders_evidence_as_fact_rectangles_with_accepted_shape` / `candidate_mermaid_uses_candidate_shape_when_not_accepted` 验证三类导出对节点形状、箭头、注释、artifact id 隐藏的契约。
 
 **非侵入式约束（沿用前几期）：**
@@ -718,7 +718,7 @@ P14 把 Calls / References 接入了 impact / slice / MCP / Mermaid，但还有�
 
 **实现要点：**
 
-- `crates/groundgraph-engine/tests/lsp_indexers.rs` 里两条「spawn 真实 LSP」的集成测试改成 `#[ignore = "..."]`：默认 `cargo test --workspace` 只跑「LSP 不存在时优雅退化」的轻量测试，沙箱也能直接绿。开发者要复跑真实 LSP 用 `cargo test -p groundgraph-engine --test lsp_indexers -- --include-ignored`。Swift / Go 的 `Calls` 硬断言软化为「为空则 eprintln 提示 warmup/proxy 没就绪」，避免 sourcekit / gopls 在不同机器上的非确定性 warmup 把 opt-in 测试搞成假阳性；但每条非空边仍硬断言 `to_node` 必须落在已索引节点里，确保 callHierarchy 不会写脏数据。
+- `crates/graphity-engine/tests/lsp_indexers.rs` 里两条「spawn 真实 LSP」的集成测试改成 `#[ignore = "..."]`：默认 `cargo test --workspace` 只跑「LSP 不存在时优雅退化」的轻量测试，沙箱也能直接绿。开发者要复跑真实 LSP 用 `cargo test -p graphity-engine --test lsp_indexers -- --include-ignored`。Swift / Go 的 `Calls` 硬断言软化为「为空则 eprintln 提示 warmup/proxy 没就绪」，避免 sourcekit / gopls 在不同机器上的非确定性 warmup 把 opt-in 测试搞成假阳性；但每条非空边仍硬断言 `to_node` 必须落在已索引节点里，确保 callHierarchy 不会写脏数据。
 - `lsp_client.rs` 新增 `LspOutgoingCall { to, from_ranges }` 与纯解析函数 `parse_outgoing_calls`，覆盖 LSP 规范的 `callHierarchy/outgoingCalls[].fromRanges`（caller 端调用点 range 列表）。`LspClient::outgoing_calls` 现在返回这个新结构，老的「只取 callee」实现被替换。新增单测 `parse_outgoing_calls_returns_from_ranges_alongside_callee` 锁定缺失 `to`、缺失 `fromRanges`、混合 garbage entry 三种边界。
 - `lsp_indexer.rs::probe_call_hierarchy_and_references` 改成：解析到的 `outgoing.to` 仅用于 `resolver.resolve` 找 GroundGraph 侧的 callee artifact，`ReferenceEdge` 的 `source_file` / `line` 改写为 caller 自身的 `sym.file_rel` + `outgoing.from_ranges[0].line`（如果 fromRanges 为空则退到 `sym.selection_line`，仍然在 caller 文件而非 callee 声明位置）。`(from, to, kind)` 的 dedup 集合保证多次调用同一 callee 只生成一条边，第一处调用点成为权威 evidence。
 - 真实 LSP smoke 测试 `swift_indexer_emits_class_struct_protocol_method_nodes_when_lsp_present` 追加 caller-side evidence 检查：当 sourcekit-lsp 在本机实际产出 `EdgeKind::Calls` 时，至少一条 Calls 边的 `source_file` 必须与 caller node 的 `path` 后缀匹配；如果 Calls 为空则只打印 warmup 提示，避免把 sourcekit / gopls 的非确定性初始化误判成代码失败。
@@ -727,9 +727,9 @@ P14 把 Calls / References 接入了 impact / slice / MCP / Mermaid，但还有�
 
 **测试覆盖：**
 
-- `crates/groundgraph-engine/src/lsp_client.rs::tests::parse_outgoing_calls_returns_from_ranges_alongside_callee` — 纯解析层锁定 `fromRanges`。
-- `crates/groundgraph-engine/tests/lsp_indexers.rs::swift_indexer_emits_*`（`#[ignore]`，`--include-ignored` 才跑）— 真实 sourcekit-lsp 路径下，如果产出 Swift `Calls` 边，则 evidence 必须落在 caller 文件；Calls 为空会作为 opt-in smoke 的软提示输出。
-- `crates/groundgraph-engine/tests/impact.rs::impact_records_real_edges_for_calls_and_requirement_anchors` — `impact_edges` 必须包含 `(class → req, declares_implementation)`（而非 cross-product 到改动叶子）、`(test → req, declares_verification)`、`(caller → callee, calls)`，且 BFS 双跳能补出 `(t → b)` 与 `(b → a)`。
+- `crates/graphity-engine/src/lsp_client.rs::tests::parse_outgoing_calls_returns_from_ranges_alongside_callee` — 纯解析层锁定 `fromRanges`。
+- `crates/graphity-engine/tests/lsp_indexers.rs::swift_indexer_emits_*`（`#[ignore]`，`--include-ignored` 才跑）— 真实 sourcekit-lsp 路径下，如果产出 Swift `Calls` 边，则 evidence 必须落在 caller 文件；Calls 为空会作为 opt-in smoke 的软提示输出。
+- `crates/graphity-engine/tests/impact.rs::impact_records_real_edges_for_calls_and_requirement_anchors` — `impact_edges` 必须包含 `(class → req, declares_implementation)`（而非 cross-product 到改动叶子）、`(test → req, declares_verification)`、`(caller → callee, calls)`，且 BFS 双跳能补出 `(t → b)` 与 `(b → a)`。
 - `commands/impact.rs::tests::impact_mermaid_renders_changed_files_requirements_tests_and_candidates` — 注入真实 `impact_edges` 后 Mermaid 必须出现 `---|calls|`、`---|contains|`、`-->|declares_implementation|`、`-->|declares_verification|`，并且**不再**出现合成标签 `calls/refs`；注释行带 `impact_edges=4`。
 
 **非侵入式约束（沿用前几期）：**
@@ -745,8 +745,8 @@ P15 闭环 Swift / Go 后，下一道短板是 Python 这条 GroundGraph 用户�
 **实现要点：**
 
 - `groundgraph-core::NodeKind` 新增 `PythonModule / PythonClass / PythonFunction / PythonMethod`，并接入 `column_for / kind_rank / is_code_kind / is_implementation_kind / collect_orphan_symbols / search.default_search_kinds / search.kind_to_zh / MCP & CLI 的 --kind 解析 / store 字符串↔kind 映射`。CLI / MCP 全部接受 `python_function / py_function / pyfunc` 等别名，方便 Agent 与人手都能写。
-- `crates/groundgraph-engine/src/python_ast.rs` 是纯 Rust、无依赖的 Python AST 扫描器（indentation + 行级 token）：识别 `class`、`def`、`async def`、`import` / `from ... import ...`、`@pytest.fixture`、`@pytest.mark.parametrize`、`Test*` 类、`test_*` 函数；同时跟踪三引号 docstring 块避免误把 docstring 里的 `def` 当成符号。
-- `crates/groundgraph-engine/src/python_indexer.rs` 是入口适配器：复用 `LspProfile` 通路驱动 `pyright-langserver` / `basedpyright-langserver` / `pylsp`，按 `GROUNDGRAPH_PYTHON_LSP_BIN → python.lsp_command → <repo>/.venv/bin/{basedpyright,pyright,pylsp}-langserver → PATH` 顺序自动发现，并强制带 `--stdio`。env / `python.lsp_command` 是「权威覆盖」：操作者点名某个 binary 但不存在时直接降级到 AST，不再静默回退到 PATH 上的同名工具。
+- `crates/graphity-engine/src/python_ast.rs` 是纯 Rust、无依赖的 Python AST 扫描器（indentation + 行级 token）：识别 `class`、`def`、`async def`、`import` / `from ... import ...`、`@pytest.fixture`、`@pytest.mark.parametrize`、`Test*` 类、`test_*` 函数；同时跟踪三引号 docstring 块避免误把 docstring 里的 `def` 当成符号。
+- `crates/graphity-engine/src/python_indexer.rs` 是入口适配器：复用 `LspProfile` 通路驱动 `pyright-langserver` / `basedpyright-langserver` / `pylsp`，按 `GROUNDGRAPH_PYTHON_LSP_BIN → python.lsp_command → <repo>/.venv/bin/{basedpyright,pyright,pylsp}-langserver → PATH` 顺序自动发现，并强制带 `--stdio`。env / `python.lsp_command` 是「权威覆盖」：操作者点名某个 binary 但不存在时直接降级到 AST，不再静默回退到 PATH 上的同名工具。
 - LSP 跑完后 *再* 跑一遍 AST 扫描：永远补齐 `Imports` 边与 pytest `TestCase` / `TestGroup`；如果 LSP 失败或跳过，AST 还会把 `python_class / python_method / python_function` 这些结构补齐，确保「没装任何工具链」时仍然有可用图。LSP 端节点打 `indexer = python_lsp`，AST 端节点打 `indexer = python_ast`，可以分别 clear / 调试。
 - `EngineConfig` 新增 `python: LanguageAdapterConfig`，默认 `enabled: false`，shape 与 swift / go 对齐。CLI `groundgraph index` 输出新增 `Python index:` 段，列出 files / Symbols / TestCases / Imports / Resolver / LSP skipped reason，方便操作者一眼看清 LSP 是否真的接上。
 - `dead-code` 入口规则补 `is_python_entry_name`：`main / __main__ / app / cli / create_app / run` 与 `__dunder__ / test_*` 模式视为框架/反射入口，避免把 pytest 测试和 Flask app instance 当成 high 置信死代码。`reason_unreached` 文案同步加 Python 分支。
@@ -782,8 +782,8 @@ P16 之后 Python 通路已能稳定产出 imports + pytest + 结构符号，但
 
 **实现要点：**
 
-- `crates/groundgraph-engine/src/python_ast.rs` 在扫描 `def` / `async def` / `class` 时，把已积累的 `@decorator` 文本（去掉前导 `@`）整体迁移到 `PythonSymbol::decorators: Vec<String>`，保留括号 / 关键字参数原样以便分类器做精确匹配；docstring 内的 `def` 仍然不会被识别。
-- 新模块 `crates/groundgraph-engine/src/python_frameworks.rs` 提供 `classify_decorators(&[String]) -> Option<FrameworkRole>`，覆盖以下 9 种角色：FastAPI 路由（`@router.get/post/...`、`@app.api_route`、`@app.websocket`，仅当对象名匹配 `app/router/api/blueprint/bp/*Router/*_router/*_app` 时；天然过滤 `httpx.get` 等同名干扰）；Flask 路由（`@app.route` / `@bp.route`，并提取 `methods=[...]`）；Django 视图装饰器（`@login_required` / `@require_http_methods` 等）；Celery / RQ / Dramatiq 任务（含 `queue=` kwarg 透传）；Click / Typer CLI；FastAPI lifecycle（`on_event`）；FastAPI exception_handler / middleware（即 ASGI infrastructure，在 atagent 上正是这两类导致 4 个真实入口被误判）；SQLAlchemy `event.listens_for`；Pydantic `validator / field_validator / model_validator`；以及 `dataclass / attrs.define`（仅元数据，不视为入口）。
+- `crates/graphity-engine/src/python_ast.rs` 在扫描 `def` / `async def` / `class` 时，把已积累的 `@decorator` 文本（去掉前导 `@`）整体迁移到 `PythonSymbol::decorators: Vec<String>`，保留括号 / 关键字参数原样以便分类器做精确匹配；docstring 内的 `def` 仍然不会被识别。
+- 新模块 `crates/graphity-engine/src/python_frameworks.rs` 提供 `classify_decorators(&[String]) -> Option<FrameworkRole>`，覆盖以下 9 种角色：FastAPI 路由（`@router.get/post/...`、`@app.api_route`、`@app.websocket`，仅当对象名匹配 `app/router/api/blueprint/bp/*Router/*_router/*_app` 时；天然过滤 `httpx.get` 等同名干扰）；Flask 路由（`@app.route` / `@bp.route`，并提取 `methods=[...]`）；Django 视图装饰器（`@login_required` / `@require_http_methods` 等）；Celery / RQ / Dramatiq 任务（含 `queue=` kwarg 透传）；Click / Typer CLI；FastAPI lifecycle（`on_event`）；FastAPI exception_handler / middleware（即 ASGI infrastructure，在 atagent 上正是这两类导致 4 个真实入口被误判）；SQLAlchemy `event.listens_for`；Pydantic `validator / field_validator / model_validator`；以及 `dataclass / attrs.define`（仅元数据，不视为入口）。
 - `groundgraph-core::SymbolArtifact` 新增 `metadata_json: Option<String>`，沿用 `serde(skip_serializing_if = "Option::is_none")` 保持现有序列化最小化；`ingest_language_batch_minimal` 把它写入 `Node::metadata_json`，与之前的 `indexer / index_generation / source_file` 同等流转。所有现有 SymbolArtifact 构造（dart parser / dart references / lsp_indexer / dart_indexer 测试 / lang-dart 测试）都同步补齐 `metadata_json: None`，保持向后兼容。
 - `python_indexer.rs` 在 AST pass 推送结构符号时调用 `classify_decorators`：命中入口角色（`FastapiRoute / FlaskRoute / DjangoView / BackgroundTask / CliCommand / EventHandler / AsgiInfrastructure / SqlAlchemyEvent / PydanticValidator`）就把序列化后的 JSON 写到 `SymbolArtifact::metadata_json`，并把 `outcome.framework_entrypoints` 累加。`PythonIndexResult` 暴露 `framework_entrypoints: usize`，CLI `Python index:` 段固定打印 `Framework entrypoints:`（即便 0 也打印，方便操作者诊断分类器是否生效）。
 - `dead_code.rs` 在 entry 种子阶段新增 `is_python_framework_entrypoint_metadata`：对每个 `is_code_kind` 节点解析 `metadata_json`，若反序列化成 `FrameworkRole` 且 `is_framework_entrypoint() == true` 就纳入 entry 集合。这意味着 `@router.get(...)` 包裹的 handler、`@app.task` 包裹的 Celery 任务、`@validator(...)` 包裹的 Pydantic 校验器都自动逃出"未引用 → high confidence 死代码"的判定。`data_class / attrs.define` 之类纯元数据角色保持非入口语义，不会污染可达图。
@@ -818,7 +818,7 @@ P18 的整体目标是把"两个函数其实是同一段逻辑的不同副本"�
 
 **实现要点：**
 
-- 新模块 `crates/groundgraph-engine/src/similarity.rs` 提供 `Language::{Python, Dart}` 共用的归一化器：剥掉标识符（→ `ID`）、字符串 / 数字字面量（→ `STR` / `NUM`）、Python `#` 注释 / Dart `// /* */` 注释、Python 三引号 docstring、所有空白；同时保留 `if / elif / else / for / while / return / yield / def / class / import / from / try / except / async / await / and / or / not / in / is / None / True / False / ...` 等结构性关键字与多字符运算符（`==`、`!=`、`->`、`=>`、`//`、`**`、`::`、`..` 等），从而让 `+` 与 `-`、`==` 与 `=` 这类语义关键差异不会被折叠掉。
+- 新模块 `crates/graphity-engine/src/similarity.rs` 提供 `Language::{Python, Dart}` 共用的归一化器：剥掉标识符（→ `ID`）、字符串 / 数字字面量（→ `STR` / `NUM`）、Python `#` 注释 / Dart `// /* */` 注释、Python 三引号 docstring、所有空白；同时保留 `if / elif / else / for / while / return / yield / def / class / import / from / try / except / async / await / and / or / not / in / is / None / True / False / ...` 等结构性关键字与多字符运算符（`==`、`!=`、`->`、`=>`、`//`、`**`、`::`、`..` 等），从而让 `+` 与 `-`、`==` 与 `=` 这类语义关键差异不会被折叠掉。
 - 归一化结果通过 FNV-1a 哈希得到 64 bit 结构指纹；`analyze_similarity_with_store` 扫描所有 `python_function / python_method / dart_function / dart_method / dart_constructor` 节点，按指纹分桶。`min_tokens`（默认 12）过滤掉 `return None` / `pass` 这类只会污染报告的 trivial body；`min_cluster_size`（默认 2）控制最小报告粒度；`focus_symbol_id` 在 `--node SYMBOL_ID` 模式下只返回包含该节点的簇。
 - 报告字段保持 AI 友好且只含候选语义：`schema_version: 1`、`stats { symbols_scanned, symbols_skipped, clusters_reported }`、`clusters[]: { fingerprint, duplicate_type: "exact_ast", recommendation: "review", normalized_token_count, members: [{ id, kind, label, path, line_range }] }`。tier 1 永远写 `recommendation: "review"`，不会输出 `consolidate / keep_separate`——那些应交给 tier 3 + 人工。
 - 新增 CLI `groundgraph similar [--node SYMBOL_ID] [--min-tokens N] [--min-cluster-size N] [--format text|json]`。文本输出按 normalized_token_count 降序排列簇，方便操作者先看「最大段重复」；JSON 通路供 MCP / 上层 Agent 直接消费。
@@ -872,7 +872,7 @@ P18 的整体目标是把"两个函数其实是同一段逻辑的不同副本"�
 
 ## P19 base — 每条边 `evidence_quality` 派生（已落地）
 
-`crates/groundgraph-engine/src/edge_confidence.rs` 把 `(EdgeKind, EdgeSource, EdgeCertainty, EdgeStatus, indexer)` 五元组折叠成 `EdgeConfidence::{High, Medium, Low}`。`GraphEdge` 序列化时多写一个 `evidence_quality: "high"|"medium"|"low"` 字段，consumers（人 / AI / MCP）不需要重新解析 provenance 元组就能筛选。
+`crates/graphity-engine/src/edge_confidence.rs` 把 `(EdgeKind, EdgeSource, EdgeCertainty, EdgeStatus, indexer)` 五元组折叠成 `EdgeConfidence::{High, Medium, Low}`。`GraphEdge` 序列化时多写一个 `evidence_quality: "high"|"medium"|"low"` 字段，consumers（人 / AI / MCP）不需要重新解析 provenance 元组就能筛选。
 
 判定规则（保守优先，未知组合一律降级 Medium）：
 
@@ -889,7 +889,7 @@ atagent 验证：2046 条边全部判定为 high（1579 contains + 467 imports�
 
 ## P19 — `groundgraph select-tests`（已落地）
 
-`crates/groundgraph-engine/src/test_selection.rs` 复用 `compute_impact_with_policy` 取得 changed_files / changed_symbols / propagated_symbols，再按三条规则选测试：
+`crates/graphity-engine/src/test_selection.rs` 复用 `compute_impact_with_policy` 取得 changed_files / changed_symbols / propagated_symbols，再按三条规则选测试：
 
 1. `test_file_directly_changed` — 测试文件本身在 diff 里。confidence high。
 2. `references_changed_symbol` — Calls / References 指向变更符号；沿 Contains 链回溯到最近的 TestCase / TestGroup。confidence high。
@@ -903,7 +903,7 @@ atagent HEAD~1..HEAD 验证：6 改动文件 → 6 改动符号 → 选出 85 �
 
 ## P19 — `groundgraph features`（已落地）
 
-`crates/groundgraph-engine/src/feature_map.rs` — 两阶段启发式聚类：
+`crates/graphity-engine/src/feature_map.rs` — 两阶段启发式聚类：
 
 1. **种子打分**：File / PythonModule / DartClass / SwiftClass 节点作为种子；descendants 中每识别一个框架装饰器（FastapiRoute / PydanticValidator / AsgiInfrastructure 等）+5 分，每个 TestCase +1（≤20）。
 2. **标签传播**：从 top-N 种子按 Contains（双向）/ Imports / Calls / References 做 max_depth（默认 3）的 BFS；同一 ArtifactId 由更高分种子接管，距离同 BFS 一次写入避免后续 per-member BFS（atagent 5s vs 55s）。
@@ -914,7 +914,7 @@ atagent 验证：18 个功能区，包括 `app · core · config`（89 nodes）�
 
 ## P19 — `groundgraph graph-diff`（已落地）
 
-`crates/groundgraph-engine/src/graph_diff.rs` 比对两份 `.groundgraph/graph.db` 快照（典型用法：CI 把 base / head 的 graph.db 都缓存下来），输出：
+`crates/graphity-engine/src/graph_diff.rs` 比对两份 `.groundgraph/graph.db` 快照（典型用法：CI 把 base / head 的 graph.db 都缓存下来），输出：
 
 - `nodes_added` / `nodes_removed` / `nodes_kind_changed`
 - `edges_added` / `edges_removed` / `edges_status_changed`（捕获 confirmed → deprecated 等转变）
@@ -925,7 +925,7 @@ CLI：`groundgraph graph-diff --base-db <path> --head-db <path> [--format text|j
 
 ## P19 — `groundgraph questions`（已落地）
 
-`crates/groundgraph-engine/src/questions.rs` 把"代码图里需要人 / Agent 确认的事实"做成可读的问题列表。MVP 四个类别：
+`crates/graphity-engine/src/questions.rs` 把"代码图里需要人 / Agent 确认的事实"做成可读的问题列表。MVP 四个类别：
 
 - `orphan_symbol`（info）— 没有任何 Calls/References/Imports 入边且没有框架装饰器的代码符号。
 - `pending_candidate`（warn）— AI 业务候选还没有被 `DeclaresImplementation` 边确认进入 confirmed graph。
@@ -944,7 +944,7 @@ P16/P17/P18 把 Python 通路打通到框架装饰器与相似聚类后，仍然
 
 **实现要点：**
 
-- **统一语言能力层**：新模块 `crates/groundgraph-core/src/language_traits.rs` 提供 `language_of(kind) / family_of(kind) / is_code_symbol / is_callable / is_type / is_module_or_file / is_test / similarity_supported / default_dead_code_reason / search_aliases`。`questions.rs` / `dead_code.rs` / `feature_map.rs` / `slice.rs` / `search.rs` / `groundgraph-mcp::tools::parse_node_kind` / `groundgraph-store::repositories::node_from_row` 全部改为调用这个模块，不再各自维护 `match` 分支。`language_traits::tests` 包含 41 项 `ALL_KINDS` 全枚举矩阵测试，新加语言时漏掉任何一个 family/predicate 都会立刻爆红。
+- **统一语言能力层**：新模块 `crates/graphity-core/src/language_traits.rs` 提供 `language_of(kind) / family_of(kind) / is_code_symbol / is_callable / is_type / is_module_or_file / is_test / similarity_supported / default_dead_code_reason / search_aliases`。`questions.rs` / `dead_code.rs` / `feature_map.rs` / `slice.rs` / `search.rs` / `groundgraph-mcp::tools::parse_node_kind` / `groundgraph-store::repositories::node_from_row` 全部改为调用这个模块，不再各自维护 `match` 分支。`language_traits::tests` 包含 41 项 `ALL_KINDS` 全枚举矩阵测试，新加语言时漏掉任何一个 family/predicate 都会立刻爆红。
 - **NodeKind 扩 11 类**：`TypescriptModule / TypescriptClass / TypescriptInterface / TypescriptEnum / TypescriptFunction / TypescriptMethod` 与 `JavaPackage / JavaClass / JavaInterface / JavaMethod / JavaConstructor`，串联 `as_str` / serde / store 解码 / search 默认 kind 集合 / MCP `parse_node_kind` 别名（`ts_class / java_method` 等）。
 - **TypeScript adapter**（`typescript_indexer.rs` + `typescript_ast.rs`）：
   - LSP-first via `typescript-language-server --stdio`（自动嗅 `node_modules/.bin/typescript-language-server` → PATH，`GROUNDGRAPH_TYPESCRIPT_LSP_BIN` 覆盖），失败原因写进 `sidecar_skip_reason`。
@@ -988,44 +988,44 @@ P16/P17/P18 把 Python 通路打通到框架装饰器与相似聚类后，仍然
 在主 P20 落地后又跑了一轮小收口修复，让“正式收口前”的最后几条尾巴落地：
 
 1. **统一 LSP probe / soft-skip 策略**：`swift_indexer_emits_*` 和 `go_indexer_emits_*` 在 probe 通过、但 adapter 实际回退（`result.resolver_used != "<lang>_lsp"`）时改为 soft-skip + `eprintln!`，与 Python / TypeScript / Java 的判断对齐。本机 `sourcekit-lsp` / `gopls` / 任何一种 LSP 的 stdio 启动失败都不会让 `cargo test … --include-ignored` 报红。
-2. **`groundgraph index` 输出补 TypeScript / Java**：`crates/groundgraph-cli/src/commands/index.rs::format_result` 在 Python 之后新增 `TypeScript index:` / `Java index:` 两段（files / symbols / TestCases / Imports / Resolver / `LSP skipped` 原因），并补了 4 个 unit 测试（`render_includes_typescript_section_with_lsp_resolver_when_indexed`、`render_includes_typescript_section_with_ast_fallback_when_lsp_missing`、`render_includes_java_section_with_lsp_resolver_when_indexed`、`render_includes_java_section_with_ast_fallback_when_lsp_missing`），原 `render_omits_swift_section_when_adapter_is_disabled` 也扩展为同时验证 TS / Java 段在 adapter 未启用时不出现。
-3. **`JavaEnum` 独立语义**：`crates/groundgraph-core/src/node.rs` 新增 `NodeKind::JavaEnum`（`java_enum`），`language_traits` 矩阵从 41 增至 42，`family_of(JavaEnum) = SymbolFamily::Type`、`language_of(JavaEnum) = Language::Java`。AST 扫描器 `java_ast.rs` 的 `enum Foo {…}` 不再退化为 `JavaClass`，并通过 `is_type_scope`（class / interface / enum 共用作用域规则）保证 `enum` 内方法仍能正确 parent。`record` 暂留 `JavaClass`（行为更接近不可变 POJO）。LSP 通路 `java_map_kind` 也补上 `LspSymbolKind::Enum → JavaEnum`。store / MCP / search / store round-trip 测试同步覆盖。新增测试 `java_ast::tests::enum_declares_distinct_kind_and_parents_methods`。
+2. **`groundgraph index` 输出补 TypeScript / Java**：`crates/graphity-cli/src/commands/index.rs::format_result` 在 Python 之后新增 `TypeScript index:` / `Java index:` 两段（files / symbols / TestCases / Imports / Resolver / `LSP skipped` 原因），并补了 4 个 unit 测试（`render_includes_typescript_section_with_lsp_resolver_when_indexed`、`render_includes_typescript_section_with_ast_fallback_when_lsp_missing`、`render_includes_java_section_with_lsp_resolver_when_indexed`、`render_includes_java_section_with_ast_fallback_when_lsp_missing`），原 `render_omits_swift_section_when_adapter_is_disabled` 也扩展为同时验证 TS / Java 段在 adapter 未启用时不出现。
+3. **`JavaEnum` 独立语义**：`crates/graphity-core/src/node.rs` 新增 `NodeKind::JavaEnum`（`java_enum`），`language_traits` 矩阵从 41 增至 42，`family_of(JavaEnum) = SymbolFamily::Type`、`language_of(JavaEnum) = Language::Java`。AST 扫描器 `java_ast.rs` 的 `enum Foo {…}` 不再退化为 `JavaClass`，并通过 `is_type_scope`（class / interface / enum 共用作用域规则）保证 `enum` 内方法仍能正确 parent。`record` 暂留 `JavaClass`（行为更接近不可变 POJO）。LSP 通路 `java_map_kind` 也补上 `LspSymbolKind::Enum → JavaEnum`。store / MCP / search / store round-trip 测试同步覆盖。新增测试 `java_ast::tests::enum_declares_distinct_kind_and_parents_methods`。
 4. **fixture 卫生**：`tests/fixtures/java_hello/target/` 被清理；`.gitignore` 显式补 `tests/fixtures/java_hello/target/`、`tests/fixtures/typescript_hello/node_modules/`、`dist/`、`.turbo/`、`**/*.class`，避免操作者本地 `mvn` / `npm install` / `tsc` 之后把产物混入打包。
 
 ### 收口补丁的验收
 
 - `cargo fmt --all -- --check` / `cargo clippy --workspace --all-targets -- -D warnings`：通过
 - `cargo test --workspace`：581 passed / 0 failed / 5 opt-in LSP smokes ignored
-- `cargo test -p groundgraph-engine --test lsp_indexers -- --include-ignored`：10 passed / 0 failed（本机 Swift + Go + TS 真启动，Python + Java soft-skip）
-- `cargo test -p groundgraph-cli --bin groundgraph commands::index`：11 passed（含 4 个新 TS/Java 渲染测试）
+- `cargo test -p graphity-engine --test lsp_indexers -- --include-ignored`：10 passed / 0 failed（本机 Swift + Go + TS 真启动，Python + Java soft-skip）
+- `cargo test -p graphity-cli --bin groundgraph commands::index`：11 passed（含 4 个新 TS/Java 渲染测试）
 - `dart test`（`tool/groundgraph_dart_analyzer/`）：6 passed
 
 ## P20 收口补丁（第二批：统一 LSP probe）
 
 第一批收口走完后还有两个尾巴：
 
-- 复核者跑完整命令 `cargo test -p groundgraph-engine --test lsp_indexers -- --include-ignored` 时 Swift LSP smoke 仍 hard fail，原因是 `sourcekit-lsp` 在他的机器上「PATH 上可见但 stdio 启动后立刻 `SOURCEKITD FATAL ERROR: Service is invalid`」，而第一批的 soft-skip 只覆盖 `resolver_used != "swift_lsp"`，没有覆盖 `index_swift` 直接返回 `Err` 的崩溃路径。
+- 复核者跑完整命令 `cargo test -p graphity-engine --test lsp_indexers -- --include-ignored` 时 Swift LSP smoke 仍 hard fail，原因是 `sourcekit-lsp` 在他的机器上「PATH 上可见但 stdio 启动后立刻 `SOURCEKITD FATAL ERROR: Service is invalid`」，而第一批的 soft-skip 只覆盖 `resolver_used != "swift_lsp"`，没有覆盖 `index_swift` 直接返回 `Err` 的崩溃路径。
 - 第一批中只有 Python 改成了「真启动一次 `--help` 才算可用」，Swift / TypeScript / Java / Go 仍然只检查二进制是否在 PATH 上，导致同样的失败模式还会在别的语言上复发。
 
 第二批一次性把 LSP probe 拉到统一层。
 
-1. **新增 `crates/groundgraph-engine/src/lsp_probe.rs`**：提供 `probe_lsp_command(command, args, timeout) -> ProbeReport`。`Runnable` 当且仅当进程在 `timeout`（默认 1500ms）内退出 0 且 stderr 不命中 `broken stub` 标记（`bad interpreter` / `no such file or directory` / `no module named` / `cannot execute` / `command not found` / `SOURCEKITD FATAL ERROR` / `could not load` / `no java runtime` / `JAVA_HOME is not set` / `node: command not found`）。模块内带 8 个 TDD 单测覆盖 ok / missing / broken-shebang / timeout / non-zero-exit / sourcekitd / 缺 JVM / 干净帮助文本。
-2. **Python adapter 改为薄壳**：`crates/groundgraph-engine/src/python_indexer.rs::runs_ok` 从 60 行手写 spawn-and-timeout 缩成 8 行，转调 `crate::lsp_probe::probe_lsp_command(…)`。`python_lsp_available_rejects_binary_with_broken_shebang` 等 3 个回归测试仍绿。
+1. **新增 `crates/graphity-engine/src/lsp_probe.rs`**：提供 `probe_lsp_command(command, args, timeout) -> ProbeReport`。`Runnable` 当且仅当进程在 `timeout`（默认 1500ms）内退出 0 且 stderr 不命中 `broken stub` 标记（`bad interpreter` / `no such file or directory` / `no module named` / `cannot execute` / `command not found` / `SOURCEKITD FATAL ERROR` / `could not load` / `no java runtime` / `JAVA_HOME is not set` / `node: command not found`）。模块内带 8 个 TDD 单测覆盖 ok / missing / broken-shebang / timeout / non-zero-exit / sourcekitd / 缺 JVM / 干净帮助文本。
+2. **Python adapter 改为薄壳**：`crates/graphity-engine/src/python_indexer.rs::runs_ok` 从 60 行手写 spawn-and-timeout 缩成 8 行，转调 `crate::lsp_probe::probe_lsp_command(…)`。`python_lsp_available_rejects_binary_with_broken_shebang` 等 3 个回归测试仍绿。
 3. **Swift / Go / TS / Java 全部走真 smoke launch**：`swift_lsp_available` / `go_lsp_available` / `typescript_binary_runnable`（TS `ProbeOutcome` 里所有 `binary_on_path` 调用点）/ `java_binary_runnable` 全部追加 `crate::lsp_probe::probe_lsp_command(…).is_runnable()` 这一步，保证 PATH 上的二进制能真启动才算「可用」。TS / Java 的 skip-reason 文案从「未找到对应可执行文件」改成「smoke launch 未通过」。
-4. **opt-in 测试再加一层 Err → soft-skip**：`crates/groundgraph-engine/tests/lsp_indexers.rs` 中 Swift / Python / Go / TypeScript / Java 五个 opt-in smoke 把 `index_<lang>(&mut store, &opts).expect(...)` 改成 `match … { Err(e) => { eprintln!("soft-skip … `index_<lang>` returned Err ({e}); …"); return; } }`。即便 probe 误判可用、stdio 真启动后立刻崩溃，测试也会 soft-skip 而不是 panic。
+4. **opt-in 测试再加一层 Err → soft-skip**：`crates/graphity-engine/tests/lsp_indexers.rs` 中 Swift / Python / Go / TypeScript / Java 五个 opt-in smoke 把 `index_<lang>(&mut store, &opts).expect(...)` 改成 `match … { Err(e) => { eprintln!("soft-skip … `index_<lang>` returned Err ({e}); …"); return; } }`。即便 probe 误判可用、stdio 真启动后立刻崩溃，测试也会 soft-skip 而不是 panic。
 5. **skip 文案统一**：5 个 opt-in smoke 的「跳过原因」全部改写成「did not pass the shared `lsp_probe` smoke launch（…）」，把可能的失败维度（PATH 缺失 / env 未设 / 非零退出 / broken-stub stderr / SOURCEKITD FATAL ERROR / 缺 JRE / broken node shebang）写在括号里，操作者一看就能定位。
 
 ### 第二批的验收（含模拟复核者失败模式）
 
-- `cargo test -p groundgraph-engine --lib lsp_` → 36 passed（含 8 个 `lsp_probe` 单测）
-- `cargo test -p groundgraph-engine --test lsp_indexers -- --include-ignored` → 10 passed / 0 failed（本机健康路径）
+- `cargo test -p graphity-engine --lib lsp_` → 36 passed（含 8 个 `lsp_probe` 单测）
+- `cargo test -p graphity-engine --test lsp_indexers -- --include-ignored` → 10 passed / 0 failed（本机健康路径）
 - `GROUNDGRAPH_SWIFT_LSP_BIN=/tmp/groundgraph-broken-sourcekit.sh cargo test … swift_indexer_emits_class_struct_protocol_method_nodes_when_lsp_present -- --include-ignored` → 模拟「sourcekit-lsp 可见但崩溃」失败模式，soft-skip 触发，输出 `skipping … — `sourcekit-lsp` did not pass the shared `lsp_probe` smoke launch (… or LSP returned a `SOURCEKITD FATAL ERROR` / non-zero exit)`，**不再 hard fail**
 - `cargo fmt --all -- --check` / `cargo clippy --workspace --all-targets -- -D warnings` / `cargo test --workspace`（**589 passed / 0 failed / 5 ignored**）/ `dart test`（6 passed）
 
 新增 / 修改：
 
-- 新增：`crates/groundgraph-engine/src/lsp_probe.rs`
-- 修改：`crates/groundgraph-engine/src/{lib.rs, python_indexer.rs, swift_indexer.rs, go_indexer.rs, typescript_indexer.rs, java_indexer.rs}`、`crates/groundgraph-engine/tests/lsp_indexers.rs`
+- 新增：`crates/graphity-engine/src/lsp_probe.rs`
+- 修改：`crates/graphity-engine/src/{lib.rs, python_indexer.rs, swift_indexer.rs, go_indexer.rs, typescript_indexer.rs, java_indexer.rs}`、`crates/graphity-engine/tests/lsp_indexers.rs`
 
 ## v0.2.0 正式收口（release artifact + 真实仓库扫描）
 
@@ -1082,10 +1082,10 @@ search ranking**，并打通 engine → CLI / MCP / JSON 的结构化
 
 | Phase | 主体改动 | 关键新代码 / 测试 |
 |-------|----------|---------------------|
-| 1 | 新模块 `confidence_view`：`EdgeQualityScope` (`Usage` / `SearchRanking`) + `EdgeQualitySummary` + 纯函数 `summarize_edges` + store 查询 `inbound_edge_quality` / `outbound_edge_quality` + 邻接收集 `neighbors_of(cap)` | `crates/groundgraph-engine/src/confidence_view.rs`（20 单测） |
-| 2 | dead-code 在 `classify(...)` 末尾给"非 Low 桶但 inbound usage 边全是 low-tier"的候选追加 reason；`DeadCodeReport` 引入 `warnings: Vec<String>`（`skip_serializing_if = "Vec::is_empty"`） | `crates/groundgraph-engine/src/dead_code.rs`（+4 单测） |
-| 3 | search 在 `matches.sort_by` 之前插入 Pass A（出边 evidence_quality=high → +30 score）+ Pass B（邻接 cluster → 最多 +20 score，reason 最多列 2 个名字 + "等"）；`SearchResult` 引入同型 `warnings` 字段，engine 端**任何 stderr 都改 push warnings** | `crates/groundgraph-engine/src/search.rs`（+7 单测、回归修 `tests/p5_search_golden.rs::p5_file_line_input_resolves_to_enclosing_symbol`） |
-| 4 | CLI 渲染：`groundgraph search` / `groundgraph dead-code` 人类输出末尾增加 `== Warnings ==` 段（空列表完全静默）；MCP `search_graph` / `dead_code` tool 的 JSON-RPC 输出自然透传 warnings（通过 round-trip 测试锁死） | `crates/groundgraph-cli/src/commands/{search,dead_code}.rs`、`crates/groundgraph-mcp/src/tools/{search_graph,dead_code}.rs`（+4 CLI 单测、+4 MCP 单测） |
+| 1 | 新模块 `confidence_view`：`EdgeQualityScope` (`Usage` / `SearchRanking`) + `EdgeQualitySummary` + 纯函数 `summarize_edges` + store 查询 `inbound_edge_quality` / `outbound_edge_quality` + 邻接收集 `neighbors_of(cap)` | `crates/graphity-engine/src/confidence_view.rs`（20 单测） |
+| 2 | dead-code 在 `classify(...)` 末尾给"非 Low 桶但 inbound usage 边全是 low-tier"的候选追加 reason；`DeadCodeReport` 引入 `warnings: Vec<String>`（`skip_serializing_if = "Vec::is_empty"`） | `crates/graphity-engine/src/dead_code.rs`（+4 单测） |
+| 3 | search 在 `matches.sort_by` 之前插入 Pass A（出边 evidence_quality=high → +30 score）+ Pass B（邻接 cluster → 最多 +20 score，reason 最多列 2 个名字 + "等"）；`SearchResult` 引入同型 `warnings` 字段，engine 端**任何 stderr 都改 push warnings** | `crates/graphity-engine/src/search.rs`（+7 单测、回归修 `tests/p5_search_golden.rs::p5_file_line_input_resolves_to_enclosing_symbol`） |
+| 4 | CLI 渲染：`groundgraph search` / `groundgraph dead-code` 人类输出末尾增加 `== Warnings ==` 段（空列表完全静默）；MCP `search_graph` / `dead_code` tool 的 JSON-RPC 输出自然透传 warnings（通过 round-trip 测试锁死） | `crates/graphity-cli/src/commands/{search,dead_code}.rs`、`crates/graphity-mcp/src/tools/{search_graph,dead_code}.rs`（+4 CLI 单测、+4 MCP 单测） |
 | 5 | 用 v0.2.0 阶段的 4 份 `release-scans/_scratch/*/graph.db` 与新二进制对照跑 dead-code 与 search，把 Phase 2 / Phase 3 的真实触发率与样例落库 | `reports/release-v0.3.0a/README.md`、`scripts/release_scan_v030a_metrics.py` |
 
 ### Phase 5 真实证据要点
@@ -1145,7 +1145,7 @@ LSP-first 上，结果（1）慢 4–50 倍（Morse Dart 22.9s vs CG 5.6s；Pane
 
 - **依赖**：`tree-sitter 0.26` + `tree-sitter-rust 0.24` 直接链入 `groundgraph-engine`
   （C 语法在 build 期编译，运行期零外部依赖、完全确定性）。
-- **`crates/groundgraph-engine/src/rust_treesitter.rs`**：纯函数 `scan(&str) -> RustScan`
+- **`crates/graphity-engine/src/rust_treesitter.rs`**：纯函数 `scan(&str) -> RustScan`
   walk `source_file`，识别 `struct / union → RustStruct`、`enum → RustEnum`、
   `trait → RustTrait`、`mod → RustModule`、自由 `fn → RustFunction`、
   `impl`/`trait` 体内 `fn / function_signature → RustMethod`、`use → import`。
@@ -1153,7 +1153,7 @@ LSP-first 上，结果（1）慢 4–50 倍（Morse Dart 22.9s vs CG 5.6s；Pane
   嵌套用 `outer::inner::name` 限定。语法树天然规避正则扫描器的字符串/注释误识别
   （`string_literal_is_not_a_symbol` 钉死）。递归带 `MAX_NESTING_DEPTH=256` 上限，
   对抗恶意深嵌套不爆栈。
-- **`crates/groundgraph-engine/src/rust_indexer.rs`**：`index_rust` 走 walkdir 发现
+- **`crates/graphity-engine/src/rust_indexer.rs`**：`index_rust` 走 walkdir 发现
   `.rs`（跳过 `target/.git/out/.idea`），逐文件 `scan` → `LanguageIndexBatch`
   → `ingest_language_batch_minimal`。符号 id 用文件相对路径限定
   （`rust::<file-rel>::<qualified>`），父链只在**同文件内确有该父符号**时才建，
@@ -1204,7 +1204,7 @@ contains 子图）——这正是 LSP-first 从来做不到的自举检索。
 
 P21 用单语言（Rust）验证了「进程内 tree-sitter = Tier 2 广度后端」这条路可行，但实现是 Rust 专用的手写扫描器 + 索引器。如果每加一门语言都复制一份「scanner + indexer + 接线」，就是六份近乎相同的文件、六套要各自维护的递归遍历。P22 把这条路**收敛成一个数据驱动的通用驱动**：遍历器与索引器只写一次、测一次、所有语言共享；每门语言坍缩成一份静态 `LangSpec` 配置。一次性把 Tier 2 从 1 门语言推广到 **6 门**（Rust / TypeScript / Python / Go / C / C++），直接回应 §5.1 / §6 Phase B 的「把广度层推广到 TS/Go/Python/C/C++」目标。
 
-**架构：一个驱动，多种语言（`crates/groundgraph-engine/src/treesitter.rs`）**
+**架构：一个驱动，多种语言（`crates/graphity-engine/src/treesitter.rs`）**
 
 - **`LangSpec` 数据驱动**：每门语言只提供 `language_id` + `grammar`（编译期链入的 tree-sitter 语法）+ `extensions` / `skip_dirs` / `separator` + `func_kind` / `method_kind`，再加一把小函数指针钩子，把该语法的 node kind 映射到 GroundGraph `NodeKind`。用 `fn` 指针而非 trait object，`LangSpec` 是零分配的 `static`。
 - **通用 `extract(spec, source) -> Scan` + `walk(...)`**：嵌套限定名（`Outer::Inner::method`）从**真实 AST 祖先链**推导，跨语言统一，无需每语言维护「容器名单」。`walk` 的五步分派顺序固定：① import（一个节点可产出多个目标）→ ② impl-like 块（自身不是符号，体内 callable 挂到被实现类型）→ ③ type/module 容器 → ④ callable（函数/方法，按所在容器是否为 Type 决定 func/method）→ ⑤ transparent 包装（`export_statement` / `decorated_definition` 等，下钻但不发符号）。
@@ -1321,7 +1321,7 @@ P22 让通用 tree-sitter 驱动覆盖六语言，但仓库里仍**并存两条�
 - `cargo fmt --all -- --check`：通过。
 - `cargo clippy --workspace --all-targets`：通过（含 `requirements_md_indexer` 行号 `u32::try_from` 收口）。
 - `cargo test --workspace`：全绿——**738 passed / 0 failed**；engine lib **352 passed**（在 P23.13 的 346 上 +6：docs 剪枝 1、similarity Go/TS/全语言识别 3、C 头解析 2）。
-- `cargo test -p groundgraph-cli`：全绿（init/index/slice/impact/graph/check + graph mermaid overview/business 集成断言）。
+- `cargo test -p graphity-cli`：全绿（init/index/slice/impact/graph/check + graph mermaid overview/business 集成断言）。
 - live dogfood（非侵入，写临时 `.groundgraph/`）：`index` 0 unresolved；`slice`/`impact`/`graph`/`check` 全部连通验证（见 P23.10）。
 - 第二轮 dogfood（P23.13，真实命令输出）：import 边 845→422（**0 悬空**，全部命中真实文件）；`questions` dangling_import 20→0；`features` 75.7s→~0.1s（两次 diff 一致）；`similar` 扫描 0→1712 函数；`dead-code` 输出诚实告警；stack-graphs 进程内方向经真实 cargo 验证记为书面例外（ADR §8）。
 - 第三轮 dogfood（P23.14，真实命令输出）：补跑 `graph(json/mermaid/focus)`/`slice`/`impact`/`select-tests`/`graph-diff`/`connect propose`/`candidate list` 全部连通；DocSection **1518→620**（node_modules 段 0）；business mermaid **8395→142 行**；`similar` 覆盖 **9 语言**；C/C++ 改用 `resolve_c_include`（系统头不再悬空）。集成后再次自索引：DocSection 620 / Imports 475 / **0 悬空**。

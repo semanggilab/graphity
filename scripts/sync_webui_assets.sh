@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Sync the webui viewer assets (canonical source under webui/) into a
-# crate-local copy under crates/groundgraph-cli/webui/ so graph.rs can
+# crate-local copy under crates/graphity-cli/webui/ so graph.rs can
 # include_str! them without reaching across the crate boundary — referencing
-# files outside the crate directory breaks `cargo package -p groundgraph-cli`.
+# files outside the crate directory breaks `cargo package -p graphity-cli`.
 #
 #   scripts/sync_webui_assets.sh          # copy on mismatch (idempotent)
 #   scripts/sync_webui_assets.sh --check  # CI freshness gate: exit 1 on drift, never write
@@ -10,7 +10,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$ROOT/webui"
-DST_DIR="$ROOT/crates/groundgraph-cli/webui"
+DST_DIR="$ROOT/crates/graphity-cli/webui"
 FILES=(index.html workspace.css model.js workspace.js)
 
 CHECK=0
@@ -49,13 +49,13 @@ for f in "${FILES[@]}"; do
     continue
   fi
   if [ "$CHECK" -eq 1 ]; then
-    echo "error: webui asset out of sync: crates/groundgraph-cli/webui/$f" >&2
+    echo "error: webui asset out of sync: crates/graphity-cli/webui/$f" >&2
     echo "  run scripts/sync_webui_assets.sh (no --check) to refresh the crate-local copy." >&2
     status=1
     continue
   fi
   cp "$src" "$dst"
-  echo "synced crates/groundgraph-cli/webui/$f"
+  echo "synced crates/graphity-cli/webui/$f"
 done
 
 exit "$status"

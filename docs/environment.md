@@ -3,7 +3,7 @@
 GroundGraph reads a small set of `GROUNDGRAPH_*` environment variables. They
 are also listed under the `Environment:` section of `groundgraph --help`,
 which is generated from the same registry
-(`crates/groundgraph-cli/src/env.rs`). When you add or change a variable,
+(`crates/graphity-cli/src/env.rs`). When you add or change a variable,
 update that registry and this page together.
 
 `RUST_LOG` (the standard `tracing`/`tracing-subscriber` filter) is honoured

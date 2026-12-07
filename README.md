@@ -159,7 +159,7 @@ Graphity has no published binary release yet; build from source. (The upstream G
 
 ### Build from source
 
-Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain):
+Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; the existing Rust library import names and the `groundgraph` / `groundgraph-mcp` executables remain unchanged for compatibility:
 
 ```bash
 git clone git@github.com:semanggilab/graphity.git
@@ -167,8 +167,8 @@ cd graphity
 
 # Install the CLI (`groundgraph`) and the MCP server (`groundgraph-mcp`).
 # `--locked` honours the committed Cargo.lock so the build is reproducible.
-cargo install --locked --path crates/groundgraph-cli
-cargo install --locked --path crates/groundgraph-mcp   # optional, for AI agents
+cargo install --locked --path crates/graphity-cli
+cargo install --locked --path crates/graphity-mcp   # optional, for AI agents
 
 # …or just build the binaries into target/release/
 cargo build --release

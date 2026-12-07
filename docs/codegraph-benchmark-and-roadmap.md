@@ -59,8 +59,8 @@
 
 实测中发现两处真实缺陷，已按「先写失败测试→最小实现→全绿」修复（581+ 测试全过，release 复验）：
 
-1. **LSP 噪声爆 stdout（输出卫生）。** 索引 Panelly 时 sourcekit-lsp 超时/断管，`push_partial_warning` 把**每个符号的失败**用「；」无上限拼接，单行 **185 KB** 直冲 stdout——对管道/MCP 是灾难。修复：明细封顶 8 条 + 折叠计数（`…（另有 N 条 LSP 警告已折叠）`）。实测 Panelly 索引 stdout 从 **185 KB → 1 371 字节（−99.3%）**。对应 CodeGraph 的 *"partial coverage / 输出要克制"* 哲学（`crates/groundgraph-engine/src/lsp_indexer.rs`）。
-2. **`search --kind` 拒收 TS/Java 类型（提示与实现不一致）。** `parse_kinds` 只支持 Dart/Swift/Go/Python，`--kind typescript_function` / `java_method` 直接报错，但报错信息里 `default_search_kinds()` 又把它们列为 "valid"。修复：补齐 TS（含 `ts_*` 短别名）/Java 全部 kind 别名（`crates/groundgraph-cli/src/commands/search.rs`）。
+1. **LSP 噪声爆 stdout（输出卫生）。** 索引 Panelly 时 sourcekit-lsp 超时/断管，`push_partial_warning` 把**每个符号的失败**用「；」无上限拼接，单行 **185 KB** 直冲 stdout——对管道/MCP 是灾难。修复：明细封顶 8 条 + 折叠计数（`…（另有 N 条 LSP 警告已折叠）`）。实测 Panelly 索引 stdout 从 **185 KB → 1 371 字节（−99.3%）**。对应 CodeGraph 的 *"partial coverage / 输出要克制"* 哲学（`crates/graphity-engine/src/lsp_indexer.rs`）。
+2. **`search --kind` 拒收 TS/Java 类型（提示与实现不一致）。** `parse_kinds` 只支持 Dart/Swift/Go/Python，`--kind typescript_function` / `java_method` 直接报错，但报错信息里 `default_search_kinds()` 又把它们列为 "valid"。修复：补齐 TS（含 `ts_*` 短别名）/Java 全部 kind 别名（`crates/graphity-cli/src/commands/search.rs`）。
 
 ---
 
@@ -138,7 +138,7 @@
 4. **SIGPIPE 不再 panic（CLI 管线礼仪）。** 作为「`grep` 的代码图替代品」，`groundgraph dead-code | head` 旧行为是 broken-pipe panic（退出码 101 + 回溯）。`main` 启动时复位 `SIGPIPE` 为默认处置（经 `sigpipe` crate 封装 `unsafe`，守住 workspace `unsafe_code = "forbid"`）。
    - **真实验收**：`… | head -2` 由 **101（panic）→ 141（干净 SIGPIPE 终止）**，stderr 无回溯，下游正常拿到前两行。
 
-> 本轮代码改动：`crates/groundgraph-engine`（`typescript_treesitter.rs` 调用解析、`treesitter.rs` 双遍合并解析、`dead_code.rs` 可达统计、`config.rs`/`treesitter.rs` 的 `javascript` 别名）、`crates/groundgraph-cli`（SIGPIPE 复位、index 渲染加「References (heuristic)」）。新增/扩展测试：TS 调用/构造引用 scan 测试、TS 跨 `.ts/.js` 调用边集成测试、`javascript` 别名折叠测试、可达统计回归测试；全部绿。下一步：把启发式解析按同一 `call_idents_of` 套路补到 Go/Python/Java/Swift/C/C++（每语言配 scan 测试 + 双扫描验收）。
+> 本轮代码改动：`crates/graphity-engine`（`typescript_treesitter.rs` 调用解析、`treesitter.rs` 双遍合并解析、`dead_code.rs` 可达统计、`config.rs`/`treesitter.rs` 的 `javascript` 别名）、`crates/graphity-cli`（SIGPIPE 复位、index 渲染加「References (heuristic)」）。新增/扩展测试：TS 调用/构造引用 scan 测试、TS 跨 `.ts/.js` 调用边集成测试、`javascript` 别名折叠测试、可达统计回归测试；全部绿。下一步：把启发式解析按同一 `call_idents_of` 套路补到 Go/Python/Java/Swift/C/C++（每语言配 scan 测试 + 双扫描验收）。
 
 ## 0.11 第五轮（2026-05-31 · 启发式调用解析泛化到全部 6 门剩余语言 + Python 死循环真 bug 修复）
 
@@ -169,7 +169,7 @@
 
    - **跨文件同包不连边是设计而非缺陷**：`resolve_heuristic_refs` 对裸名仅解析「同文件符号」或「显式 import 目标文件的符号」；Java 同包 `greeter.greet()` 无 import 语句故不连。所有语言一致，守住 medium 置信「仅增不减、宁缺勿错」。
 
-> 本轮代码改动：`crates/groundgraph-engine`（`go_treesitter.rs` / `python_treesitter.rs` / `java_treesitter.rs` / `c_treesitter.rs` / `cpp_treesitter.rs` / `swift_treesitter.rs` 各接 `call_idents_of` + scan 测试；`python_treesitter.rs` 修 `src_roots` 死循环 + 回归测试；`rust_treesitter.rs` 改 `every_language_spec_opts_into_the_call_resolver`）。`fmt`/`clippy` 零告警，workspace 全绿。
+> 本轮代码改动：`crates/graphity-engine`（`go_treesitter.rs` / `python_treesitter.rs` / `java_treesitter.rs` / `c_treesitter.rs` / `cpp_treesitter.rs` / `swift_treesitter.rs` 各接 `call_idents_of` + scan 测试；`python_treesitter.rs` 修 `src_roots` 死循环 + 回归测试；`rust_treesitter.rs` 改 `every_language_spec_opts_into_the_call_resolver`）。`fmt`/`clippy` 零告警，workspace 全绿。
 
 ---
 
@@ -210,7 +210,7 @@ groundgraph propose        代码/文档/测试事实  → 业务模块证据包
 
 **与 CodeGraph 的对照（本轮新增差异化）：** CodeGraph 能告诉 agent「这段代码调用了什么」；GroundGraph 现在能产出「**这个模块在产品里负责什么业务、依据哪些可审计的代码/文档/测试证据、由谁在何时确认**」。前者是检索，后者是**带信任链的业务知识资产**——这是 CodeGraph 架构里没有的层。
 
-> 本轮代码改动：新增 `crates/groundgraph-engine/src/business_pack.rs`、`business_doc.rs`；新增 CLI `commands/propose.rs`、`commands/business_doc.rs` 并接入 `main.rs`。`fmt`/`clippy` 零告警，workspace 全绿（engine lib **404 测试**）。
+> 本轮代码改动：新增 `crates/graphity-engine/src/business_pack.rs`、`business_doc.rs`；新增 CLI `commands/propose.rs`、`commands/business_doc.rs` 并接入 `main.rs`。`fmt`/`clippy` 零告警，workspace 全绿（engine lib **404 测试**）。
 
 ---
 
@@ -250,7 +250,7 @@ groundgraph propose        代码/文档/测试事实  → 业务模块证据包
 
 **质量修复（均失败测试先行）：** 入口符号排除 Dart `<default>` 合成构造器等无名/合成符号；脚手架 denylist 不再被 `_2` 后缀绕过（同名归并后 `test` 桶直接命中 denylist）。
 
-> 本轮代码改动：新增 `crates/groundgraph-engine/src/feature_cluster.rs`（Louvain）；重写 `business_pack.rs` 的模块划分为图驱动 + feature 标记优先 + 同名归并 + 内聚度；`commands/propose.rs` 呈现内聚度。`fmt`/`clippy` 零告警，workspace 全绿（engine lib **411 测试**，CLI bin **42 测试**）。
+> 本轮代码改动：新增 `crates/graphity-engine/src/feature_cluster.rs`（Louvain）；重写 `business_pack.rs` 的模块划分为图驱动 + feature 标记优先 + 同名归并 + 内聚度；`commands/propose.rs` 呈现内聚度。`fmt`/`clippy` 零告警，workspace 全绿（engine lib **411 测试**，CLI bin **42 测试**）。
 
 ---
 
@@ -411,7 +411,7 @@ Tier 3  可选富化 (LSP / Dart analyzer; 规划中的 SCIP 摄入) — 精度�
 
 价值：用 Tier 2 廉价拿到 CodeGraph 级别的语言广度（结构/import/符号），把昂贵的 Tier 3 留给需要高可信调用链的语言；三层都打统一 `indexer` 标记进 evidence，可信度自然分级。这条路同时解决了「语言太少」和「依赖外部 LSP」两个短板。
 
-**「Tier 2 框架」到底是什么（P22 已落地）：** 它不是「为每门语言各写一个扫描器」，而是**一个数据驱动的通用 tree-sitter 驱动**（`crates/groundgraph-engine/src/treesitter.rs`）：
+**「Tier 2 框架」到底是什么（P22 已落地）：** 它不是「为每门语言各写一个扫描器」，而是**一个数据驱动的通用 tree-sitter 驱动**（`crates/graphity-engine/src/treesitter.rs`）：
 - 遍历器 `extract` / `walk` 与索引器 `index_repo_with_spec` 只写一次、测一次、所有语言共享；嵌套限定名（`Outer::Inner::method`）从真实 AST 祖先链推导，跨语言统一，无需每语言维护「容器名单」。
 - 每门语言坍缩成一份静态 `LangSpec`：`grammar`（编译期链入的语法）+ 扩展名 + 一把小函数指针钩子（`container_of` / `is_callable_kind` / `import_of` / `name_of` / `body_of` / `is_transparent_kind`），仅两处真正的不规则（Rust `impl` 块、Go 方法接收者）被隔离到 `impl_type_of` / `receiver_type_of`。加一门语言≈「换语法 + 填映射」，不再复制递归逻辑。
 - 驱动**全函数、panic-free、深度受限**（`MAX_NESTING_DEPTH=256`）；编译期语法、运行期零外部进程、确定性。复用同一 `LanguageIndexBatch` 入库通路 + 逐语言 `proptest` 鲁棒性契约（任意输入不崩 + 确定性 + 符号良构）。

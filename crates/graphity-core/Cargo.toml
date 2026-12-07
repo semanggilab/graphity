@@ -1,11 +1,14 @@
 [package]
-name = "groundgraph-core"
+name = "graphity-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Core types for GroundGraph: artifact nodes, edge assertions, evidence."
+
+[lib]
+name = "groundgraph_core"
 
 [dependencies]
 serde = { workspace = true }

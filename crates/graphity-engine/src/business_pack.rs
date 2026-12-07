@@ -1399,7 +1399,7 @@ fn name_module(
     //     information and the deeper rules differentiate communities.
     {
         // The member's display segment is the path's last component
-        // (`crates/groundgraph-core` → `groundgraph-core`).
+        // (`crates/graphity-core` → `graphity-core`).
         fn leaf(m: &str) -> &str {
             m.rsplit('/').next().unwrap_or(m)
         }
@@ -1426,7 +1426,7 @@ fn name_module(
                 if repo_members.len() >= 2 {
                     // Members of a family share a brand prefix
                     // (`spring-core` / `spring-web`, `okhttp-tls` /
-                    // `okhttp`, `crates/groundgraph-core` / `-engine`): the
+                    // `okhttp`, `crates/graphity-core` / `-engine`): the
                     // tail is the author's module name and matches what
                     // token-named sibling communities produce (`web`), so
                     // the two merge instead of coexisting as "web" +
@@ -2786,16 +2786,16 @@ mod tests {
 
     #[test]
     fn partition_splits_workspace_member_containers() {
-        // Regression (groundgraph dogfood): `crates/groundgraph-core` symbols are
+        // Regression (groundgraph dogfood): `crates/graphity-core` symbols are
         // referenced by every other crate, so one community spanned
         // engine+core+store and the report showed 3 modules for a 5-crate
         // workspace. `crates/<member>` / `packages/<member>` are publication
         // units exactly like top-level subprojects — the member boundary is
         // the *child* of the container, not the container itself.
         let files = [
-            "crates/groundgraph-engine/src/index.rs",
-            "crates/groundgraph-core/src/node.rs",
-            "crates/groundgraph-store/src/lib.rs",
+            "crates/graphity-engine/src/index.rs",
+            "crates/graphity-core/src/node.rs",
+            "crates/graphity-store/src/lib.rs",
         ];
         let n0 = node("s0", NodeKind::RustFunction, files[0], "index_repository");
         let n1 = node("s1", NodeKind::RustStruct, files[1], "Node");

@@ -149,8 +149,8 @@ cd graphity
 
 # 安装 CLI（`groundgraph`）与 MCP 服务（`groundgraph-mcp`）。
 # `--locked` 会遵循已提交的 Cargo.lock，使构建可复现。
-cargo install --locked --path crates/groundgraph-cli
-cargo install --locked --path crates/groundgraph-mcp   # 可选，供 AI 智能体使用
+cargo install --locked --path crates/graphity-cli
+cargo install --locked --path crates/graphity-mcp   # 可选，供 AI 智能体使用
 
 # …或直接把二进制构建到 target/release/
 cargo build --release

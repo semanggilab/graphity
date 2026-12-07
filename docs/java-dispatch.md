@@ -35,6 +35,6 @@ javac 证明调用目标和常量值。返回语句中的工厂调用，在其�
 
 ## 验证与使用
 
-先运行 `cargo test -p groundgraph-engine --test java_dispatch`。合成夹具覆盖常量 ID、重复调用、动态 ID、同名假接收者、重复注册、缺失注解、非返回工厂调用、动态注册、默认关闭和重新索引去掉旧边。原 Java 语义回归另运行 `--test java_semantics`。
+先运行 `cargo test -p graphity-engine --test java_dispatch`。合成夹具覆盖常量 ID、重复调用、动态 ID、同名假接收者、重复注册、缺失注解、非返回工厂调用、动态注册、默认关闭和重新索引去掉旧边。原 Java 语义回归另运行 `--test java_semantics`。
 
 项目配置和客户证据输出留在客户工作区；不要把其源码、配置、索引或工作包复制进 GroundGraph 公共仓库。业务候选继续走现有 `BusinessCandidate` 与人工审核流程，不因新增这条图边自动成为已接受业务描述。

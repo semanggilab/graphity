@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/groundgraph-core",
-    "crates/groundgraph-store",
-    "crates/groundgraph-lang-dart",
-    "crates/groundgraph-engine",
-    "crates/groundgraph-cli",
-    "crates/groundgraph-mcp",
+    "crates/graphity-core",
+    "crates/graphity-store",
+    "crates/graphity-lang-dart",
+    "crates/graphity-engine",
+    "crates/graphity-cli",
+    "crates/graphity-mcp",
 ]
 
 [workspace.package]
@@ -93,7 +93,7 @@ assert_fs = "1"
 tempfile = "3"
 insta = { version = "1", features = ["json"] }
 # issues.md #143/#144/#156: criterion drives the search hot-path bench
-# (`crates/groundgraph-engine/benches/search_hot.rs`), giving before/after
+# (`crates/graphity-engine/benches/search_hot.rs`), giving before/after
 # numbers for the search optimisation sprint.
 criterion = "0.5"
 

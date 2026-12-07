@@ -45,7 +45,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       # The webui viewer assets are include_str!-ed into the CLI crate from a
-      # crate-local copy (so `cargo package -p groundgraph-cli` works without
+      # crate-local copy (so `cargo package -p graphity-cli` works without
       # reaching across the crate boundary). Fail CI when that copy drifts from
       # the canonical webui/ source — refresh with scripts/sync_webui_assets.sh.
       - name: Webui assets in sync
@@ -72,10 +72,10 @@ jobs:
 
       - name: Package core crate
         if: matrix.os == 'ubuntu-latest'
-        run: cargo package -p groundgraph-core --locked
+        run: cargo package -p graphity-core --locked
 
       # The Dart-sidecar golden tests (engine goldens + the CLI graph tests in
-      # crates/groundgraph-cli/tests/graph.rs) require a real Dart SDK — they
+      # crates/graphity-cli/tests/graph.rs) require a real Dart SDK — they
       # hard-fail rather than soft-skip when the analyzer cannot resolve. Run
       # them for real on both OSes instead of letting them silently degrade.
       - name: Install Dart SDK

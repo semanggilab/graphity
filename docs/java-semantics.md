@@ -88,11 +88,11 @@ groundgraph graph --format web --out graph.html
 
 **这些关系始终为 candidate/proposed**，保留原始编译 `resolved/candidate` 状态、调用位置、精确实体和框架规则证据；不提高 `confirmed_effect_ratio`。置信度是静态证据权重，非统计准确率。运行时 Bean、事务提交、级联、脏检查、触发器、实际列变化均未获确认。
 
-当前仅覆盖已经索引的源码显式表名；没有显式表名、命名策略、非空 schema/catalog、未索引实体或缺失编译依赖保持未知，不按名称猜表。旧图必须重新索引才能取得新增证据。`cargo test -p groundgraph-engine --test spring_data_jpa --locked` 覆盖正例、负例、部分编译恢复和重新索引去除旧边。
+当前仅覆盖已经索引的源码显式表名；没有显式表名、命名策略、非空 schema/catalog、未索引实体或缺失编译依赖保持未知，不按名称猜表。旧图必须重新索引才能取得新增证据。`cargo test -p graphity-engine --test spring_data_jpa --locked` 覆盖正例、负例、部分编译恢复和重新索引去除旧边。
 
 ## 回归记录
 
-`cargo test -p groundgraph-engine --test java_semantics --locked` 覆盖重载、重复调用、链式调用、递归、缺编译器、缺依赖、泛型、传递继承、多实现、Feign 服务/方法隔离、mapper namespace、模块可见性、UTF-8、JUnit、初始化与 varargs、导出、部分 SCIP 保留。
+`cargo test -p graphity-engine --test java_semantics --locked` 覆盖重载、重复调用、链式调用、递归、缺编译器、缺依赖、泛型、传递继承、多实现、Feign 服务/方法隔离、mapper namespace、模块可见性、UTF-8、JUnit、初始化与 varargs、导出、部分 SCIP 保留。
 
 `python3 -m unittest discover -s scripts -p test_migration.py` 覆盖未解析调用处置门；`cd webui && npm test && npm run test:browser` 覆盖调用清单的投影、过滤和定位。
 

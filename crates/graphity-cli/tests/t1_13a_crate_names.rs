@@ -33,7 +33,7 @@ fn cargo_manifest_does_not_ship_old_specslice_cli_alias() {
 }
 
 #[test]
-fn cargo_workspace_uses_groundgraph_package_names() {
+fn cargo_workspace_uses_graphity_package_names() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest_dir
         .parent()
@@ -43,12 +43,12 @@ fn cargo_workspace_uses_groundgraph_package_names() {
     let root_manifest = std::fs::read_to_string(workspace_root.join("Cargo.toml"))
         .expect("read workspace manifest");
     for member in [
-        "groundgraph-core",
-        "groundgraph-store",
-        "groundgraph-lang-dart",
-        "groundgraph-engine",
-        "groundgraph-cli",
-        "groundgraph-mcp",
+        "graphity-core",
+        "graphity-store",
+        "graphity-lang-dart",
+        "graphity-engine",
+        "graphity-cli",
+        "graphity-mcp",
     ] {
         assert!(
             root_manifest.contains(&format!("\"crates/{member}\"")),
@@ -67,6 +67,10 @@ fn cargo_workspace_uses_groundgraph_package_names() {
         );
     }
 
+    assert!(
+        !root_manifest.contains("crates/groundgraph-"),
+        "workspace manifest should not keep groundgraph-* members"
+    );
     assert!(
         !root_manifest.contains("crates/specslice-"),
         "workspace manifest should not keep specslice-* members"

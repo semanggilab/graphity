@@ -10,9 +10,9 @@
 ## 1. 问题陈述
 
 v0.2.0 已经把每条边算成 `EdgeConfidence::High | Medium | Low`
-（`crates/groundgraph-engine/src/edge_confidence.rs:102-181`），
+（`crates/graphity-engine/src/edge_confidence.rs:102-181`），
 并把它作为 `evidence_quality` 字段挂在 `GraphEdge` 上
-（`crates/groundgraph-engine/src/graph.rs:600-627`），但**下游消费者一个都没用**：
+（`crates/graphity-engine/src/graph.rs:600-627`），但**下游消费者一个都没用**：
 
 - `search.rs:48-66` 定义了 `SCORE_EDGE_EVIDENCE = 30` 和
   `SCORE_NEIGHBOR = 20` 两个常量，但代码里**从不 reference**——
@@ -392,7 +392,7 @@ dead_code --json
 `cargo fmt --all -- --check`、`cargo clippy --workspace
 --all-targets -- -D warnings`、`cargo test --workspace`、
 `dart test` 在 `tool/groundgraph_dart_analyzer/` 仍是必过门槛；
-`cargo test -p groundgraph-engine --test lsp_indexers --
+`cargo test -p graphity-engine --test lsp_indexers --
 --include-ignored` 不在本轮的 scope 改动里（不动 LSP 路径）。
 
 ## 8. Error handling
@@ -431,7 +431,7 @@ dead_code --json
 
 完成本 sub-project 时，user 应能在 review 阶段看到：
 
-- [ ] `crates/groundgraph-engine/src/confidence_view.rs` 新增 + ~12 个
+- [ ] `crates/graphity-engine/src/confidence_view.rs` 新增 + ~12 个
   单测全绿（含 EdgeKind 矩阵 + neighbors_of 行为）
 - [ ] `dead_code.rs` 改动 + 3 个新单测 + 现有单测全部不动也仍绿
 - [ ] `search.rs` 改动 + 8 个新单测 + 现有单测全部仍绿

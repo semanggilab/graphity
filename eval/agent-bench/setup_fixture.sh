@@ -8,7 +8,7 @@ set -euo pipefail
 
 WT="${1:?usage: setup_fixture.sh <worktree-path>}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ENGINE="$WT/crates/groundgraph-engine/src"
+ENGINE="$WT/crates/graphity-engine/src"
 LIB="$ENGINE/lib.rs"
 
 [ -d "$ENGINE" ] || { echo "not a groundgraph worktree: $WT" >&2; exit 1; }
@@ -19,7 +19,7 @@ if ! grep -q "_bench_deadcode_fixture" "$LIB"; then
 fi
 
 echo "== compiler oracle (cargo check, expect both bench_dead_* never used) =="
-( cd "$WT" && cargo check -p groundgraph-engine 2>&1 | grep -E "never used|bench_dead" || true )
+( cd "$WT" && cargo check -p graphity-engine 2>&1 | grep -E "never used|bench_dead" || true )
 
 echo "== reindexing worktree =="
 ( cd "$WT" && groundgraph index >/dev/null 2>&1 || /Users/qjs/Code/Projects/groundgraph/target/debug/groundgraph index >/dev/null 2>&1 )

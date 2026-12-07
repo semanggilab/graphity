@@ -2,7 +2,7 @@
 
 `ingest` indexes `.pdf`, `.docx`, `.pptx` and `.xlsx` files in a registered
 source with **location-aware anchors**. The extractor is
-`crates/groundgraph-engine/src/office_extract.rs`; it returns the same bounded,
+`crates/graphity-engine/src/office_extract.rs`; it returns the same bounded,
 typed batch as the text extractors and only the Graphity store writes graph
 data. Formats are chosen by file extension, never by content sniffing.
 
@@ -86,7 +86,7 @@ sent to a model.
 
 `ingest` also accepts images (`png jpg jpeg gif webp bmp`), audio
 (`wav mp3 m4a flac ogg opus`) and video (`mp4 mov m4v mkv webm`). The extractor
-is `crates/groundgraph-engine/src/media_extract.rs`.
+is `crates/graphity-engine/src/media_extract.rs`.
 
 ## Default: header facts only
 

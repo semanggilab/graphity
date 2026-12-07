@@ -222,7 +222,7 @@ fn edge_to_json(edge: &groundgraph_core::EdgeAssertion) -> Value {
 /// Accepts an array of strings (e.g. `["swift_lsp", "go_lsp"]`); empty
 /// / missing / `null` disables filtering. We don't validate against a
 /// closed set here because adapter labels evolve as we add languages;
-/// `crates/groundgraph-engine/src/{swift,go,dart}_indexer.rs` are the
+/// `crates/graphity-engine/src/{swift,go,dart}_indexer.rs` are the
 /// source of truth.
 fn parse_resolvers(values: &Value) -> Result<HashSet<String>> {
     if values.is_null() {

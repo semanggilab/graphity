@@ -12,7 +12,7 @@
 | L2 金标准（golden） | `p4_pixcraft_golden.rs`、`p5_search_golden.rs`、`p7_dead_code_golden.rs`、`p8_semantic_edges.rs`、`p9_business_candidates.rs` | 对固定 fixture 仓库的端到端输出钉死（图形状、检索命中、死代码、语义边、候选） | `cargo test --test 'p[4-9]*'` |
 | L3 能力回归 | `search_content_layer.rs`、`check_doc_drift.rs`、`requirements_md.rs`、`checks_and_context.rs`、`links_manifest.rs` 等 | 一个用户可感知能力 = 一个域名文件；文件头注释必须写清"钉住什么行为、为什么" | `cargo test --test <名字>` |
 | L4 自举（self-host） | `p21_rust_self_host.rs` | GroundGraph 索引自身工作区必须产出有意义的图 | `cargo test --test p21_rust_self_host` |
-| L5 端到端 | `crates/groundgraph-cli/tests/*`、`crates/groundgraph-mcp/tests/protocol.rs` | CLI 人类输出 / JSON 合同 / MCP 协议 | `cargo test -p groundgraph-cli -p groundgraph-mcp` |
+| L5 端到端 | `crates/graphity-cli/tests/*`、`crates/graphity-mcp/tests/protocol.rs` | CLI 人类输出 / JSON 合同 / MCP 协议 | `cargo test -p graphity-cli -p graphity-mcp` |
 
 ## 命名约定
 

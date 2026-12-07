@@ -6,7 +6,7 @@
 # `#[cfg(test)]` guards (38 files when #221 was filed); each round of work
 # chips away at that debt. This script makes sure it never grows back.
 #
-# It counts `crates/groundgraph-engine/src/**/*.rs` files that have NO
+# It counts `crates/graphity-engine/src/**/*.rs` files that have NO
 # `#[cfg(test)]` module and fails when the count exceeds the baseline. The
 # baseline only ever goes DOWN: when you add a `#[cfg(test)]` module to a file
 # that previously lacked one, lower BASELINE by the same amount so the ratchet
@@ -24,7 +24,7 @@ set -euo pipefail
 # Lower this (never raise) when you add unit tests to a file that lacked them.
 BASELINE=4
 
-SRC_DIR="crates/groundgraph-engine/src"
+SRC_DIR="crates/graphity-engine/src"
 
 missing=0
 offenders=()

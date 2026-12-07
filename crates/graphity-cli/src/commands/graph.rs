@@ -24,7 +24,7 @@ const DEFAULT_WEB_OUT: &str = ".groundgraph/export/graph-web.html";
 /// page and the embedded CLI export. The `web` format inlines the graph into a
 /// copy of this template via the `SS_DATA_SLOT` marker.
 ///
-/// This reads the crate-local copy (`crates/groundgraph-cli/webui/`) so
+/// This reads the crate-local copy (`crates/graphity-cli/webui/`) so
 /// `cargo package` / `cargo publish` work — `include_str!` cannot reach outside
 /// the crate root. `scripts/sync_webui_assets.sh` (with `--check` in CI) keeps
 /// the copy byte-identical to the `webui/` source of truth.

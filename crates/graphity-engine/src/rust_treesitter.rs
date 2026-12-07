@@ -177,7 +177,7 @@ fn rust_crate_root_of<'a>(from_file: &str, src_roots: &'a [String]) -> Option<&'
         .find(|root| root.is_empty() || from_file.starts_with(&format!("{root}/")))
 }
 
-/// Crate name derived from a src root (`crates/groundgraph-engine/src` →
+/// Crate name derived from a src root (`crates/graphity-engine/src` →
 /// `groundgraph_engine`), normalised the way `use` paths spell it.
 fn rust_crate_name(root: &str) -> Option<String> {
     let dir = root.strip_suffix("/src").unwrap_or(root);
@@ -626,14 +626,14 @@ use super::bar::*;
 
     fn workspace_files() -> Vec<String> {
         [
-            "crates/groundgraph-cli/src/app.rs",
-            "crates/groundgraph-cli/src/bin/groundgraph.rs",
-            "crates/groundgraph-cli/src/commands/mod.rs",
-            "crates/groundgraph-cli/src/commands/search.rs",
-            "crates/groundgraph-cli/src/commands/graph_mermaid.rs",
-            "crates/groundgraph-engine/src/lib.rs",
-            "crates/groundgraph-engine/src/graph.rs",
-            "crates/groundgraph-engine/src/slice.rs",
+            "crates/graphity-cli/src/app.rs",
+            "crates/graphity-cli/src/bin/groundgraph.rs",
+            "crates/graphity-cli/src/commands/mod.rs",
+            "crates/graphity-cli/src/commands/search.rs",
+            "crates/graphity-cli/src/commands/graph_mermaid.rs",
+            "crates/graphity-engine/src/lib.rs",
+            "crates/graphity-engine/src/graph.rs",
+            "crates/graphity-engine/src/slice.rs",
         ]
         .into_iter()
         .map(String::from)
@@ -644,22 +644,22 @@ use super::bar::*;
     fn src_roots_are_crate_entry_dirs_deepest_first() {
         let roots = rust_src_roots(&workspace_files());
         assert!(
-            roots.contains(&"crates/groundgraph-cli/src".to_string()),
+            roots.contains(&"crates/graphity-cli/src".to_string()),
             "{roots:?}"
         );
         assert!(
-            roots.contains(&"crates/groundgraph-engine/src".to_string()),
+            roots.contains(&"crates/graphity-engine/src".to_string()),
             "{roots:?}"
         );
         // A non-entry directory must never be reported as a crate root.
-        assert!(!roots.contains(&"crates/groundgraph-cli/src/commands".to_string()));
+        assert!(!roots.contains(&"crates/graphity-cli/src/commands".to_string()));
     }
 
     #[test]
     fn crate_name_strips_src_and_normalises_dashes() {
         assert_eq!(
-            rust_crate_name("crates/groundgraph-engine/src").as_deref(),
-            Some("groundgraph_engine")
+            rust_crate_name("crates/graphity-engine/src").as_deref(),
+            Some("graphity_engine")
         );
     }
 
@@ -669,13 +669,13 @@ use super::bar::*;
         let roots = rust_src_roots(&files);
         let got = rust_resolve_import(
             "crate::commands::graph_mermaid::{render_parts, MermaidNode}",
-            "crates/groundgraph-cli/src/commands/search.rs",
+            "crates/graphity-cli/src/commands/search.rs",
             &files,
             &roots,
         );
         assert_eq!(
             got.as_deref(),
-            Some("crates/groundgraph-cli/src/commands/graph_mermaid.rs")
+            Some("crates/graphity-cli/src/commands/graph_mermaid.rs")
         );
     }
 
@@ -686,13 +686,13 @@ use super::bar::*;
         // From `commands/search.rs`, `super` is the `commands` module (mod.rs).
         let got = rust_resolve_import(
             "super::*",
-            "crates/groundgraph-cli/src/commands/search.rs",
+            "crates/graphity-cli/src/commands/search.rs",
             &files,
             &roots,
         );
         assert_eq!(
             got.as_deref(),
-            Some("crates/groundgraph-cli/src/commands/mod.rs")
+            Some("crates/graphity-cli/src/commands/mod.rs")
         );
     }
 
@@ -701,15 +701,12 @@ use super::bar::*;
         let files = workspace_files();
         let roots = rust_src_roots(&files);
         let got = rust_resolve_import(
-            "groundgraph_engine::graph::GraphLayer",
-            "crates/groundgraph-cli/src/commands/search.rs",
+            "graphity_engine::graph::GraphLayer",
+            "crates/graphity-cli/src/commands/search.rs",
             &files,
             &roots,
         );
-        assert_eq!(
-            got.as_deref(),
-            Some("crates/groundgraph-engine/src/graph.rs")
-        );
+        assert_eq!(got.as_deref(), Some("crates/graphity-engine/src/graph.rs"));
     }
 
     #[test]
@@ -718,12 +715,12 @@ use super::bar::*;
         let roots = rust_src_roots(&files);
         // `GraphLayer` re-exported from the engine crate root resolves to lib.rs.
         let got = rust_resolve_import(
-            "groundgraph_engine::GraphLayer",
-            "crates/groundgraph-cli/src/commands/search.rs",
+            "graphity_engine::GraphLayer",
+            "crates/graphity-cli/src/commands/search.rs",
             &files,
             &roots,
         );
-        assert_eq!(got.as_deref(), Some("crates/groundgraph-engine/src/lib.rs"));
+        assert_eq!(got.as_deref(), Some("crates/graphity-engine/src/lib.rs"));
     }
 
     #[test]
@@ -740,7 +737,7 @@ use super::bar::*;
             assert_eq!(
                 rust_resolve_import(
                     raw,
-                    "crates/groundgraph-cli/src/commands/search.rs",
+                    "crates/graphity-cli/src/commands/search.rs",
                     &files,
                     &roots
                 ),
@@ -757,20 +754,20 @@ use super::bar::*;
         // `commands/mod.rs` importing `crate::commands` would point at itself.
         let got = rust_resolve_import(
             "crate::commands::search::SearchRunArgs",
-            "crates/groundgraph-cli/src/commands/mod.rs",
+            "crates/graphity-cli/src/commands/mod.rs",
             &files,
             &roots,
         );
         // resolves to a *different* file, so it is kept …
         assert_eq!(
             got.as_deref(),
-            Some("crates/groundgraph-cli/src/commands/search.rs")
+            Some("crates/graphity-cli/src/commands/search.rs")
         );
         // … but a literal self-reference is dropped.
         assert_eq!(
             rust_resolve_import(
                 "crate::commands",
-                "crates/groundgraph-cli/src/commands/mod.rs",
+                "crates/graphity-cli/src/commands/mod.rs",
                 &files,
                 &roots
             ),

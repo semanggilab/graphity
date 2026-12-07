@@ -6,7 +6,7 @@ GroundGraph 提供源码定位、依赖线索和工作包，迁移后的业务�
 ## 生成工作包
 
 ```sh
-cargo build --locked -p groundgraph-cli
+cargo build --locked -p graphity-cli
 python3 scripts/migration.py prepare \
   --groundgraph ./target/debug/groundgraph \
   --source-root /path/to/old-system \
@@ -74,7 +74,7 @@ GroundGraph 保持通用，负责图和证据；交付工具/酷小智负责能�
 验证命令：
 
 ```sh
-cargo test --locked -p groundgraph-cli --test migration_evidence
+cargo test --locked -p graphity-cli --test migration_evidence
 python3 -m unittest discover -s scripts -p test_migration.py
 ```
 

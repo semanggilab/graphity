@@ -21,7 +21,7 @@ use groundgraph_store::Store;
 const SELF_INDEX_BUDGET: Duration = Duration::from_secs(180);
 
 fn workspace_root() -> PathBuf {
-    // CARGO_MANIFEST_DIR = <root>/crates/groundgraph-engine
+    // CARGO_MANIFEST_DIR = <root>/crates/graphity-engine
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
@@ -33,7 +33,7 @@ fn workspace_root() -> PathBuf {
 fn groundgraph_indexes_its_own_rust_workspace() {
     let root = workspace_root();
     assert!(
-        root.join("crates").join("groundgraph-engine").exists(),
+        root.join("crates").join("graphity-engine").exists(),
         "expected to run from the GroundGraph workspace, got {}",
         root.display()
     );

@@ -6,7 +6,7 @@
 //! (per-line `to_lowercase`) — over a deterministic synthetic corpus so the
 //! search optimisation sprint has before/after numbers rather than vibes.
 //!
-//! Run: `cargo bench -p groundgraph-engine`.
+//! Run: `cargo bench -p graphity-engine`.
 
 use std::path::Path;
 

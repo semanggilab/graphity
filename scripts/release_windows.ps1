@@ -53,7 +53,7 @@ $Staging = Join-Path $DistDir $PackageName
 $Archive = "$Staging.zip"
 
 Write-Host "==> building $Target (groundgraph-cli + groundgraph-mcp)"
-cargo build --release --locked --target $Target -p groundgraph-cli -p groundgraph-mcp
+cargo build --release --locked --target $Target -p graphity-cli -p graphity-mcp
 
 if (Test-Path $Staging) { Remove-Item -Recurse -Force $Staging }
 if (Test-Path $Archive) { Remove-Item -Force $Archive }

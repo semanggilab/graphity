@@ -74,7 +74,7 @@ GroundGraph uses a **multi-round parallel agent review** pattern. The user drive
 - **Zero clippy warnings** (`cargo clippy --workspace --all-targets -- -D warnings`)
 - **Non-invasive**: Graphity must not modify indexed source code or Git state; runtime data is written only to `~/.graphity/` (during the transition, upstream code still writes `.groundgraph/`; do not widen that write scope before migration). Pay special attention to any `std::fs::write` / `Command::new` path
 - **Test-driven**: new behavior must first have a failing test; bug fixes must first have a reproducing test
-- **Hand-written scanners must be total**: any UTF-8 input must not panic and must be deterministic (see `crates/groundgraph-engine/tests/p25_scanner_totality_proptest.rs`)
+- **Hand-written scanners must be total**: any UTF-8 input must not panic and must be deterministic (see `crates/graphity-engine/tests/p25_scanner_totality_proptest.rs`)
 - **Multi-language coverage**: 12 tree-sitter languages (rust/typescript/python/go/java/swift/c/cpp/csharp/ruby/php/kotlin) + Dart/SCIP overlay. A new language must be wired into the `call_idents_of` and `every_language_spec_opts_into_the_call_resolver` guard tests
 
 ## Common commands

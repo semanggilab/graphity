@@ -3,7 +3,7 @@
 围绕一个符号检查上下游、关系证据和迁移去向。使用原生 DOM / SVG，无运行时 npm 依赖、CDN、WebGL 或 `eval`。
 
 ```sh
-cargo build --locked -p groundgraph-cli
+cargo build --locked -p graphity-cli
 ./target/debug/groundgraph --repo-root /path/to/repo graph --format web --out /tmp/graph.html
 ```
 

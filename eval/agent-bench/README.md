@@ -103,7 +103,7 @@ git -C "$SS" worktree add --detach /Users/qjs/Code/Projects/groundgraph-bench/wt
 ./setup_fixture.sh /Users/qjs/Code/Projects/groundgraph-bench/wt
 ```
 
-`groundgraph` must be on `PATH` (`cargo install --path crates/groundgraph-cli`).
+`groundgraph` must be on `PATH` (`cargo install --path crates/graphity-cli`).
 The `t5` fixture (`fixtures/_bench_deadcode_fixture.rs` + `setup_fixture.sh`)
 lives in this dir and is injected only into the disposable worktree — never the
 real crate. Its ground truth is whatever `cargo check` reports as `never used`.

@@ -52,13 +52,13 @@ command -v groundgraph
 The repository ships a source-of-truth build; the canonical install lands in `~/.cargo/bin/groundgraph` via:
 
 ```bash
-cargo install --path crates/groundgraph-cli --force   # from the Graphity checkout
+cargo install --path crates/graphity-cli --force   # from the Graphity checkout
 ```
 
 When working inside the Graphity source checkout you can also run:
 
 ```bash
-cargo run --quiet -p groundgraph-cli --bin groundgraph -- <subcommand>
+cargo run --quiet -p graphity-cli --bin groundgraph -- <subcommand>
 # or the release binary directly:
 ./target/release/groundgraph <subcommand>
 ```
@@ -186,7 +186,7 @@ groundgraph graph-equiv \
 
 Read `tables.matched_tables` / `missing_tables` / `per_table[].coverage` to report schema fidelity. Declare any non-modeled columns as explicit fidelity gaps rather than silently dropping them.
 
-5. After porting a slice, re-index the target and re-run `port-coverage` / `graph-equiv` to show progress. This is a spiral: when the tool itself misreports something during a real port, fix Graphity, rebuild (`cargo install --path crates/groundgraph-cli --force`), re-index, and re-compare.
+5. After porting a slice, re-index the target and re-run `port-coverage` / `graph-equiv` to show progress. This is a spiral: when the tool itself misreports something during a real port, fix Graphity, rebuild (`cargo install --path crates/graphity-cli --force`), re-index, and re-compare.
 
 ## Graph Export
 
