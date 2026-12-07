@@ -69,7 +69,7 @@ fn export_table(conn: &Connection, table: &str, dest: &Path) -> Result<()> {
     let mut stmt = conn
         .prepare(&format!("SELECT * FROM {table}"))
         .with_context(|| format!("preparing select for table {table}"))?;
-    let column_names: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
+    let column_names: Vec<String> = stmt.column_names().map(|s| s.to_string()).collect();
     let column_count = column_names.len();
 
     let mut rows = stmt
