@@ -1,0 +1,166 @@
+name: Build
+
+# Manual on-demand packages without a release tag: release.yml only builds on a
+# `v*` tag push and ci.yml never uploads binaries. This workflow runs the same
+# release scripts (macOS universal, Linux x86_64 musl, Windows x86_64) and
+# uploads the packages as workflow artifacts. Dispatch-only by design — every
+# run costs real minutes on three platforms, and the macOS job parks on the
+# self-hosted runner until it comes online. Linux aarch64 stays in release.yml:
+# its `cross` Docker path is too slow to duplicate for a convenience build.
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+# Build jobs stay read-only; nothing here creates a Release.
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    name: macOS universal
+    # Same labels as the CI macOS job: GitHub-hosted macOS runners never pick up
+    # jobs on this repository. Safe for workflow_dispatch — triggering it
+    # requires write access, so fork code never executes on the self-hosted
+    # machine.
+    runs-on: [self-hosted, macOS, ARM64]
+    steps:
+      - uses: actions/checkout@v4
+
+      # `rust-toolchain.toml` pins 1.96.0; `rustup show` installs + selects it.
+      - name: Install pinned toolchain
+        run: rustup show
+
+      - name: Cache cargo + target
+        uses: Swatinem/rust-cache@v2
+
+      # Optional signing/notarisation env — unset secrets produce an unsigned
+      # binary with a warning, matching release.yml behaviour.
+      - name: Build + package (universal, cli + mcp)
+        env:
+          GROUNDGRAPH_SIGN_IDENTITY: ${{ secrets.GROUNDGRAPH_SIGN_IDENTITY }}
+          GROUNDGRAPH_NOTARY_PROFILE: ${{ secrets.GROUNDGRAPH_NOTARY_PROFILE }}
+          GROUNDGRAPH_ENTITLEMENTS: ${{ secrets.GROUNDGRAPH_ENTITLEMENTS }}
+        run: scripts/release_macos_universal.sh
+
+      - name: Validate package
+        run: |
+          archive="$(ls dist/graphity-*-macos-universal.tar.gz)"
+          scripts/validate_macos_package.sh "$archive"
+
+      - name: Verify checksum
+        run: |
+          set -e
+          cd dist
+          archive="$(ls graphity-*-macos-universal.tar.gz)"
+          shasum -a 256 -c "$archive.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: dist/graphity-*-macos-universal.tar.gz*
+
+  build-linux:
+    name: Linux x86_64 (musl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned toolchain
+        run: rustup show
+
+      - name: Install Rust target
+        run: rustup target add x86_64-unknown-linux-musl
+
+      - name: Install musl tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Cache cargo + target
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-x86_64-musl
+
+      # musl-tools provides `musl-gcc`; point cc-rs at it for the C deps
+      # (rusqlite bundled + tree-sitter grammar crates).
+      - name: Build + package
+        env:
+          BUILDER: cargo
+          CC_x86_64_unknown_linux_musl: musl-gcc
+        run: scripts/release_linux.sh --target x86_64-unknown-linux-musl
+
+      - name: Smoke test (archive safety + ELF architecture + contents)
+        run: |
+          set -euo pipefail
+          cd dist
+          archive="$(ls graphity-*-linux-x86_64.tar.gz)"
+          # 1) refuse absolute/parent-relative members
+          if tar -tzf "$archive" | grep -Eq '^/|(^|/)\.\.(/|$)'; then
+            echo "error: archive contains unsafe member paths" >&2
+            exit 1
+          fi
+          # 2) extract and assert expected layout
+          tmp="$(mktemp -d)"
+          tar -xzf "$archive" -C "$tmp"
+          pkg="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+          test -x "$pkg/bin/graphity"
+          test -x "$pkg/bin/graphity-mcp"
+          test -x "$pkg/libexec/graphity"
+          test -x "$pkg/libexec/graphity-mcp"
+          test -f "$pkg/tool/groundgraph_dart_analyzer/bin/groundgraph_dart_analyzer.dart"
+          # 3) the staged ELF matches the built arch
+          file "$pkg/libexec/graphity" | grep -q 'x86-64'
+          # 4) native arch, so confirm the binary actually runs
+          "$pkg/bin/graphity" --help >/dev/null
+
+      - name: Verify checksum
+        run: |
+          set -e
+          cd dist
+          archive="$(ls graphity-*-linux-x86_64.tar.gz)"
+          sha256sum -c "$archive.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: dist/graphity-*-linux-x86_64.tar.gz*
+
+  build-windows:
+    name: Windows x86_64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned toolchain
+        run: rustup show
+
+      - name: Cache cargo + target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build + package (cli + mcp)
+        shell: pwsh
+        run: ./scripts/release_windows.ps1
+
+      - name: Smoke test (--help)
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem dist -Directory |
+            Where-Object Name -like 'graphity-*-windows-*' | Select-Object -First 1
+          & "$($pkg.FullName)\bin\graphity.exe" --help | Out-Null
+          & "$($pkg.FullName)\bin\graphity-mcp.exe" --help | Out-Null
+
+      - name: Verify checksum
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter 'graphity-*-windows-*.zip' | Select-Object -First 1
+          $expected = ((Get-Content "$($zip.FullName).sha256" -First 1) -split '\s+')[0].ToLower()
+          $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) {
+            throw "checksum mismatch: expected $expected, got $actual"
+          }
+          Write-Host "checksum OK: $actual"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: dist/graphity-*-windows-*.zip*
