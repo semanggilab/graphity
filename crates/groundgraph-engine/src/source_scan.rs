@@ -215,3 +215,144 @@ pub fn scan_source(
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write(root: &Path, rel: &str, body: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    }
+
+    fn names(r: &ScanResult) -> Vec<&str> {
+        r.files.iter().map(|f| f.relative_path.as_str()).collect()
+    }
+
+    #[test]
+    fn sensitive_filenames_are_recognised_case_insensitively() {
+        for s in [
+            ".env",
+            ".ENV",
+            ".env.local",
+            "secrets.json",
+            ".npmrc",
+            ".netrc",
+        ] {
+            assert!(sensitive_filename(s), "{s}");
+        }
+        for s in ["env.md", "environment", "secrets.md", "readme.md"] {
+            assert!(!sensitive_filename(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn binary_containers_get_larger_caps_than_text() {
+        let o = ScanOptions::default();
+        assert_eq!(o.limit_for("a.md"), o.max_file_bytes);
+        assert_eq!(o.limit_for("a.pdf"), o.max_office_bytes);
+        assert_eq!(o.limit_for("a.png"), o.max_media_bytes);
+        let tiny = ScanOptions {
+            max_file_bytes: 1 << 40,
+            ..ScanOptions::default()
+        };
+        assert_eq!(tiny.limit_for("a.pdf"), 1 << 40, "never below the text cap");
+    }
+
+    #[test]
+    fn scan_skips_runtime_dirs_secrets_unsupported_files_and_excluded_roots() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        for rel in [
+            "a.md",
+            "docs/b.md",
+            "node_modules/c.md",
+            ".git/d.md",
+            ".env",
+            "notes.bin",
+            "own/e.md",
+        ] {
+            write(r, rel, "x");
+        }
+        let opts = ScanOptions {
+            exclude_dirs: vec!["own".into()],
+            ..ScanOptions::default()
+        };
+        let res = scan_source(r, "fp", &BTreeMap::new(), &opts).unwrap();
+        assert_eq!(names(&res), vec!["a.md", "docs/b.md"]);
+        assert_eq!(res.hashed, 2);
+        assert_eq!(res.reused, 0);
+    }
+
+    #[test]
+    fn oversize_files_and_the_file_limit_are_reported_not_silently_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "a.md", "x");
+        write(r, "b.md", "y");
+        write(r, "big.md", &"z".repeat(100));
+        let opts = ScanOptions {
+            max_file_bytes: 10,
+            ..ScanOptions::default()
+        };
+        let res = scan_source(r, "fp", &BTreeMap::new(), &opts).unwrap();
+        assert!(res
+            .skipped
+            .contains(&("big.md".to_string(), "file too large".to_string())));
+
+        let opts = ScanOptions {
+            max_files: 1,
+            ..ScanOptions::default()
+        };
+        let res = scan_source(r, "fp", &BTreeMap::new(), &opts).unwrap();
+        assert_eq!(res.files.len(), 1);
+        assert!(res
+            .skipped
+            .iter()
+            .any(|(_, why)| why == "file limit reached"));
+    }
+
+    #[test]
+    fn unchanged_files_reuse_their_hash_only_for_the_same_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), "a.md", "hello");
+        let opts = ScanOptions {
+            racy_margin_ns: 0,
+            ..ScanOptions::default()
+        };
+        let first = scan_source(dir.path(), "fp", &BTreeMap::new(), &opts).unwrap();
+        let f = &first.files[0];
+        let mut hints = BTreeMap::new();
+        hints.insert(
+            f.relative_path.clone(),
+            StatHint {
+                content_hash: f.content_hash.clone(),
+                fingerprint: "fp".into(),
+                stat: f.stat.unwrap(),
+            },
+        );
+        let again = scan_source(dir.path(), "fp", &hints, &opts).unwrap();
+        assert_eq!((again.reused, again.hashed), (1, 0));
+        assert_eq!(again.files[0].content_hash, f.content_hash);
+
+        let other = scan_source(dir.path(), "other-fp", &hints, &opts).unwrap();
+        assert_eq!((other.reused, other.hashed), (0, 1), "fingerprint mismatch");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinks_are_reported_and_never_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        write(outside.path(), "secret.md", "outside");
+        write(dir.path(), "a.md", "x");
+        std::os::unix::fs::symlink(outside.path().join("secret.md"), dir.path().join("link.md"))
+            .unwrap();
+        let res = scan_source(dir.path(), "fp", &BTreeMap::new(), &ScanOptions::default()).unwrap();
+        assert_eq!(names(&res), vec!["a.md"]);
+        assert!(res
+            .skipped
+            .contains(&("link.md".to_string(), "symlink not followed".to_string())));
+    }
+}

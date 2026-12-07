@@ -196,3 +196,127 @@ pub fn verify(tx: &Transaction<'_>, sources: &[Source]) -> anyhow::Result<Covera
     result.state = "verified";
     Ok(result)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use groundgraph_store::registry::SourceKind;
+    use rusqlite::Connection;
+    use std::path::Path;
+
+    fn db() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE manifest (source_id TEXT, relative_path TEXT, content_hash TEXT);
+             CREATE TABLE nodes (id TEXT, source_id TEXT, kind TEXT, path TEXT, metadata_json TEXT);",
+        )
+        .unwrap();
+        c
+    }
+
+    fn source(id: &str, root: &Path) -> Source {
+        Source {
+            id: id.into(),
+            workspace_id: "w".into(),
+            project_id: None,
+            slug: id.into(),
+            root_path: root.to_path_buf(),
+            kind: SourceKind::Documentation,
+            enabled: true,
+        }
+    }
+
+    fn sha(bytes: &[u8]) -> String {
+        format!("{:x}", Sha256::digest(bytes))
+    }
+
+    /// Index `a.md` for source `s1` as complete (hash recorded, file node present).
+    fn index_a(c: &Connection, body: &[u8]) {
+        c.execute("INSERT INTO manifest VALUES ('s1','a.md',?1)", [sha(body)])
+            .unwrap();
+        c.execute(
+            "INSERT INTO nodes VALUES ('n1','s1','file','a.md','{\"truncated\":0}')",
+            [],
+        )
+        .unwrap();
+    }
+
+    fn run(c: &mut Connection, root: &Path) -> Coverage {
+        let tx = c.transaction().unwrap();
+        verify(&tx, &[source("s1", root)]).unwrap()
+    }
+
+    #[test]
+    fn coverage_defaults_to_unknown() {
+        let c = Coverage::unknown();
+        assert_eq!((c.state, c.checked_files), ("unknown", 0));
+    }
+
+    #[test]
+    fn no_sources_or_too_many_sources_stay_unknown() {
+        let mut conn = db();
+        let tx = conn.transaction().unwrap();
+        assert_eq!(verify(&tx, &[]).unwrap().state, "unknown");
+        let dir = tempfile::tempdir().unwrap();
+        let many: Vec<Source> = (0..9)
+            .map(|i| source(&format!("s{i}"), dir.path()))
+            .collect();
+        assert_eq!(verify(&tx, &many).unwrap().state, "unknown");
+    }
+
+    #[test]
+    fn an_empty_manifest_is_unknown_not_verified() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let mut conn = db();
+        assert_eq!(run(&mut conn, &root).state, "unknown");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn matching_hashes_verify_and_a_changed_file_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        std::fs::write(root.join("a.md"), b"hello").unwrap();
+        let mut conn = db();
+        index_a(&conn, b"hello");
+        let ok = run(&mut conn, &root);
+        assert_eq!((ok.state, ok.checked_files), ("verified", 1));
+
+        std::fs::write(root.join("a.md"), b"changed").unwrap();
+        assert_eq!(run(&mut conn, &root).state, "stale");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_manifest_entry_missing_on_disk_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        std::fs::write(root.join("other.md"), b"x").unwrap();
+        let mut conn = db();
+        index_a(&conn, b"hello");
+        conn.execute(
+            "INSERT INTO manifest VALUES ('s1','other.md',?1)",
+            [sha(b"x")],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO nodes VALUES ('n2','s1','file','other.md','{\"truncated\":0}')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(run(&mut conn, &root).state, "stale", "a.md is gone");
+    }
+
+    #[test]
+    fn a_truncated_file_node_prevents_a_verified_claim() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        std::fs::write(root.join("a.md"), b"hello").unwrap();
+        let mut conn = db();
+        index_a(&conn, b"hello");
+        conn.execute("UPDATE nodes SET metadata_json='{\"truncated\":1}'", [])
+            .unwrap();
+        assert_eq!(run(&mut conn, &root).state, "unknown");
+    }
+}

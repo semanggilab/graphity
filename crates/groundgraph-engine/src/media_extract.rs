@@ -194,16 +194,24 @@ pub enum MediaError {
 // --------------------------------------------------------------------------
 
 fn be32(b: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?))
+    Some(u32::from_be_bytes(
+        b.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }
 fn le32(b: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
+    Some(u32::from_le_bytes(
+        b.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }
 fn le16(b: &[u8], at: usize) -> Option<u16> {
-    Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?))
+    Some(u16::from_le_bytes(
+        b.get(at..at.checked_add(2)?)?.try_into().ok()?,
+    ))
 }
 fn be16(b: &[u8], at: usize) -> Option<u16> {
-    Some(u16::from_be_bytes(b.get(at..at + 2)?.try_into().ok()?))
+    Some(u16::from_be_bytes(
+        b.get(at..at.checked_add(2)?)?.try_into().ok()?,
+    ))
 }
 
 fn probe_png(b: &[u8]) -> Option<MediaInfo> {
@@ -703,4 +711,65 @@ pub fn extract(
         "coverage": coverage,
     });
     Ok(out.finish_binary(bytes, meta))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kind_is_chosen_by_extension_only_and_case_insensitively() {
+        assert_eq!(kind_of("a/b/photo.PNG"), Some(MediaKind::Image));
+        assert_eq!(kind_of("clip.mp4"), Some(MediaKind::Video));
+        assert_eq!(kind_of("talk.flac"), Some(MediaKind::Audio));
+        assert_eq!(kind_of("notes.txt"), None);
+        assert_eq!(kind_of("png"), None, "no extension, no kind");
+        assert!(supports("x.webm") && !supports("x.pdf"));
+        assert_eq!(MediaKind::Audio.as_str(), "audio");
+    }
+
+    #[test]
+    fn integer_readers_are_bounds_checked() {
+        let b = [0x00, 0x00, 0x01, 0x02, 0x03];
+        assert_eq!(be32(&b, 0), Some(0x0000_0102));
+        assert_eq!(le32(&b, 1), Some(0x0302_0100));
+        assert_eq!(be16(&b, 3), Some(0x0203));
+        assert_eq!(le16(&b, 3), Some(0x0302));
+        assert_eq!(be32(&b, 2), None, "runs past the end");
+        assert_eq!(le16(&b, 4), None);
+        assert_eq!(be32(&b, usize::MAX), None, "offset overflow is not a panic");
+    }
+
+    #[test]
+    fn png_probe_reads_dimensions_and_rejects_bad_signatures() {
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend_from_slice(&13u32.to_be_bytes());
+        png.extend_from_slice(b"IHDR");
+        png.extend_from_slice(&640u32.to_be_bytes());
+        png.extend_from_slice(&480u32.to_be_bytes());
+        let info = probe_png(&png).expect("valid header");
+        assert_eq!((info.width, info.height), (Some(640), Some(480)));
+        assert_eq!(info.duration_ms, None);
+
+        assert!(probe_png(&png[..10]).is_none(), "truncated");
+        let mut bad = png.clone();
+        bad[0] = 0;
+        assert!(probe_png(&bad).is_none(), "bad signature");
+    }
+
+    #[test]
+    fn hms_formats_timestamps_and_does_not_overflow() {
+        assert_eq!(hms(0), "00:00:00.000");
+        assert_eq!(hms(61_001), "00:01:01.001");
+        assert_eq!(hms(3_600_000 + 2 * 60_000 + 3_004), "01:02:03.004");
+        let _ = hms(u64::MAX);
+    }
+
+    #[test]
+    fn trunc_collapses_whitespace_and_bounds_characters() {
+        assert_eq!(trunc("  a \n b\t c ", 100), "a b c");
+        assert_eq!(trunc("abcdef", 3), "abc");
+        assert_eq!(trunc("é世界x", 2), "é世", "counts chars, not bytes");
+        assert_eq!(trunc("", 5), "");
+    }
 }

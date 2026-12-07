@@ -104,3 +104,46 @@ pub fn query_snapshot(
         results: hits,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn store() -> (tempfile::TempDir, Store) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path().join("graph.db")).unwrap();
+        (dir, store)
+    }
+
+    #[test]
+    fn rejects_empty_oversized_and_out_of_range_requests() {
+        let (_dir, store) = store();
+        assert!(query_snapshot(&store, "s", "", 10).is_err(), "empty query");
+        assert!(
+            query_snapshot(&store, "s", "   ", 10).is_err(),
+            "blank query"
+        );
+        assert!(query_snapshot(&store, "s", &"a".repeat(4097), 10).is_err());
+        assert!(query_snapshot(&store, "s", "login", 0).is_err(), "limit 0");
+        assert!(
+            query_snapshot(&store, "s", "login", 101).is_err(),
+            "limit 101"
+        );
+    }
+
+    #[test]
+    fn rejects_a_query_with_no_searchable_tokens() {
+        let (_dir, store) = store();
+        let err = query_snapshot(&store, "s", "!!! ???", 10).unwrap_err();
+        assert!(err.to_string().contains("searchable"), "got: {err}");
+    }
+
+    #[test]
+    fn unknown_snapshot_is_an_error_not_an_empty_result() {
+        let (_dir, store) = store();
+        assert!(
+            query_snapshot(&store, "no-such-snapshot", "login", 10).is_err(),
+            "a missing snapshot must not look like zero hits"
+        );
+    }
+}

@@ -724,3 +724,96 @@ pub fn query_workspace(registry: &Registry, request: &QueryRequest) -> Result<Qu
         next_cursor,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use groundgraph_store::registry::SourceKind;
+
+    /// Workspace `w` with enabled sources `a` and `b` under one temp dir.
+    fn registry() -> (tempfile::TempDir, Registry) {
+        let dir = tempfile::tempdir().unwrap();
+        let mut reg = Registry::open(dir.path().join("registry.db")).unwrap();
+        reg.create_workspace("w", "W").unwrap();
+        for slug in ["a", "b"] {
+            let root = dir.path().join(slug);
+            std::fs::create_dir_all(&root).unwrap();
+            reg.add_source("w", None, slug, &root, SourceKind::Mixed)
+                .unwrap();
+        }
+        (dir, reg)
+    }
+
+    fn slugs(sources: &[Source]) -> Vec<&str> {
+        let mut v: Vec<&str> = sources.iter().map(|s| s.slug.as_str()).collect();
+        v.sort_unstable();
+        v
+    }
+
+    #[test]
+    fn request_defaults_are_bounded() {
+        let r = QueryRequest::new("w", "login");
+        assert_eq!((r.limit, r.max_depth), (30, 3));
+        assert!(r.project.is_none() && r.source.is_none() && r.cursor.is_none());
+        assert!(!r.verify_freshness, "freshness checks are opt-in");
+    }
+
+    #[test]
+    fn omitting_the_source_searches_every_enabled_source_in_the_workspace() {
+        let (_dir, reg) = registry();
+        let (ws, sources, allowed) = resolve_scope(&reg, "w", None, None).unwrap();
+        assert_eq!(ws.slug, "w");
+        assert_eq!(slugs(&sources), vec!["a", "b"]);
+        assert_eq!(allowed.len(), 2);
+    }
+
+    #[test]
+    fn selecting_a_source_narrows_the_scope_to_it() {
+        let (_dir, reg) = registry();
+        let (_, sources, allowed) = resolve_scope(&reg, "w", None, Some("a")).unwrap();
+        assert_eq!(slugs(&sources), vec!["a"]);
+        assert_eq!(allowed.len(), 1);
+    }
+
+    #[test]
+    fn disabled_sources_are_never_in_scope_and_cannot_be_selected() {
+        let (_dir, mut reg) = registry();
+        reg.set_source_enabled("w", "b", false).unwrap();
+        let (_, sources, _) = resolve_scope(&reg, "w", None, None).unwrap();
+        assert_eq!(slugs(&sources), vec!["a"]);
+        let err = resolve_scope(&reg, "w", None, Some("b")).unwrap_err();
+        assert!(err.to_string().contains("disabled"), "got: {err}");
+    }
+
+    #[test]
+    fn unknown_workspace_or_source_is_an_error_not_an_empty_scope() {
+        let (_dir, reg) = registry();
+        assert!(resolve_scope(&reg, "nope", None, None).is_err());
+        assert!(resolve_scope(&reg, "w", None, Some("nope")).is_err());
+    }
+
+    #[test]
+    fn warnings_always_say_freshness_is_unchecked_and_flag_stale_state() {
+        let mut state = IndexState {
+            generation: 1,
+            stale: false,
+            branch_stale: false,
+            revisions: BTreeMap::new(),
+        };
+        let w = state_warnings(&state);
+        assert_eq!(w.len(), 1);
+        assert!(w[0].contains("not been checked"));
+
+        state.stale = true;
+        state.branch_stale = true;
+        let w = state_warnings(&state);
+        assert_eq!(w.len(), 3);
+        assert!(w.iter().any(|m| m.contains("stale")));
+        assert!(w.iter().any(|m| m.contains("revision or branch changed")));
+    }
+
+    #[test]
+    fn invalid_query_displays_its_message() {
+        assert_eq!(InvalidQuery("bad limit").to_string(), "bad limit");
+    }
+}

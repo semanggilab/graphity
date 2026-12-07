@@ -1270,3 +1270,75 @@ fn xlsx(out: &mut Out<'_>, bytes: &[u8], office: &OfficeLimits) -> Result<Value,
         "partial": any_trunc,
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn supports_only_the_office_and_pdf_extensions() {
+        for ok in ["a.pdf", "a.docx", "a.pptx", "a.xlsx"] {
+            assert!(supports(ok), "{ok}");
+        }
+        for bad in ["a.txt", "a.doc", "a", "docx"] {
+            assert!(!supports(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn resolve_target_normalizes_and_cannot_escape_the_package_root() {
+        assert_eq!(resolve_target("word", "media/a.png"), "word/media/a.png");
+        assert_eq!(resolve_target("word/sub", "../x.xml"), "word/x.xml");
+        assert_eq!(resolve_target("word", "/xl/sheet1.xml"), "xl/sheet1.xml");
+        assert_eq!(resolve_target("a", "./b//c"), "a/b/c");
+        assert_eq!(resolve_target("a", "../../../etc/passwd"), "etc/passwd");
+    }
+
+    #[test]
+    fn table_helpers_render_rows_and_count_columns() {
+        let rows = vec![
+            vec!["a".to_string(), "b".to_string()],
+            vec!["c".to_string()],
+        ];
+        assert_eq!(table_text(&rows), "a | b\nc");
+        assert_eq!(cols_of(&rows), 2);
+        assert_eq!(cols_of(&[]), 0);
+        assert_eq!(table_text(&[]), "");
+        assert_eq!(clean("  a \n  b\t"), "a b");
+    }
+
+    #[test]
+    fn heading_levels_follow_word_style_names() {
+        assert_eq!(heading_level("Heading 1"), Some(1));
+        assert_eq!(heading_level("heading-3"), Some(3));
+        assert_eq!(heading_level("Title"), Some(1));
+        assert_eq!(heading_level("Heading 10"), None);
+        assert_eq!(heading_level("Heading 0"), None);
+        assert_eq!(heading_level("Normal"), None);
+    }
+
+    #[test]
+    fn cell_references_round_trip_and_reject_malformed_ones() {
+        assert_eq!(parse_ref("A1"), Some((1, 1)));
+        assert_eq!(parse_ref("b2"), Some((2, 2)));
+        assert_eq!(parse_ref("AA10"), Some((10, 27)));
+        assert_eq!(parse_ref("1A"), None);
+        assert_eq!(parse_ref("A"), None);
+        assert_eq!(parse_ref("A0"), None, "rows are 1-based");
+        assert_eq!(parse_ref("ABCD1"), None, "more than three column letters");
+        assert_eq!(col_letters(1), "A");
+        assert_eq!(col_letters(26), "Z");
+        assert_eq!(col_letters(27), "AA");
+        for c in [1, 26, 27, 52, 702, 703] {
+            let (_, col) = parse_ref(&format!("{}1", col_letters(c))).unwrap();
+            assert_eq!(col, c);
+        }
+    }
+
+    #[test]
+    fn local_name_drops_the_xml_namespace_prefix() {
+        assert_eq!(local("w:p"), "p");
+        assert_eq!(local("p"), "p");
+        assert_eq!(local("a:b:c"), "c");
+    }
+}

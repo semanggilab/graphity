@@ -734,3 +734,124 @@ pub fn analyze(registry: &Registry, req: &IntelRequest) -> Result<IntelReport> {
         security: security(&g, &req.rules),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(id: &str, path: &str, kind: &str) -> GNode {
+        GNode {
+            id: id.into(),
+            source_id: "s".into(),
+            path: Some(path.into()),
+            name: Some(id.into()),
+            kind: kind.into(),
+            content_hash: None,
+        }
+    }
+
+    fn edge(id: &str, from: &str, to: &str, certainty: &str) -> GEdge {
+        GEdge {
+            id: id.into(),
+            from: from.into(),
+            to: to.into(),
+            kind: "calls".into(),
+            certainty: certainty.into(),
+        }
+    }
+
+    /// `code` (src/a.rs) -- `test` (tests/a.rs), linked with the given certainty.
+    fn linked(certainty: &str) -> Graph {
+        let mut g = Graph::default();
+        for n in [
+            node("code", "src/a.rs", "rust_function"),
+            node("test", "tests/a.rs", "test_case"),
+        ] {
+            g.nodes.insert(n.id.clone(), n);
+        }
+        g.edges.push(edge("e1", "code", "test", certainty));
+        g
+    }
+
+    #[test]
+    fn requirement_ids_are_short_uppercase_prefix_plus_digits() {
+        for ok in ["R01", "REQ-12", "FR_3", "R1: login works"] {
+            assert!(is_requirement_id(ok), "{ok} should be a requirement id");
+        }
+        for bad in ["", "r01", "R", "01", "TOOLONGX-1", "R1a", "R-", "login R1"] {
+            assert!(
+                !is_requirement_id(bad),
+                "{bad} must not be a requirement id"
+            );
+        }
+    }
+
+    #[test]
+    fn rules_parse_accepts_valid_and_rejects_unsafe_input() {
+        let ok = r#"{"layering":[{"name":"ui-no-db","from_prefix":"ui/","forbidden_prefix":"db/"}],
+                     "sensitive_prefixes":["auth/"]}"#;
+        let r = Rules::parse(ok).unwrap();
+        assert_eq!(r.layering.len(), 1);
+        assert_eq!(r.sensitive_prefixes, vec!["auth/"]);
+
+        assert!(Rules::parse(r#"{"unknown":1}"#).is_err(), "unknown fields");
+        assert!(Rules::parse("not json").is_err());
+        assert!(Rules::parse(r#"{"sensitive_prefixes":["../etc"]}"#).is_err());
+        assert!(Rules::parse(r#"{"sensitive_prefixes":["/abs"]}"#).is_err());
+        assert!(Rules::parse(r#"{"sensitive_prefixes":[""]}"#).is_err());
+        assert!(Rules::parse(
+            r#"{"layering":[{"name":"","from_prefix":"a","forbidden_prefix":"b"}]}"#
+        )
+        .is_err());
+        assert!(
+            Rules::parse(&" ".repeat(64 * 1024 + 1)).is_err(),
+            "oversize"
+        );
+    }
+
+    #[test]
+    fn a_fact_linked_test_is_selected_without_a_full_suite_fallback() {
+        let sel = select_tests(&linked("fact"), &["src/a.rs".to_string()], false);
+        assert!(
+            !sel.fallback_full_suite,
+            "reasons: {:?}",
+            sel.fallback_reasons
+        );
+        assert_eq!(sel.candidates.len(), 1);
+        assert_eq!(sel.candidates[0].test_node_id, "test");
+        assert_eq!(sel.candidates[0].certainty, "fact");
+        assert_eq!(sel.candidates[0].edge_ids, vec!["e1"]);
+    }
+
+    #[test]
+    fn an_inferred_link_is_only_a_candidate() {
+        let sel = select_tests(&linked("inferred"), &["src/a.rs".to_string()], false);
+        assert_eq!(sel.candidates.len(), 1);
+        assert_eq!(sel.candidates[0].certainty, "candidate");
+    }
+
+    #[test]
+    fn uncertain_coverage_falls_back_to_the_full_suite() {
+        let g = linked("fact");
+        // unindexed path
+        let sel = select_tests(&g, &["src/unknown.rs".to_string()], false);
+        assert!(sel.fallback_full_suite);
+        assert_eq!(sel.unindexed_paths, vec!["src/unknown.rs"]);
+        // no changed paths supplied
+        assert!(select_tests(&g, &[], false).fallback_full_suite);
+        // stale index, even though a test is linked
+        assert!(select_tests(&g, &["src/a.rs".to_string()], true).fallback_full_suite);
+        // an indexed change with no linked test
+        let mut lone = Graph::default();
+        let n = node("code", "src/a.rs", "rust_function");
+        lone.nodes.insert(n.id.clone(), n);
+        assert!(select_tests(&lone, &["src/a.rs".to_string()], false).fallback_full_suite);
+    }
+
+    #[test]
+    fn a_truncated_graph_never_claims_confident_selection() {
+        let mut g = linked("fact");
+        g.truncated = true;
+        assert!(select_tests(&g, &["src/a.rs".to_string()], false).fallback_full_suite);
+    }
+}

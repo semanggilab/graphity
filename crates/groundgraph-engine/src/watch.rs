@@ -153,3 +153,99 @@ fn modified_unix_nanos(metadata: &fs::Metadata) -> u128 {
         .map(|duration| duration.as_nanos())
         .unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state(len: u64, mtime: u128) -> WatchFileState {
+        WatchFileState {
+            len,
+            modified_unix_nanos: mtime,
+        }
+    }
+
+    fn snap(entries: &[(&str, WatchFileState)]) -> WatchSnapshot {
+        WatchSnapshot {
+            files: entries
+                .iter()
+                .map(|(p, s)| (p.to_string(), s.clone()))
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn diff_reports_added_modified_and_deleted_in_path_order() {
+        let before = snap(&[("a", state(1, 1)), ("b", state(1, 1)), ("c", state(1, 1))]);
+        let after = snap(&[("b", state(2, 1)), ("c", state(1, 1)), ("d", state(1, 1))]);
+        let got = diff_watch_snapshots(&before, &after);
+        let kinds: Vec<(&str, WatchChangeKind)> =
+            got.iter().map(|c| (c.path.as_str(), c.kind)).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                ("a", WatchChangeKind::Deleted),
+                ("b", WatchChangeKind::Modified),
+                ("d", WatchChangeKind::Added),
+            ]
+        );
+        assert!(
+            diff_watch_snapshots(&before, &before).is_empty(),
+            "no change"
+        );
+    }
+
+    #[test]
+    fn a_changed_mtime_alone_counts_as_modified() {
+        let before = snap(&[("a", state(1, 1))]);
+        let after = snap(&[("a", state(1, 2))]);
+        assert_eq!(diff_watch_snapshots(&before, &after).len(), 1);
+    }
+
+    #[test]
+    fn tooling_and_build_directories_are_ignored() {
+        for p in [
+            ".git/config",
+            "x/.groundgraph/graph.db",
+            "target/debug/a",
+            "a/node_modules/b.js",
+            "ios/Pods/x",
+        ] {
+            assert!(is_ignored_watch_path(Path::new(p)), "{p}");
+        }
+        for p in ["src/main.rs", "docs/build-notes.md", "targets/a", ""] {
+            assert!(!is_ignored_watch_path(Path::new(p)), "{p}");
+        }
+    }
+
+    #[test]
+    fn relative_paths_are_normalised_to_forward_slashes() {
+        assert_eq!(normalise_relative_path(Path::new("a/b/c.txt")), "a/b/c.txt");
+        assert_eq!(normalise_relative_path(Path::new("./a/./b")), "a/b");
+        assert_eq!(normalise_relative_path(Path::new("")), "");
+    }
+
+    #[test]
+    fn snapshot_lists_regular_files_and_skips_ignored_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        for rel in ["a.txt", "sub/b.txt", "target/x", ".git/y", "node_modules/z"] {
+            let p = r.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "data").unwrap();
+        }
+        let snapshot = collect_watch_snapshot(r).unwrap();
+        let keys: Vec<&str> = snapshot.files.keys().map(String::as_str).collect();
+        assert_eq!(keys, vec!["a.txt", "sub/b.txt"]);
+        assert_eq!(snapshot.files["a.txt"].len, 4);
+
+        std::fs::write(r.join("a.txt"), "longer data").unwrap();
+        let after = collect_watch_snapshot(r).unwrap();
+        let changes = diff_watch_snapshots(&snapshot, &after);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(
+            (changes[0].path.as_str(), changes[0].kind),
+            ("a.txt", WatchChangeKind::Modified)
+        );
+    }
+}

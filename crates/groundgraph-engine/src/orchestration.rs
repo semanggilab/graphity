@@ -495,3 +495,72 @@ pub fn onboard_plan(root: &Path, slug: &str) -> Result<OnboardPlan> {
         warnings,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn id_matches_requires_the_whole_leading_token() {
+        assert!(id_matches("R1: login works", "R1"));
+        assert!(id_matches("r1 login", "R1"), "case-insensitive");
+        assert!(!id_matches("R10: other", "R1"), "R10 must not match R1");
+        assert!(!id_matches("", "R1"));
+        assert!(
+            !id_matches("login R1", "R1"),
+            "only the leading token counts"
+        );
+    }
+
+    #[test]
+    fn slugify_produces_registry_safe_names() {
+        assert_eq!(slugify("My Repo!"), "my-repo");
+        assert_eq!(slugify("---"), "src");
+        assert_eq!(slugify(""), "src");
+        assert_eq!(slugify("9lives"), "9lives");
+        assert_eq!(slugify("é"), "src");
+        let long = slugify(&"a-".repeat(100));
+        assert!(long.len() <= 63, "length bounded: {}", long.len());
+        assert!(!long.ends_with('-') && !long.starts_with('-'));
+    }
+
+    #[test]
+    fn submodule_paths_keeps_only_safe_relative_sorted_unique_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join(".gitmodules"),
+            "[submodule \"a\"]\n\tpath = docs\n[submodule \"b\"]\n\tpath = a/b\n\
+             [submodule \"c\"]\n\tpath = ../evil\n[submodule \"d\"]\n\tpath = /abs\n\
+             [submodule \"e\"]\n\tpath = docs\n[submodule \"f\"]\n\tpath =\n",
+        )
+        .unwrap();
+        assert_eq!(submodule_paths(dir.path()), vec!["a/b", "docs"]);
+    }
+
+    #[test]
+    fn submodule_paths_is_empty_without_a_regular_gitmodules_file() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(submodule_paths(dir.path()).is_empty(), "no file");
+
+        let big = "x".repeat(70 * 1024);
+        std::fs::write(
+            dir.path().join(".gitmodules"),
+            format!("path = ok\n# {big}\n"),
+        )
+        .unwrap();
+        assert!(
+            submodule_paths(dir.path()).is_empty(),
+            "oversize is ignored"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn submodule_paths_does_not_follow_a_symlinked_gitmodules() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real");
+        std::fs::write(&real, "path = leaked\n").unwrap();
+        std::os::unix::fs::symlink(&real, dir.path().join(".gitmodules")).unwrap();
+        assert!(submodule_paths(dir.path()).is_empty());
+    }
+}
