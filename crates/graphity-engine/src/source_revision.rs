@@ -30,15 +30,29 @@ fn read_confined(root: &Path, relative: &Path, max: u64) -> Option<String> {
     if !canonical.starts_with(root) {
         return None;
     }
-    let file = std::fs::File::open(canonical).ok()?;
+    let file = std::fs::File::open(&canonical).ok()?;
     // Check the opened object as well as the path: a source may be changed
     // between canonicalization and open. If the platform cannot resolve the
     // descriptor, freshness remains unknown rather than reading it.
-    #[cfg(unix)]
+    // Linux resolves /dev/fd/N to the real path; macOS (fdescfs) does not, so
+    // there the opened file's device/inode must match the confined path's.
+    #[cfg(target_os = "linux")]
     {
         use std::os::fd::AsRawFd;
         let actual = std::fs::canonicalize(format!("/dev/fd/{}", file.as_raw_fd())).ok()?;
         if !actual.starts_with(root) {
+            return None;
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let opened = file.metadata().ok()?;
+        let on_path = std::fs::symlink_metadata(&canonical).ok()?;
+        if on_path.file_type().is_symlink()
+            || opened.ino() != on_path.ino()
+            || opened.dev() != on_path.dev()
+        {
             return None;
         }
     }
