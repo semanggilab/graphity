@@ -116,7 +116,10 @@ jobs:
     # The viewer has no runtime npm dependencies; audit its browser test tools
     # and exercise the same canonical assets that the CLI embeds.
     name: webui · browser · migration evidence
-    runs-on: ubuntu-latest
+    # Pinned: `ubuntu-latest` is now Ubuntu 26.04, which Playwright 1.60 does not
+    # support (`playwright install --with-deps chromium` fails). Move back to
+    # `ubuntu-latest` once Playwright supports it.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
