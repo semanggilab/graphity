@@ -19,10 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is pinned: two consecutive runs of `macos-latest` never received a
-        # runner (queued ~15 min, then cancelled). Use `macos-latest` again once
-        # that label gets runners.
-        os: [ubuntu-latest, macos-15]
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
 
