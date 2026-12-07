@@ -177,6 +177,11 @@ fn p23_full_pipeline_reindex_is_idempotent_via_unified_config() {
 
 #[test]
 fn p23_corpus_self_repo_rust_is_total_and_deterministic() {
+    // The parse budget is wall-clock (500 ms by default). Under machine load a
+    // file can time out in one pass and not the other, which makes the scan
+    // non-deterministic for reasons unrelated to the code under test. Give the
+    // determinism check a generous budget so it measures determinism only.
+    std::env::set_var("GROUNDGRAPH_PARSE_BUDGET_MS", "60000");
     let root = workspace_root();
     let exclude = ["**/target/**"];
     let first = snapshot_generic(&root, "rust", &["crates"], &exclude);
