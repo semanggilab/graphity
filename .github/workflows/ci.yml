@@ -15,17 +15,17 @@ jobs:
     # so macOS-specific regressions (path handling, process/stdio behaviour, the
     # #[cfg(unix)] LSP tests) are caught before release.
     name: ${{ matrix.os }} · fmt · clippy · test
-    runs-on: ${{ matrix.os }}
+    # macOS runs on a self-hosted Apple-silicon runner (owner's machine); GitHub-hosted
+    # macOS runners never picked up jobs on this repository. The three labels are
+    # deliberate: `self-hosted` alone would also match any non-macOS runner.
+    runs-on: ${{ matrix.os == 'macos-arm64' && fromJSON('["self-hosted","macOS","ARM64"]') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # TEMPORARY (owner decision, 2026-12-07): macOS is removed from the matrix
-        # because macOS jobs never received a runner on this repository (queued
-        # ~15 min, then cancelled, for both macos-latest and macos-15). macOS is
-        # therefore NOT covered by CI. Restore with
-        #   os: [ubuntu-latest, macos-latest]
-        # once macOS runners are available.
-        os: [ubuntu-latest]
+        # SECURITY: the repository is public and this workflow also runs on
+        # `pull_request`. A self-hosted runner must never execute fork PR code, so the
+        # macOS entry exists only for `push` events (trusted commits to main).
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest","macos-arm64"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
 
