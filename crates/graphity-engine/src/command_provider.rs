@@ -115,8 +115,15 @@ impl SemanticProvider for CommandProvider {
         }
         let ok = status.is_some_and(|s| s.success());
         if !ok {
-            let msg: String = String::from_utf8_lossy(&err).chars().take(200).collect();
-            return Err(ProviderError::Failed(format!("worker failed: {msg}")));
+            // T3.02 — provider stderr is untrusted third-party output that
+            // may quote prompt content; it never reaches a Graphity log
+            // unredacted.
+            let raw: String = String::from_utf8_lossy(&err).chars().take(200).collect();
+            let msg = crate::redact::redact(&raw);
+            return Err(ProviderError::Failed(format!(
+                "worker failed: {}",
+                msg.text
+            )));
         }
         String::from_utf8(out)
             .map_err(|_| ProviderError::Failed("worker output is not UTF-8".into()))

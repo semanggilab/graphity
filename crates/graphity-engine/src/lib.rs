@@ -79,6 +79,7 @@ pub mod python_frameworks;
 pub mod python_indexer;
 pub mod python_treesitter;
 pub mod questions;
+pub mod redact;
 pub mod refs;
 pub mod requirements_md_indexer;
 pub mod resolver;

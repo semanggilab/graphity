@@ -90,7 +90,7 @@ fn registry_created_before_views_upgrades_in_place() {
     {
         let c = rusqlite::Connection::open(&path).unwrap();
         c.execute_batch(
-            "DROP TRIGGER source_view_base_is_not_view_ins; DROP TABLE source_view; DELETE FROM schema_version WHERE version=2;",
+            "DROP TRIGGER source_view_base_is_not_view_ins; DROP TABLE source_view; DELETE FROM schema_version WHERE version >= 2;",
         )
         .unwrap();
     }

@@ -289,9 +289,11 @@ impl Server {
         let result = match tools::call(self, &name, &arguments) {
             Ok(value) => ToolCallResult::ok_json(&value),
             // Error chains from the store / IO layers embed absolute host
-            // paths; strip them before they cross the MCP boundary (#210).
+            // paths (#210) and may quote secrets (T3.02); strip both before
+            // anything crosses the MCP boundary.
             Err(err) => {
-                ToolCallResult::err(redact_paths(&self.default_repo_root, &format!("{err:#}")))
+                let msg = redact_paths(&self.default_repo_root, &format!("{err:#}"));
+                ToolCallResult::err(graphity_engine::redact::redact(&msg).text)
             }
         };
         let value = serde_json::to_value(&result).unwrap_or_else(|e| {

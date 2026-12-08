@@ -1393,7 +1393,10 @@ fn main() -> ExitCode {
     match run() {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
-            eprintln!("graphity: {err:#}");
+            // T3.02 — the error chain may quote engine/provider output, so it
+            // passes through secret redaction before it reaches stderr.
+            let redacted = graphity_engine::redact::redact(&format!("{err:#}"));
+            eprintln!("graphity: {}", redacted.text);
             // #233 — one place maps a runner error to its exit code: explicit
             // `UserError` or an engine `UserInput`/`NotFound` (anywhere in the
             // cause chain) → 2; everything else → 70 (internal). Replaces the
