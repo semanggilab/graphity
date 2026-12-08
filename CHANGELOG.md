@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Graphity T3 scope: REST API, auth, SDK, installer (implemented; scripted verification gate)
+
+- **T3.07/T3.10** versioned REST API `/api/v1` (`graphity-api` binary, dependency-free HTTP server): workspaces, projects, query (cursor pagination + freshness), stats, async build -> 202 -> `/jobs/{id}` polling, stable error envelope, hand-maintained OpenAPI 3.1 at `/api/v1/openapi.json`, contract tests pinning the document to the dispatcher (`docs/api.md`).
+- **T3.08** bearer-token auth with workspace scopes: unknown tokens are 401s, out-of-scope workspaces are 403s (cross-workspace access fails closed); per-token fixed-window rate limits (429), header/body caps, TLS reverse-proxy guidance and the additive-only version policy (`docs/api.md`).
+- **T3.09** official Rust SDK `graphity-sdk`: typed errors (`SdkError::Api{status,code,message}`), query/build/job-poll/stats, additive compatibility pinned by tests, runnable `examples/query.rs` with the CLI exit-code contract.
+- **T3.04/T3.05** tiered performance budgets with CI regression gate (`scripts/perf_budget.sh`, `perf-budget.yml`) and on-demand SVG graph export with escaping and node caps (`graphity graph --format svg`).
+- **T3.02/T3.03** provider permission sandbox enforcement (Seatbelt/seccomp/Landlock, fail-closed) and backup retention, job metrics, audit events.
+
 ### Graphity T2 scope (implemented; scripted verification gate pending)
 
 - **T2.01/T2.02** PDF/DOCX/PPTX/XLSX extraction with page/slide/cell anchors, opt-in OCR, and consented vision/transcription workers with explicit coverage (`docs/graphity-office-media.md`).

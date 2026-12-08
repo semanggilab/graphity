@@ -118,3 +118,26 @@ $ curl -s -H 'Authorization: Bearer ops-readonly' \
   job handles. Job results themselves live in the workspace graph DB.
 - `graphity-api` serves read APIs plus indexing jobs; destructive workspace
   management (create/remove sources) stays a CLI operation today.
+
+## Rust SDK (T3.09)
+
+The official client is the `graphity-sdk` crate (workspace member `crates/graphity-sdk`):
+
+```rust
+use graphity_sdk::{GraphityClient, QueryParams};
+
+let client = GraphityClient::connect("127.0.0.1", 8181, "ops-readonly")?;
+let page = client.query("health-is", QueryParams::new("retry policy"))?;
+let job = client.build("health-is", "srcdemo", true, Some("retry-1"))?;
+let status = client.wait_job(&job.job_id, std::time::Duration::from_secs(60))?;
+```
+
+- Typed errors: every non-2xx is `SdkError::Api { status, code, message }`
+  with the stable envelope code — branch on codes, never on strings.
+- Additive compatibility: the client ignores unknown response fields, so
+  server changes that only add fields never break released SDKs
+  (`tests/t3_10a_compat.rs` pins this).
+- Runnable example: `cargo run -p graphity-sdk --example query` with
+  `GRAPHITY_API_ADDR`, `GRAPHITY_API_TOKEN`, `GRAPHITY_WORKSPACE` and
+  `GRAPHITY_QUERY` set; exit codes mirror the CLI contract (4 = partial,
+  3 = unauthorized, 2 = user error, 70 = connection).
