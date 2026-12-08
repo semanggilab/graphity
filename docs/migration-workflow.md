@@ -8,7 +8,7 @@ GroundGraph 提供源码定位、依赖线索和工作包，迁移后的业务�
 ```sh
 cargo build --locked -p graphity-cli
 python3 scripts/migration.py prepare \
-  --groundgraph ./target/debug/groundgraph \
+  --groundgraph ./target/debug/graphity \
   --source-root /path/to/old-system \
   --source-file src/Price.java \
   --source-file src/PriceRequest.java \

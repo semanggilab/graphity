@@ -1,7 +1,7 @@
 # Graphity workspace guide
 
 How to register, ingest, query and back up a Graphity workspace. Commands use
-the binary name that exists today (`groundgraph`).
+the `graphity` binary.
 
 ## Onboarding
 
@@ -9,12 +9,12 @@ the binary name that exists today (`groundgraph`).
 user.
 
 ```sh
-groundgraph workspace create my-workspace
-groundgraph project add --workspace my-workspace my-project
-groundgraph source add --workspace my-workspace --project my-project \
+graphity workspace create my-workspace
+graphity project add --workspace my-workspace my-project
+graphity source add --workspace my-workspace --project my-project \
   --name docs --path /absolute/path/to/docs --kind documentation
-groundgraph ingest --workspace my-workspace --source docs --mode structural
-groundgraph query --workspace my-workspace --verify-freshness "search terms"
+graphity ingest --workspace my-workspace --source docs --mode structural
+graphity query --workspace my-workspace --verify-freshness "search terms"
 ```
 
 Omit `--project` when adding a source to share it within the workspace.
@@ -57,7 +57,7 @@ command workers are supported; Graphify has not been audited.
 ## Query
 
 ```text
-groundgraph query --workspace <ws> [--project <p>] [--source <s>]
+graphity query --workspace <ws> [--project <p>] [--source <s>]
   [--limit N] [--max-depth N] [--cursor <c>] [--verify-freshness] <query>
 ```
 
@@ -79,8 +79,8 @@ content when observed, not semantic completeness or proof of a claim or test.
 With writers stopped where practical:
 
 ```sh
-groundgraph backup --workspace my-workspace /new/bundle-dir
-groundgraph restore /new/bundle-dir /new/home-dir
+graphity backup --workspace my-workspace /new/bundle-dir
+graphity restore /new/bundle-dir /new/home-dir
 ```
 
 - The destination must not exist; the bundle is created with owner-only

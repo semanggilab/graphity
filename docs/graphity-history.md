@@ -1,13 +1,13 @@
 # Historical graph and snapshots — T2.04
 
 ```bash
-groundgraph snapshot create --workspace w --source backend --label release-1.4 [--revision <sha>]
-groundgraph snapshot list   --workspace w [--source backend]
-groundgraph snapshot query  --workspace w --snapshot release-1.4 "retry policy"
-groundgraph snapshot diff   --workspace w release-1.3 release-1.4
-groundgraph snapshot pin|unpin --workspace w release-1.4
-groundgraph snapshot delete --workspace w release-1.3 --yes
-groundgraph snapshot gc     --workspace w --keep-last 5 --yes
+graphity snapshot create --workspace w --source backend --label release-1.4 [--revision <sha>]
+graphity snapshot list   --workspace w [--source backend]
+graphity snapshot query  --workspace w --snapshot release-1.4 "retry policy"
+graphity snapshot diff   --workspace w release-1.3 release-1.4
+graphity snapshot pin|unpin --workspace w release-1.4
+graphity snapshot delete --workspace w release-1.3 --yes
+graphity snapshot gc     --workspace w --keep-last 5 --yes
 ```
 
 - Snapshots are immutable and content-addressed; unchanged files share storage.

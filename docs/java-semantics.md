@@ -64,10 +64,10 @@ Spring `@Scheduled`、`@EventListener`、`@TransactionalEventListener` 记录为
 ## 使用与验收
 
 ```sh
-groundgraph index
-groundgraph trace 'OrderService.submit(Order)' --json
-groundgraph feature-pack --path order/src/main/java
-groundgraph graph --format web --out graph.html
+graphity index
+graphity trace 'OrderService.submit(Order)' --json
+graphity feature-pack --path order/src/main/java
+graphity graph --format web --out graph.html
 ```
 
 页面的“调用点”页可搜索表达式/路径/目标，筛选未解析项并定位调用者。未解析调用同时进入“待核查”。导出局部范围时保留相应调用记录。

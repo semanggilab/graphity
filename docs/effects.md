@@ -1,12 +1,12 @@
 # 业务动作效果与写入者反查
 
-先对目标仓库运行 `groundgraph index`，再查询：
+先对目标仓库运行 `graphity index`，再查询：
 
 ```sh
-groundgraph effects 'OrderService.confirm'         # 文本动作卡
-groundgraph effects 'OrderService.confirm' --json  # 完整证据
-groundgraph writers t_stock                        # 写该表的入口
-groundgraph writers t_stock --json
+graphity effects 'OrderService.confirm'         # 文本动作卡
+graphity effects 'OrderService.confirm' --json  # 完整证据
+graphity writers t_stock                        # 写该表的入口
+graphity writers t_stock --json
 ```
 
 `effects` 从指定符号沿 `trace` 的调用、实现、SQL 和持久化边取闭包。表操作 `read|insert|update|delete` 来自 SQL、Mapper XML 标签或 MyBatis-Plus 方法；不能确定时为 `unknown`。列仅在 SQL `SET` 或 Wrapper `set`/`setSql` 中可直接读出时显示。每条表证据带来源、断言状态和链路置信度；JSON 保留原始证据。HTTP、MQ 和事件效果由静态客户端调用或 Feign 注解识别，均为候选，不能证明请求实际发出。

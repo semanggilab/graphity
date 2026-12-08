@@ -5,7 +5,7 @@ are excluded unless selected; results are always `partial`/`freshness: unknown`
 until freshness is verified).
 
 ```bash
-groundgraph intel --workspace w [--project p] [--source s] \
+graphity intel --workspace w [--project p] [--source s] \
   [--rules rules.json] [--changed src/a.rs --changed src/b.rs] [--baseline release-1.3]
 ```
 

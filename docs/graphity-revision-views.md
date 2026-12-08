@@ -4,15 +4,15 @@ A *revision view* is a Git linked worktree or another checkout of an already
 registered source. It is indexed independently and never mixes with the base.
 
 ```bash
-groundgraph source add-view --workspace w --base backend --name backend-feature \
+graphity source add-view --workspace w --base backend --name backend-feature \
     --path ../backend-feature --label feature/x
-groundgraph ingest --workspace w --source backend-feature --mode structural
-groundgraph query  --workspace w --source backend-feature "retry_policy"   # view only
-groundgraph query  --workspace w "retry_policy"                            # base only
-groundgraph source views --workspace w
-groundgraph source switch-view --workspace w --view backend-feature --label release/2
-groundgraph ingest --workspace w --source backend-feature --mode structural  # reconcile
-groundgraph source remove-view --workspace w --view backend-feature --yes
+graphity ingest --workspace w --source backend-feature --mode structural
+graphity query  --workspace w --source backend-feature "retry_policy"   # view only
+graphity query  --workspace w "retry_policy"                            # base only
+graphity source views --workspace w
+graphity source switch-view --workspace w --view backend-feature --label release/2
+graphity ingest --workspace w --source backend-feature --mode structural  # reconcile
+graphity source remove-view --workspace w --view backend-feature --yes
 ```
 
 - `kind` is `git-worktree` only when verified from `.git` files (no Git process is

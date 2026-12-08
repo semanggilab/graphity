@@ -40,7 +40,7 @@ By default a PDF page without a text layer is listed in `pages_needing_ocr` and
 the file is `partial`. To OCR such pages, pass a local worker:
 
 ```sh
-groundgraph ingest --workspace w --source docs \
+graphity ingest --workspace w --source docs \
   --ocr-worker /abs/path/to/worker --ocr-worker-arg=--lang --ocr-worker-arg=en
 ```
 
@@ -101,7 +101,7 @@ duration.
 ## Opt-in analysis: worker + consent + non-structural mode
 
 ```sh
-groundgraph ingest --workspace w --source media --mode adaptive \
+graphity ingest --workspace w --source media --mode adaptive \
   --media-worker /abs/path/worker --media-worker-arg=--model --media-worker-arg=small \
   --media-consent --max-media-calls 20
 ```

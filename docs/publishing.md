@@ -52,7 +52,7 @@ dependencies should default to a wide range and rely on the lock for precision.
 Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds and
 attaches precompiled packages to a GitHub Release for macOS (universal arm64 +
 x86_64), Linux (x86_64 and aarch64 musl) and Windows (x86_64) — each package
-contains both the `groundgraph` CLI and the `graphity-mcp` server. Release
+contains both the `graphity` CLI and the `graphity-mcp` server. Release
 notes are generated from commits. A `workflow_dispatch` run builds and uploads
 the same artifacts as workflow artifacts without publishing a Release, so the
 pipeline can be dry-run between tags.
