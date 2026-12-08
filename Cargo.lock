@@ -699,6 +699,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "graphity-api"
+version = "0.2.0"
+dependencies = [
+ "graphity-engine",
+ "graphity-store",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "graphity-cli"
 version = "0.2.0"
 dependencies = [

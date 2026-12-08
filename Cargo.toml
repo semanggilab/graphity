@@ -5,6 +5,7 @@ members = [
     "crates/graphity-store",
     "crates/graphity-lang-dart",
     "crates/graphity-sandbox",
+    "crates/graphity-api",
     "crates/graphity-engine",
     "crates/graphity-cli",
     "crates/graphity-mcp",
