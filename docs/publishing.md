@@ -1,6 +1,6 @@
-# Publishing GroundGraph crates
+# Publishing Graphity crates
 
-GroundGraph is a multi-crate workspace. Publish crates in dependency order so
+Graphity is a multi-crate workspace. Publish crates in dependency order so
 each downstream crate can resolve its sibling dependencies from crates.io during
 `cargo publish --dry-run`.
 
@@ -18,7 +18,7 @@ cargo package -p graphity-core --locked
 
 ## Dependency version strategy (issues.md #226)
 
-GroundGraph pins reproducibility at the *lock* layer, not at the manifest layer.
+Graphity pins reproducibility at the *lock* layer, not at the manifest layer.
 Two complementary mechanisms keep a release buildable and auditable:
 
 - **Wide SemVer requirements in the manifest.** Production dependencies are
@@ -99,7 +99,7 @@ just-published package. Re-run the dry-run rather than skipping it.
 
 ## External library API
 
-Applications embedding GroundGraph should import:
+Applications embedding Graphity should import:
 
 ```rust
 use graphity_engine::prelude::*;
