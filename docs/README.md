@@ -1,10 +1,10 @@
-# Graphity documentation
-
-Entry point for the Markdown documents in this folder. Paths are relative to `docs/`. Documents marked **(zh)** are written in Chinese and come from the upstream foundation; some still use the upstream name "GroundGraph" and describe pre-Graphity behavior.
+Graphity documentation. Entry point for the Markdown documents in this folder. Paths are relative to `docs/`. Documents marked **(zh)** are written in Chinese and come from the upstream foundation; some still use the upstream name "GroundGraph" and describe pre-Graphity behavior.
 
 The product specification (requirements, architecture, task ledger) is owner-controlled and is **not** in this repository. This folder holds code-level documentation only. The top-level [README](../README.md) remains the best starting point for installing and using Graphity.
 
-## Start here
+# Usage
+
+## Getting started
 
 | Document | What it covers |
 |---|---|
@@ -20,13 +20,23 @@ The product specification (requirements, architecture, task ledger) is owner-con
 | [agent-mcp.md](agent-mcp.md) | Using Graphity from agents and MCP clients: config, tool selection, policy |
 | [graphity-mcp.md](graphity-mcp.md) | Workspace-scoped MCP tools |
 
-## T2 guides
+## Documents and media
 
 | Document | What it covers |
 |---|---|
 | [graphity-office-media.md](graphity-office-media.md) | PDF, Office and media extraction (T2.01, T2.02) |
+
+## Revisions and history
+
+| Document | What it covers |
+|---|---|
 | [graphity-revision-views.md](graphity-revision-views.md) | Branch and worktree revision views (T2.03) |
 | [graphity-history.md](graphity-history.md) | Historical graph and snapshots (T2.04) |
+
+## Engineering intelligence and integration
+
+| Document | What it covers |
+|---|---|
 | [graphity-intelligence.md](graphity-intelligence.md) | Engineering intelligence (T2.05) |
 | [graphity-integration.md](graphity-integration.md) | Lean Engineering / Semanggi integration (T2.06) |
 
@@ -38,13 +48,8 @@ The product specification (requirements, architecture, task ledger) is owner-con
 | [java-dispatch.md](java-dispatch.md) **(zh)** | Java string-ID dispatch candidates |
 | [effects.md](effects.md) **(zh)** | Business action effects and writer lookup |
 | [migration-workflow.md](migration-workflow.md) **(zh)** | Source migration work packages and evidence |
-| [visualization-design.md](visualization-design.md) | Web visualization design (upstream) |
 
-## Release
-
-| Document | What it covers |
-|---|---|
-| [publishing.md](publishing.md) | Release and crates.io checks |
+# Development
 
 ## Architecture decisions
 
@@ -54,6 +59,12 @@ The product specification (requirements, architecture, task ledger) is owner-con
 | [adr/0002-graphity-on-groundgraph-foundation.md](adr/0002-graphity-on-groundgraph-foundation.md) | Graphity builds on the GroundGraph foundation |
 | [adr/0003-revision-views.md](adr/0003-revision-views.md) | Branch/worktree revision views are isolated sources |
 | [adr/0004-historical-snapshots.md](adr/0004-historical-snapshots.md) | Content-addressed historical snapshots |
+
+## Release
+
+| Document | What it covers |
+|---|---|
+| [publishing.md](publishing.md) | Release and crates.io checks |
 
 ## Upstream and background material
 
@@ -66,6 +77,7 @@ Kept for reference; not normative for Graphity.
 | [implementation-plan.md](implementation-plan.md) **(zh)** | Upstream implementation and acceptance plan |
 | [codegraph-benchmark-and-roadmap.md](codegraph-benchmark-and-roadmap.md) **(zh)** | Upstream CodeGraph comparison and roadmap |
 | [design-review-2026-09-26.md](design-review-2026-09-26.md) **(zh)** | Upstream design review |
+| [visualization-design.md](visualization-design.md) | Web visualization design (upstream) |
 | [plans/](plans/) **(zh)** | Dated upstream plans |
 | [superpowers/specs/](superpowers/specs/) | Upstream design specs |
 
