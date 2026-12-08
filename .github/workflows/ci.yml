@@ -50,7 +50,11 @@ jobs:
       - name: Install pinned toolchain
         run: rustup show
 
+      # Skipped on the self-hosted macOS runner: it keeps its own persistent
+      # workspace/target, and uploading the multi-GB cache in the post step
+      # repeatedly dropped the runner's connection ("lost communication").
       - name: Cache cargo + target
+        if: matrix.os != 'macos-arm64'
         uses: Swatinem/rust-cache@v2
 
       # fmt / clippy are platform-independent — run them once (Linux) to avoid
