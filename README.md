@@ -11,7 +11,7 @@ Graphity connects source code, documents, requirements, concepts, architecture a
 
 **English** · [简体中文](README.zh-CN.md) · [Bahasa Indonesia](README.id-ID.md)
 
-> **Status: T1 stage, tagged v0.1.0; no packaged binaries are documented here.** Graphity is built on the Graphity foundation (see [Credits](#credits-and-upstream)). The crates, CLI binaries (`graphity`, `graphity-mcp`), config file and `.groundgraph/` cache directory still carry the upstream name until the planned rename to `graphity-*` is done; command examples below use the names that exist today.
+> **Status: v0.2.x. Release binaries for Linux and macOS are published on [GitHub Releases](https://github.com/semanggilab/graphity/releases).** Graphity is built on the GroundGraph foundation (see [Credits](#credits-and-upstream)). Crates, libraries and executables (`graphity`, `graphity-mcp`) use the Graphity name; the project config file `.groundgraph.yaml`, the `.groundgraph/` cache directory and the `GROUNDGRAPH_*` environment variables still carry the upstream name, and command examples below use the names that exist today.
 
 **Documentation:** see the [documentation index](docs/README.md) for all guides, ADRs and reference documents.
 
@@ -69,25 +69,25 @@ How to read it (solid lines exist today; dashed lines are optional or planned):
 - **Normalize → resolve → write** — identities are canonicalized, relationships and evidence are reconciled (contradictions are flagged, not merged), and a single writer per workspace commits atomically with FTS updates. A generation is published only after a successful commit.
 - **Query** — reads only committed snapshots, applies scope first, and returns bounded results with freshness and evidence.
 
-### Combining Graphity and Graphify
+### Combining GroundGraph and Graphify
 
-<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity builds on Graphity for structural extraction and adopts the semantic-extraction concept from Graphify." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity builds on GroundGraph for structural extraction and adopts the semantic-extraction concept from Graphify." width="420"></p>
 
 Graphity merges two ideas into one engine:
 
-- **From Graphity** — structural extraction in native Rust (tree-sitter, document scanners), the evidence-linked SQLite graph, search and impact analysis. This is the code foundation Graphity is built on.
+- **From GroundGraph** — structural extraction in native Rust (tree-sitter, document scanners), the evidence-linked SQLite graph, search and impact analysis. This is the code foundation Graphity is built on.
 - **From Graphify** — the concept of *semantic extraction*: using a model to pull concepts and relationships out of prose-like content. Graphity adopts the concept behind a provider adapter. Model output is always a grounded *candidate*, never a fact, and runs under budgets and policy.
 
 A unified relationship resolver then links code, documents, requirements and tests, and an incremental delta engine persists only what changed. No Graphify code or API is integrated or audited yet; today only generic local command workers are supported.
 
 ### Layers
 
-<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: an extension layer on the Graphity foundation, targeted as a drop-in replacement for Graphity." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: an extension layer on the GroundGraph foundation, targeted as a drop-in replacement for GroundGraph." width="420"></p>
 
-Graphity is built on the Graphity foundation and is targeted as a **drop-in replacement for Graphity**: it keeps the foundation's capabilities and adds its own extension layer on top. Until the crate and binary rename lands, the upstream names remain and drop-in compatibility is a goal, not a verified claim.
+Graphity is built on the GroundGraph foundation and is targeted as a **drop-in replacement for GroundGraph**: it keeps the foundation's capabilities and adds its own extension layer on top. Until the crate and binary rename lands, the upstream names remain and drop-in compatibility is a goal, not a verified claim.
 
 - **Graphity Extension Layer** — workspace and project management, the incremental delta controller, cross-project relationship resolution, query scope and access control, and (planned, T2) a branch/worktree manager.
-- **Graphity Foundation** — core model and evidence, code and document extraction, analysis and search, requirement tracing, and test/impact analysis.
+- **GroundGraph Foundation** — core model and evidence, code and document extraction, analysis and search, requirement tracing, and test/impact analysis.
 - **Storage** — one SQLite knowledge graph per workspace with FTS5 and evidence.
 
 Interfaces: CLI and MCP exist today; REST and the SDK are planned for T3. The first diagram lists "SQLite / LadybugDB" as storage; SQLite + FTS5 is the only authoritative store in the current plan, and an alternative graph store is not committed.
@@ -157,11 +157,26 @@ Battle-tested on large codebases across languages: Redis (C, ~200k lines) indexe
 
 ## Install
 
-Graphity has no published binary release yet; build from source. (The upstream Graphity release binaries are a different product and are not Graphity.)
+### Quick install (Linux and macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh
+```
+
+The script downloads the latest release archive for your platform (Linux x86_64 or aarch64, macOS universal), verifies its SHA-256 checksum, unpacks it into `~/.local/opt/graphity/<version>/` and links `graphity` and `graphity-mcp` into `~/.local/bin`. It needs no root access and never edits your shell profile; if `~/.local/bin` is not on your `PATH`, it prints the line to add. Runtime data stays in `~/.graphity`, outside the install directory. Windows is not supported.
+
+Pin a version, or change the locations, with arguments and environment variables:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v0.2.1
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | GRAPHITY_INSTALL_DIR=/opt/graphity GRAPHITY_BIN_DIR=/usr/local/bin sh
+```
+
+`GRAPHITY_VERSION`, `GRAPHITY_INSTALL_DIR`, `GRAPHITY_BIN_DIR` and `GRAPHITY_REPO` are supported; an existing `graphity` in the bin directory that this installer did not create is never replaced unless you set `GRAPHITY_FORCE=1`. Read the [installer script](scripts/install.sh) before piping it to a shell, or download a release archive and its `.sha256` file from [GitHub Releases](https://github.com/semanggilab/graphity/releases) and verify it yourself.
 
 ### Build from source
 
-Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; the existing Rust library import names and the `graphity` / `graphity-mcp` executables remain unchanged for compatibility:
+Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; Rust libraries (`graphity_*`) and the `graphity` / `graphity-mcp` executables use the same names:
 
 ```bash
 git clone git@github.com:semanggilab/graphity.git
@@ -206,7 +221,7 @@ during the `0.x` series.
 [dependencies]
 anyhow = "1"
 
-# Git dependency (no crates.io release; crate name pending the graphity-* rename):
+# Git dependency (no crates.io release):
 graphity-engine = { git = "https://github.com/semanggilab/graphity", package = "graphity-engine" }
 
 ```
@@ -492,7 +507,7 @@ Licensed under either of
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
-at your option — the same license as Graphity. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+at your option — the same license as GroundGraph. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
 
 ### Migration review gate
 

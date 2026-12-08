@@ -11,7 +11,7 @@ Graphity 把源代码、文档、需求、概念、架构与测试连接成一�
 
 [English](README.md) · **简体中文** · [Bahasa Indonesia](README.id-ID.md)
 
-> **状态：T1 阶段，已打标签 v0.1.0；此处不提供预编译二进制。** Graphity 基于 Graphity 构建（见[致谢](#致谢与上游)）。在计划中的 `graphity-*` 重命名完成前，crate、CLI 二进制（`graphity`、`graphity-mcp`）、配置文件与 `.groundgraph/` 缓存目录仍沿用上游名称；下文命令示例使用当前实际存在的名称。
+> **状态：v0.2.x。Linux 与 macOS 的发布二进制见 [GitHub Releases](https://github.com/semanggilab/graphity/releases)。** Graphity 基于 GroundGraph 构建（见[致谢](#致谢与上游)）。crate、库与可执行文件（`graphity`、`graphity-mcp`）使用 Graphity 名称；项目配置文件 `.groundgraph.yaml`、`.groundgraph/` 缓存目录与 `GROUNDGRAPH_*` 环境变量仍沿用上游名称，下文命令示例使用当前实际存在的名称。
 
 **文档：** 所有指南、ADR 与参考文档见[文档索引](docs/README.md)。
 
@@ -69,25 +69,25 @@ flowchart TD
 - **规范化 → 解析 → 写入** —— 标识规范化，关系与证据对账（矛盾会标出而不是合并），每个工作区由单一写入者原子提交并同步更新 FTS。只有提交成功后才发布新的 generation。
 - **查询** —— 只读取已提交的快照，先应用范围限制，返回带新鲜度与证据的有界结果。
 
-### Graphity 与 Graphify 的结合
+### GroundGraph 与 Graphify 的结合
 
-<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity 以 Graphity 做结构抽取，并借鉴 Graphify 的语义抽取概念。" width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity 以 GroundGraph 做结构抽取，并借鉴 Graphify 的语义抽取概念。" width="420"></p>
 
 Graphity 把两种思路合并为一个引擎：
 
-- **来自 Graphity** —— 原生 Rust 的结构抽取（tree-sitter、文档扫描器）、带证据的 SQLite 图、检索与影响分析。这是 Graphity 所构建的代码基础。
+- **来自 GroundGraph** —— 原生 Rust 的结构抽取（tree-sitter、文档扫描器）、带证据的 SQLite 图、检索与影响分析。这是 Graphity 所构建的代码基础。
 - **来自 Graphify** —— *语义抽取*的概念：用模型从偏叙述性的内容中提取概念与关系。Graphity 以提供方适配器的形式采用这一概念；模型输出始终只是有依据的*候选*，不是事实，并受预算和策略约束。
 
 随后由统一的关系解析器连接代码、文档、需求与测试，增量 delta 引擎只持久化发生变化的部分。目前尚未集成也未审计任何 Graphify 代码或 API；现在只支持通用的本地命令 worker。
 
 ### 分层
 
-<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity：位于 Graphity 基础之上的扩展层，目标是 Graphity 的原位替换。" width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity：位于 GroundGraph 基础之上的扩展层，目标是 GroundGraph 的原位替换。" width="420"></p>
 
-Graphity 构建于 Graphity 基础之上，目标是成为 **Graphity 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。在 crate 与二进制重命名完成之前仍沿用上游名称；原位兼容是目标，尚未经过验证。
+Graphity 构建于 GroundGraph 基础之上，目标是成为 **GroundGraph 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。在 crate 与二进制重命名完成之前仍沿用上游名称；原位兼容是目标，尚未经过验证。
 
 - **Graphity 扩展层** —— 工作区与项目管理、增量 delta 控制器、跨项目关系解析、查询范围与访问控制，以及（规划于 T2）分支/worktree 管理器。
-- **Graphity 基础** —— 核心模型与证据、代码与文档抽取、分析与检索、需求追踪、测试与影响分析。
+- **GroundGraph 基础** —— 核心模型与证据、代码与文档抽取、分析与检索、需求追踪、测试与影响分析。
 - **存储** —— 每个工作区一个 SQLite 知识图谱，带 FTS5 与证据。
 
 接口：CLI 与 MCP 已有；REST 与 SDK 规划于 T3。第一张图把存储写作「SQLite / LadybugDB」；按目前计划，SQLite + FTS5 是唯一权威存储，并未承诺替代图存储。
@@ -139,7 +139,22 @@ Spring Data JPA 继承 CRUD 现在可投影候选表副作用：须有编译器�
 
 ## 安装
 
-Graphity 目前没有已发布的二进制版本，请从源码构建。（上游 Graphity 的发布包是另一个产品，不是 Graphity。）
+### 快速安装（Linux 与 macOS）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh
+```
+
+脚本会下载适用于当前平台（Linux x86_64 或 aarch64、macOS universal）的最新发布包，校验 SHA-256，解压到 `~/.local/opt/graphity/<版本>/`，并把 `graphity` 与 `graphity-mcp` 链接到 `~/.local/bin`。无需 root 权限，也不会修改你的 shell 配置；若 `~/.local/bin` 不在 `PATH` 中，脚本会打印需要添加的内容。运行时数据仍位于 `~/.graphity`，不在安装目录内。不支持 Windows。
+
+可通过参数与环境变量指定版本或安装位置：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v0.2.1
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | GRAPHITY_INSTALL_DIR=/opt/graphity GRAPHITY_BIN_DIR=/usr/local/bin sh
+```
+
+支持 `GRAPHITY_VERSION`、`GRAPHITY_INSTALL_DIR`、`GRAPHITY_BIN_DIR` 与 `GRAPHITY_REPO`；bin 目录中已有、且并非本安装脚本创建的 `graphity` 不会被替换，除非设置 `GRAPHITY_FORCE=1`。把脚本交给 shell 之前请先阅读[安装脚本](scripts/install.sh)，或从 [GitHub Releases](https://github.com/semanggilab/graphity/releases) 下载发布包与 `.sha256` 文件自行校验。
 
 ### 从源码构建
 
@@ -185,7 +200,7 @@ Graphity 也可以作为 Rust 库嵌入到你的应用里。外部应用建议�
 [dependencies]
 anyhow = "1"
 
-# 使用 git 依赖（暂无 crates.io 发布；crate 名称待 graphity-* 重命名）：
+# 使用 git 依赖（暂无 crates.io 发布）：
 graphity-engine = { git = "https://github.com/semanggilab/graphity", package = "graphity-engine" }
 ```
 
@@ -344,7 +359,7 @@ Graphity 构建于 **[GroundGraph](https://github.com/kyanosq/groundgraph)**（T
 
 ## 许可证
 
-采用以下任一许可（二选一，与 Graphity 相同）：
+采用以下任一许可（二选一，与 GroundGraph 相同）：
 
 - Apache License 2.0（[LICENSE-APACHE](LICENSE-APACHE)）
 - MIT 许可（[LICENSE-MIT](LICENSE-MIT)）

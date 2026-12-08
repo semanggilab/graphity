@@ -11,7 +11,7 @@ Graphity menghubungkan kode sumber, dokumen, requirement, konsep, arsitektur, da
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **Bahasa Indonesia**
 
-> **Status: tahap T1, sudah bertag v0.1.0; tidak ada biner terkemas yang didokumentasikan di sini.** Graphity dibangun di atas fondasi Graphity (lihat [Kredit](#kredit-dan-upstream)). Crate, biner CLI (`graphity`, `graphity-mcp`), berkas konfigurasi, dan direktori cache `.groundgraph/` masih memakai nama upstream sampai penggantian nama ke `graphity-*` selesai; contoh perintah di bawah memakai nama yang ada saat ini.
+> **Status: v0.2.x. Biner rilis untuk Linux dan macOS tersedia di [GitHub Releases](https://github.com/semanggilab/graphity/releases).** Graphity dibangun di atas fondasi GroundGraph (lihat [Kredit](#kredit-dan-upstream)). Crate, library, dan executable (`graphity`, `graphity-mcp`) memakai nama Graphity; berkas konfigurasi proyek `.groundgraph.yaml`, direktori cache `.groundgraph/`, dan variabel lingkungan `GROUNDGRAPH_*` masih memakai nama upstream, dan contoh perintah di bawah memakai nama yang ada saat ini.
 
 **Dokumentasi:** lihat [indeks dokumentasi](docs/README.md) untuk semua panduan, ADR, dan dokumen referensi.
 
@@ -67,25 +67,25 @@ Cara membaca (garis solid sudah ada saat ini; garis putus-putus opsional atau di
 - **Normalisasi → resolusi → tulis** — identitas dikanonkan, relasi dan bukti direkonsiliasi (kontradiksi ditandai, bukan digabung), dan satu penulis per workspace melakukan commit atomik beserta pembaruan FTS. Generasi baru diterbitkan hanya setelah commit berhasil.
 - **Query** — hanya membaca snapshot yang sudah di-commit, menerapkan cakupan lebih dulu, dan mengembalikan hasil terbatas beserta kesegaran dan bukti.
 
-### Menggabungkan Graphity dan Graphify
+### Menggabungkan GroundGraph dan Graphify
 
-<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity dibangun di atas Graphity untuk ekstraksi struktural dan mengadopsi konsep ekstraksi semantik dari Graphify." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-1.svg" alt="Graphity dibangun di atas GroundGraph untuk ekstraksi struktural dan mengadopsi konsep ekstraksi semantik dari Graphify." width="420"></p>
 
 Graphity menggabungkan dua gagasan dalam satu mesin:
 
-- **Dari Graphity** — ekstraksi struktural dalam Rust native (tree-sitter, scanner dokumen), graf SQLite yang terhubung dengan bukti, pencarian, dan analisis dampak. Inilah fondasi kode tempat Graphity dibangun.
+- **Dari GroundGraph** — ekstraksi struktural dalam Rust native (tree-sitter, scanner dokumen), graf SQLite yang terhubung dengan bukti, pencarian, dan analisis dampak. Inilah fondasi kode tempat Graphity dibangun.
 - **Dari Graphify** — konsep *ekstraksi semantik*: memakai model untuk mengambil konsep dan relasi dari konten berbentuk prosa. Graphity mengadopsi konsep ini di balik sebuah provider adapter. Keluaran model selalu berupa *kandidat* yang berdasar, bukan fakta, dan berjalan di bawah anggaran serta kebijakan.
 
 Sebuah resolver relasi terpadu lalu menautkan kode, dokumen, requirement, dan tes, sedangkan delta engine inkremental hanya menyimpan apa yang berubah. Belum ada kode atau API Graphify yang diintegrasikan maupun diaudit; saat ini hanya worker perintah lokal generik yang didukung.
 
 ### Lapisan
 
-<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: lapisan ekstensi di atas fondasi Graphity, ditargetkan sebagai pengganti drop-in Graphity." width="420"></p>
+<p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: lapisan ekstensi di atas fondasi GroundGraph, ditargetkan sebagai pengganti drop-in GroundGraph." width="420"></p>
 
-Graphity dibangun di atas fondasi Graphity dan ditargetkan sebagai **pengganti drop-in (drop-in replacement) untuk Graphity**: kemampuan fondasi dipertahankan, lalu lapisan ekstensi Graphity ditambahkan di atasnya. Sebelum penggantian nama crate dan biner selesai, nama upstream masih dipakai, dan kompatibilitas drop-in adalah tujuan, belum klaim yang terverifikasi.
+Graphity dibangun di atas fondasi GroundGraph dan ditargetkan sebagai **pengganti drop-in (drop-in replacement) untuk GroundGraph**: kemampuan fondasi dipertahankan, lalu lapisan ekstensi Graphity ditambahkan di atasnya. Sebelum penggantian nama crate dan biner selesai, nama upstream masih dipakai, dan kompatibilitas drop-in adalah tujuan, belum klaim yang terverifikasi.
 
 - **Graphity Extension Layer** — manajemen workspace dan proyek, delta controller inkremental, resolusi relasi lintas proyek, cakupan query dan kontrol akses, serta (direncanakan, T2) manajer branch/worktree.
-- **Graphity Foundation** — model inti dan bukti, ekstraksi kode dan dokumen, analisis dan pencarian, penelusuran requirement, serta analisis tes dan dampak.
+- **GroundGraph Foundation** — model inti dan bukti, ekstraksi kode dan dokumen, analisis dan pencarian, penelusuran requirement, serta analisis tes dan dampak.
 - **Penyimpanan** — satu knowledge graph SQLite per workspace dengan FTS5 dan bukti.
 
 Antarmuka: CLI dan MCP sudah ada; REST dan SDK direncanakan untuk T3. Diagram pertama menuliskan penyimpanan "SQLite / LadybugDB"; dalam rencana saat ini SQLite + FTS5 adalah satu-satunya penyimpanan otoritatif, dan penyimpanan graf alternatif tidak dijanjikan.
@@ -137,7 +137,22 @@ Lihat [workspace bukti offline](webui/README.md) dan [audit desain beserta batas
 
 ## Instalasi
 
-Graphity belum memiliki rilis biner; bangun dari kode sumber. (Biner rilis Graphity upstream adalah produk berbeda dan bukan Graphity.)
+### Instal cepat (Linux dan macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh
+```
+
+Skrip mengunduh arsip rilis terbaru untuk platform Anda (Linux x86_64 atau aarch64, macOS universal), memverifikasi checksum SHA-256, mengekstraknya ke `~/.local/opt/graphity/<versi>/`, lalu menautkan `graphity` dan `graphity-mcp` ke `~/.local/bin`. Tidak perlu akses root dan tidak pernah mengubah profil shell; jika `~/.local/bin` belum ada di `PATH`, skrip mencetak baris yang perlu ditambahkan. Data runtime tetap di `~/.graphity`, di luar direktori instalasi. Windows tidak didukung.
+
+Pilih versi tertentu, atau ubah lokasi, lewat argumen dan variabel lingkungan:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v0.2.1
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | GRAPHITY_INSTALL_DIR=/opt/graphity GRAPHITY_BIN_DIR=/usr/local/bin sh
+```
+
+Variabel yang didukung: `GRAPHITY_VERSION`, `GRAPHITY_INSTALL_DIR`, `GRAPHITY_BIN_DIR`, dan `GRAPHITY_REPO`. `graphity` yang sudah ada di direktori bin dan tidak dibuat oleh installer ini tidak akan diganti kecuali Anda menetapkan `GRAPHITY_FORCE=1`. Baca [skrip installer](scripts/install.sh) sebelum menyalurkannya ke shell, atau unduh arsip rilis beserta berkas `.sha256` dari [GitHub Releases](https://github.com/semanggilab/graphity/releases) lalu verifikasi sendiri.
 
 ### Build dari kode sumber
 
@@ -289,7 +304,7 @@ crates/
 └── graphity-mcp       # server `graphity-mcp`
 ```
 
-Nama crate masih nama upstream sampai penggantian nama `graphity-*`. `index` menjalankan pass struktural (tree-sitter / Dart) lebih dulu, lalu overlay SCIP opsional mengikat edge presisi ke simbol yang sudah ada.
+`index` menjalankan pass struktural (tree-sitter / Dart) lebih dulu, lalu overlay SCIP opsional mengikat edge presisi ke simbol yang sudah ada.
 
 ## Pengembangan
 
@@ -317,7 +332,7 @@ Graphity dibangun di atas **[GroundGraph](https://github.com/kyanosq/groundgraph
 
 ## Lisensi
 
-Dilisensikan di bawah salah satu dari (sama dengan Graphity):
+Dilisensikan di bawah salah satu dari (sama dengan GroundGraph):
 
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - Lisensi MIT ([LICENSE-MIT](LICENSE-MIT))
