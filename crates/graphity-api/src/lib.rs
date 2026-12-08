@@ -19,13 +19,21 @@ use http::{error_response, read_request, write_response, Response};
 /// 503 instead of growing unbounded (request-limits requirement, T3.08).
 const MAX_CONCURRENT_CONNECTIONS: usize = 32;
 
-/// Bind, accept and serve until the listener errors. Blocks the caller.
+/// Bind, print the bound address and serve until the listener errors.
 pub fn serve(state: Arc<AppState>, listen: &str) -> std::io::Result<()> {
     let listener = std::net::TcpListener::bind(listen)?;
     // Print the ACTUAL bound address: with port 0 the OS picks a free port,
     // which tests and scripts discover from this line.
     let bound = listener.local_addr()?;
     eprintln!("graphity-api listening on {bound}");
+    serve_listener(listener, state)
+}
+
+/// Serve on a pre-bound listener (tests and embedding hosts pick the port).
+pub fn serve_listener(
+    listener: std::net::TcpListener,
+    state: Arc<AppState>,
+) -> std::io::Result<()> {
     let in_flight = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         let mut stream = match stream {

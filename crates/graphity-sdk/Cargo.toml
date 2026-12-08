@@ -1,0 +1,22 @@
+[package]
+name = "graphity-sdk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Official Rust client for the Graphity REST API (T3.09)."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+graphity-api = { package = "graphity-api", path = "../graphity-api", version = "0.2.0" }
+graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.2.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.0" }
+tempfile = "3"
+
+[lints]
+workspace = true
