@@ -116,7 +116,7 @@ enum LineOutcome {
 fn read_line_bounded<R: Read + Send + 'static>(
     mut reader: R,
     cap: usize,
-    tx: mpsc::Sender<LineOutcome>,
+    tx: mpsc::SyncSender<LineOutcome>,
 ) {
     let mut byte = [0u8; 1];
     loop {
@@ -141,9 +141,8 @@ fn read_line_bounded<R: Read + Send + 'static>(
                     buf.push(byte[0]);
                     if buf.len() > cap {
                         let _ = tx.send(LineOutcome::Cap(cap));
-                        // Drain the rest so the provider is not blocked on a
-                        // full pipe while the host is tearing the session down.
-                        let _ = reader.read_to_end(&mut Vec::new());
+                        // Closing the pipe prevents an untrusted provider from
+                        // forcing unbounded allocation after the limit.
                         return;
                     }
                 }
@@ -214,7 +213,7 @@ impl ProviderSession {
             });
         }
 
-        let (tx, rx) = mpsc::channel();
+        let (tx, rx) = mpsc::sync_channel(1);
         if let Some(out) = stdout {
             std::thread::spawn(move || read_line_bounded(out, line_cap, tx));
         } else {
@@ -544,8 +543,76 @@ mod tests {
     use super::*;
 
     #[test]
+    fn unsolicited_lines_are_bounded_and_reader_stops_when_session_drops() {
+        struct FloodReader {
+            read: usize,
+            second_line: mpsc::Sender<()>,
+            count: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        }
+        impl Read for FloodReader {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                if buf.is_empty() {
+                    return Ok(0);
+                }
+                buf[0] = if self.read & 1 == 0 { b'x' } else { b'\n' };
+                self.read += 1;
+                self.count
+                    .store(self.read, std::sync::atomic::Ordering::Relaxed);
+                if self.read == 4 {
+                    let _ = self.second_line.send(());
+                }
+                Ok(1)
+            }
+        }
+        let (notice_tx, notice_rx) = mpsc::channel();
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let reader = FloodReader {
+            read: 0,
+            second_line: notice_tx,
+            count: count.clone(),
+        };
+        let (tx, rx) = mpsc::sync_channel(1);
+        let thread = std::thread::spawn(move || read_line_bounded(reader, 16, tx));
+        notice_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        drop(rx);
+        thread.join().unwrap();
+        assert_eq!(count.load(std::sync::atomic::Ordering::Relaxed), 4);
+    }
+
+    #[test]
+    fn oversized_reply_stops_reading_at_the_limit() {
+        struct CountingReader {
+            bytes_read: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+            remaining: usize,
+        }
+        impl Read for CountingReader {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                let n = buf.len().min(self.remaining);
+                buf[..n].fill(b'x');
+                self.remaining -= n;
+                self.bytes_read
+                    .fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+                Ok(n)
+            }
+        }
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let reader = CountingReader {
+            bytes_read: count.clone(),
+            remaining: 1_000_000,
+        };
+        let (tx, rx) = mpsc::sync_channel(1);
+        let thread = std::thread::spawn(move || read_line_bounded(reader, 16, tx));
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(2)).unwrap(),
+            LineOutcome::Cap(16)
+        );
+        thread.join().unwrap();
+        assert_eq!(count.load(std::sync::atomic::Ordering::Relaxed), 17);
+    }
+
+    #[test]
     fn bounded_reader_reports_oversized_lines_as_cap_errors() {
-        let (tx, rx) = mpsc::channel();
+        let (tx, rx) = mpsc::sync_channel(1);
         std::thread::spawn(move || read_line_bounded(std::io::repeat(b'x'), 16, tx));
         match rx.recv_timeout(Duration::from_secs(2)) {
             Ok(LineOutcome::Cap(cap)) => assert_eq!(cap, 16),
@@ -555,7 +622,7 @@ mod tests {
 
     #[test]
     fn bounded_reader_passes_through_normal_lines_and_detects_eof() {
-        let (tx, rx) = mpsc::channel();
+        let (tx, rx) = mpsc::sync_channel(1);
         let data: &'static [u8] = b"hello\n";
         std::thread::spawn(move || read_line_bounded(data, 64, tx));
         assert_eq!(
@@ -563,7 +630,7 @@ mod tests {
             LineOutcome::Line("hello".into())
         );
         // The reader returns after the first line; a fresh reader sees EOF.
-        let (tx2, rx2) = mpsc::channel();
+        let (tx2, rx2) = mpsc::sync_channel(1);
         std::thread::spawn(move || read_line_bounded(std::io::empty(), 64, tx2));
         assert_eq!(
             rx2.recv_timeout(Duration::from_secs(2)).unwrap(),
