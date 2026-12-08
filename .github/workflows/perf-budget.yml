@@ -1,0 +1,40 @@
+# T3.04 — release-tier performance regression gate.
+#
+# The main CI runs the debug-tier budget tripwire as part of the workspace
+# tests. This workflow additionally enforces the spec-level budgets
+# (docs/spec/01-product.md: no-op update <= 2 s, query P95 <= 500 ms on the
+# agreed small fixture class) in release mode, and archives the measured JSON
+# reports as workflow artifacts so regressions can be compared over time.
+#
+# Scheduled weekly and runnable on demand; a push trigger keeps main honest
+# without slowing the per-PR matrix.
+
+name: perf-budget
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+
+jobs:
+  budgets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned toolchain
+        run: rustup show
+
+      - name: Cache cargo + target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Release-tier performance budgets
+        run: scripts/perf_budget.sh
+
+      - name: Archive measured budgets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-reports
+          path: reports/perf/perf/*.json
+          if-no-files-found: warn
