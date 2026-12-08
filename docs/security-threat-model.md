@@ -1,12 +1,12 @@
 # Security threat model and hardening controls (T3.02 / R20)
 
-Status: v1.0 control mapping for the Graphity 1.0 release. This document maps
+Status: draft control inventory; T3.02 and the Graphity 1.0 release gate are
+not complete. This document maps
 the threats in `docs/spec/06-security-operations.md` to the concrete controls
 shipped in the repository, records the release supply-chain steps, and states
-the IP-protection position. It is a factual control inventory — **it makes no
-IP-protection score or guarantee claim**; the specification explicitly defers
-the 14-vector IP hardening matrix to a separate deliverable only if product
-policy requires it.
+the IP-protection position. It makes no IP-protection score or guarantee claim.
+The required 14-path IP assessment and owner-approved policy remain release
+gates; they have not been demonstrated by this inventory.
 
 ## 1. Threat → control mapping
 
@@ -20,27 +20,31 @@ policy requires it.
 | DB corruption | Single-writer bulk transactions (all-or-nothing ingest), consistent `VACUUM INTO` backups under writer locks, checksummed bundles, restore only into fresh homes, retention keeping N verified bundles | `store::backup` (T1.12), `apply_backup_retention` (T3.03), `t1_12a_backup.rs`, `t3_03a_backup_observability.rs` restore drill |
 | Supply chain | Pinned toolchain (`rust-toolchain.toml`), committed `Cargo.lock`, `--locked` everywhere, `cargo deny` (licenses/advisories/bans) and `cargo audit` in the gate and CI, SBOM generation from the locked graph | `scripts/sbom.sh`, `deny.toml`, gate `cargo-deny`/`cargo-audit` steps, `docs/audit/evidence/gates/*` |
 | Signed releases | `scripts/release_manifest.sh` emits `SHA256SUMS` over release artifacts and signs them with minisign or gpg when a tool+key exist; unsigned manifests are recorded as unsigned, never faked | `scripts/release_manifest.sh`; packaging workflows under `.github/workflows` record the produced manifest |
-| Provider over-privilege | Versioned provider manifests with declared permissions (`external`, `network`, `filesystem` scope); unknown capabilities/fields rejected; external providers denied unless workspace policy opts in | `provider_manifest.rs`, `t3_01b_providers.rs` permission tests |
+| Provider over-privilege | Versioned provider manifests declare permissions; unknown capabilities/fields are rejected and providers declaring themselves external require policy opt-in. Network and filesystem declarations are not sandbox-enforced | `provider_manifest.rs`, `t3_01b_providers.rs` permission tests |
 | Unauthorized local access | Workspace homes, bundles and restored homes are created 0700/0600 | `t3_02a_hardening.rs` permission assertions |
 
 ## 2. Residual risks (explicit)
 
 - Redaction is pattern-based: credential shapes not in the list can pass into
   diagnostics. It reduces but does not eliminate disclosure risk.
-- External providers declared `network: true` are recorded but network access
-  is not blocked at the socket level by Graphity; host-level sandboxing (seccomp,
-  macOS sandbox-exec) remains the operator's hardening layer.
+- Provider network and filesystem permissions are declarations, not enforced
+  sandbox boundaries. A worker can have ambient access regardless of a
+  `network: false` or `filesystem: none` declaration. Host-level isolation
+  is required, and enforcement and adverse tests remain outstanding.
 - Local SQLite files are owner-readable only by creation mode; operators on
   shared hosts must still restrict host accounts.
 
 ## 3. IP protection position
 
 Graphity keeps source originals authoritative on the operator's machine and
-indexes them locally; nothing is uploaded without an explicit external
-provider policy. This is **not** a guarantee that indexed content cannot be
+indexes them locally. Providers that declare themselves external require an
+explicit policy, but an unsandboxed worker can bypass that declaration. This
+is **not** a guarantee that indexed content cannot be
 extracted by a local operator, an external provider the operator opts into, or
-a compromised host. No resistance score is claimed here; measuring IP
-extraction resistance is a separate deliverable per the product specification.
+a compromised host. No resistance score is claimed here. The required
+assessment must establish
+at least 7/10 for each of the 14 paths and each supported configuration before
+the affected release profile can pass its IP gate.
 
 ## 4. Release checklist (supply chain)
 
