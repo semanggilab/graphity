@@ -79,6 +79,9 @@ pub struct IndexOptions {
     pub include_docs: bool,
     pub include_code: bool,
     pub include_links: bool,
+    /// T3.03 job-metrics origin: `manual` (CLI), `watch`, `mcp`, `api` or
+    /// `scheduled`. Recorded in `index_job` without any content.
+    pub origin: String,
 }
 
 impl IndexOptions {
@@ -88,6 +91,7 @@ impl IndexOptions {
             include_docs: true,
             include_code: true,
             include_links: true,
+            origin: "manual".into(),
         }
     }
 
@@ -97,7 +101,14 @@ impl IndexOptions {
             include_docs: true,
             include_code: false,
             include_links: false,
+            origin: "manual".into(),
         }
+    }
+
+    /// Set the job-metrics origin (builder style).
+    pub fn with_origin(mut self, origin: impl Into<String>) -> Self {
+        self.origin = origin.into();
+        self
     }
 }
 
@@ -265,7 +276,52 @@ pub fn index_repository(options: IndexOptions) -> EngineResult<IndexResult> {
 /// `sink` (issues.md #231). The CLI passes an `indicatif` sink so a TTY gets
 /// a spinner; library callers usually want [`index_repository`] with its
 /// no-op default.
+///
+/// T3.03: the run is recorded as one scoped job row (`index_job`) in the
+/// workspace graph database — status, origin and a bounded, content-free
+/// error ledger. Metrics failures never abort indexing; index failures are
+/// still recorded as `failed` jobs even though the ingest rolled back.
 pub fn index_repository_with_progress(
+    options: IndexOptions,
+    sink: &mut dyn crate::progress::ProgressSink,
+) -> EngineResult<IndexResult> {
+    let db_path = load_config(&options.repo_root)
+        .and_then(|config| resolve_storage_path(&options.repo_root, &config))
+        .ok();
+    let job_id = db_path
+        .as_ref()
+        .and_then(|path| graphity_store::job_metrics::begin_index_job(path, &options.origin).ok());
+    let outcome = index_run(options, sink);
+    if let (Some(path), Some(job_id)) = (&db_path, &job_id) {
+        match &outcome {
+            Ok(result) => {
+                let status = if result.partial_failures.is_empty() {
+                    graphity_store::job_metrics::JobStatus::Complete
+                } else {
+                    graphity_store::job_metrics::JobStatus::Partial
+                };
+                let errors: Vec<(String, String)> = result
+                    .partial_failures
+                    .iter()
+                    .map(|f| (f.indexer.clone(), f.reason.clone()))
+                    .collect();
+                let _ =
+                    graphity_store::job_metrics::finish_index_job(path, job_id, status, &errors);
+            }
+            Err(e) => {
+                let _ = graphity_store::job_metrics::finish_index_job(
+                    path,
+                    job_id,
+                    graphity_store::job_metrics::JobStatus::Failed,
+                    &[(format!("{:?}", e.kind()), e.to_string())],
+                );
+            }
+        }
+    }
+    outcome
+}
+
+fn index_run(
     options: IndexOptions,
     sink: &mut dyn crate::progress::ProgressSink,
 ) -> EngineResult<IndexResult> {

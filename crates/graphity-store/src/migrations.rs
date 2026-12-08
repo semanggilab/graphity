@@ -66,6 +66,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 12,
         sql: include_str!("./migrations_sql/012_snapshot.sql"),
     },
+    Migration {
+        version: 13,
+        sql: include_str!("./migrations_sql/013_job_metrics.sql"),
+    },
 ];
 
 pub(crate) fn apply_all(conn: &mut Connection) -> StoreResult<()> {
@@ -240,7 +244,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+            (1..=i32::try_from(MIGRATIONS.len()).unwrap()).collect::<Vec<i32>>()
         );
         assert!(
             table_exists(&conn, "node_fts"),
@@ -251,7 +255,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+            (1..=i32::try_from(MIGRATIONS.len()).unwrap()).collect::<Vec<i32>>()
         );
     }
 
@@ -395,7 +399,7 @@ mod tests {
             let conn = Connection::open(&db).unwrap();
             assert_eq!(
                 applied_versions(&conn),
-                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                (1..=i32::try_from(MIGRATIONS.len()).unwrap()).collect::<Vec<i32>>(),
                 "round {round}"
             );
             assert!(table_exists(&conn, "node_fts"), "round {round}");
@@ -477,7 +481,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            (1..=i32::try_from(MIGRATIONS.len()).unwrap()).collect::<Vec<i32>>(),
             "005 must be recorded"
         );
 
@@ -522,7 +526,7 @@ mod tests {
         apply_list(&mut conn, MIGRATIONS).unwrap();
         assert_eq!(
             applied_versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+            (1..=i32::try_from(MIGRATIONS.len()).unwrap()).collect::<Vec<i32>>()
         );
         assert!(!column_exists(&conn, "nodes", "source_hash"));
         assert!(column_exists(&conn, "nodes", "source_id"));

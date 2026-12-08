@@ -58,6 +58,11 @@ enum Commands {
     Context(ContextArgs),
     /// Bridge AI candidate links into the confirmed graph.
     Connect(ConnectArgs),
+    /// Index job metrics (T3.03): status, origin, scoped errors. Reads the
+    /// repo-local graph database, or `--workspace` for a registry workspace.
+    Jobs(JobsArgs),
+    /// Operations audit trail (T3.03): identifiers only, newest first.
+    Audit(AuditArgs),
     /// Export the current graph store to a portable bundle.
     Export(ExportArgs),
     /// Render the graph as JSON, Mermaid, or self-contained HTML.
@@ -483,11 +488,42 @@ enum SourceAction {
 }
 
 #[derive(Debug, clap::Args)]
+struct JobsArgs {
+    /// List a registry-scoped workspace graph database instead of the
+    /// repo-local one.
+    #[arg(long)]
+    workspace: Option<String>,
+    #[arg(long)]
+    registry: Option<PathBuf>,
+    #[arg(long, default_value_t = 20)]
+    limit: usize,
+    /// Machine-readable JSON output.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, clap::Args)]
+struct AuditArgs {
+    #[arg(long)]
+    registry: Option<PathBuf>,
+    #[arg(long, default_value_t = 50)]
+    limit: usize,
+    /// Machine-readable JSON output.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, clap::Args)]
 struct BackupArgs {
     #[arg(long)]
     workspace: String,
     #[arg(long)]
     registry: Option<PathBuf>,
+    /// T3.03: after the backup, keep only the `N` newest bundles of this
+    /// workspace inside the bundle's parent directory. Older bundles are
+    /// removed only when they carry a valid manifest for this workspace.
+    #[arg(long)]
+    retention: Option<usize>,
     destination: PathBuf,
 }
 
@@ -1524,6 +1560,8 @@ fn command_name(command: &Commands) -> &'static str {
         Commands::SuggestTests(_) => "suggest-tests",
         Commands::FeaturePack(_) => "feature-pack",
         Commands::Stats(_) => "stats",
+        Commands::Jobs(_) => "jobs",
+        Commands::Audit(_) => "audit",
         Commands::Trace(_) => "trace",
         Commands::Effects(_) => "effects",
         Commands::Writers(_) => "writers",
@@ -1989,9 +2027,16 @@ fn dispatch(cli: Cli) -> Result<u8> {
         Commands::Snapshot(args) => commands::snapshot::run(args.action).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Backup(args) => {
             let registry_path = match args.registry { Some(path) => path, None => commands::ingest::default_registry()? };
-            let registry = graphity_store::registry::Registry::open_read_only(registry_path)?;
+            let registry = graphity_store::registry::Registry::open_read_only(&registry_path)?;
             graphity_store::backup::backup_workspace(&registry, &args.workspace, &args.destination)?;
             println!("Backup created at {}", args.destination.display());
+            if let Some(keep) = args.retention {
+                let workspace = registry.resolve_workspace(&args.workspace)?;
+                let root = args.destination.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from("."));
+                let removed = graphity_store::backup::apply_backup_retention(&root, &workspace.id, keep)?;
+                println!("Retention: kept newest {keep}, removed {} old bundle(s)", removed.len());
+                for path in removed { println!("  removed {}", path.display()); }
+            }
             Ok(exit_code::EXIT_SUCCESS)
         },
         Commands::Restore(args) => {
@@ -2041,6 +2086,20 @@ fn dispatch(cli: Cli) -> Result<u8> {
             repo_root: cli.repo_root.clone(),
             json: args.json,
             reset: args.reset,
+        })
+        .map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Jobs(args) => commands::ops::jobs(commands::ops::JobsArgs {
+            repo_root: cli.repo_root.clone(),
+            workspace: args.workspace,
+            registry: args.registry,
+            limit: args.limit,
+            json: args.json,
+        })
+        .map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Audit(args) => commands::ops::audit(commands::ops::AuditArgs {
+            registry: args.registry,
+            limit: args.limit,
+            json: args.json,
         })
         .map(|()| exit_code::EXIT_SUCCESS),
         Commands::Trace(args) => commands::trace::run(commands::trace::TraceRunArgs {

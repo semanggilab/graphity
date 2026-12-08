@@ -238,6 +238,22 @@ pub fn backup_workspace(registry: &Registry, selector: &str, destination: &Path)
         let mut output = private_file(&dest.join("manifest.json"))?;
         output.write_all(&serde_json::to_vec(&manifest)?)?;
         output.sync_all()?;
+        // T3.03: the backup event joins the same locked transaction, so a
+        // bundle cannot exist without its audit record (and vice versa).
+        let audited: bool = registry_lock
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='audit_event')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap_or(false);
+        if audited {
+            registry_lock.execute(
+                "INSERT INTO audit_event (action, target, outcome) VALUES ('backup', ?1, 'ok')",
+                [&locked_path],
+            )?;
+        }
+        registry_lock.execute_batch("COMMIT")?;
         Ok(())
     })();
     if operation.is_err() {
@@ -327,6 +343,83 @@ pub fn restore_workspace_backup(bundle: &Path, destination: &Path) -> Result<()>
     })();
     if operation.is_err() {
         let _ = fs::remove_dir_all(&dest);
+    } else {
+        // T3.03: the restored home carries its own restore audit record.
+        // Legacy bundles (pre-013) have no audit table; the event is skipped
+        // rather than failing an otherwise verified restore.
+        if let Ok(conn) = Connection::open_with_flags(
+            dest.join("registry.sqlite"),
+            OpenFlags::SQLITE_OPEN_READ_WRITE,
+        ) {
+            let audited: bool = conn
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='audit_event')",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap_or(false);
+            if audited {
+                let _ = conn.execute(
+                    "INSERT INTO audit_event (action, target, outcome) VALUES ('restore', ?1, 'ok')",
+                    [bundle.display().to_string()],
+                );
+            }
+        }
     }
     operation
+}
+
+/// T3.03 retention: keep the `keep` newest backup bundles of one workspace in
+/// `backup_root` and remove the older ones. Only directories carrying a valid
+/// `manifest.json` for this exact workspace (plus both database files) are
+/// ever removed; everything else — sources, foreign bundles, junk — is left
+/// untouched. Returns the removed bundle paths (oldest first).
+pub fn apply_backup_retention(
+    backup_root: &Path,
+    workspace_id: &str,
+    keep: usize,
+) -> Result<Vec<PathBuf>> {
+    if keep == 0 {
+        bail!("retention must keep at least one backup");
+    }
+    let mut candidates: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    for entry in fs::read_dir(backup_root)? {
+        let entry = entry?;
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if !meta.is_dir() || meta.file_type().is_symlink() {
+            continue;
+        }
+        let manifest_path = path.join("manifest.json");
+        let Ok(manifest_bytes) = fs::read(&manifest_path) else {
+            continue;
+        };
+        if manifest_bytes.len() > 4096 {
+            continue;
+        }
+        let Ok(manifest) = serde_json::from_slice::<Manifest>(&manifest_bytes) else {
+            continue;
+        };
+        if manifest.version != 1 || manifest.workspace_id != workspace_id {
+            continue;
+        }
+        // Only complete-looking bundles are retention candidates.
+        if !path.join("registry.sqlite").is_file() || !path.join("graph.sqlite").is_file() {
+            continue;
+        }
+        let mtime = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        candidates.push((mtime, path));
+    }
+    candidates.sort_by_key(|(mtime, _)| std::cmp::Reverse(*mtime)); // newest first
+    let mut removed = Vec::new();
+    for (_, path) in candidates.into_iter().skip(keep) {
+        fs::remove_dir_all(&path)?;
+        removed.push(path);
+    }
+    Ok(removed)
 }

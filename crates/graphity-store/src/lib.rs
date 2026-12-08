@@ -7,6 +7,7 @@
 
 pub mod backup;
 mod incremental;
+pub mod job_metrics;
 mod migrations;
 pub mod reconciliation;
 pub mod registry;

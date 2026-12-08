@@ -26,6 +26,7 @@ pub mod install;
 pub mod init;
 pub mod logic;
 pub mod orchestrate;
+pub mod ops;
 pub mod output;
 pub mod port_coverage;
 pub mod propose;

@@ -21,6 +21,10 @@ const REGISTRY_MIGRATIONS: &[Migration] = &[
         version: 2,
         sql: include_str!("./registry_sql/002_source_view.sql"),
     },
+    Migration {
+        version: 3,
+        sql: include_str!("./registry_sql/003_audit.sql"),
+    },
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -59,6 +63,17 @@ pub enum RegistryError {
 }
 
 pub type RegistryResult<T> = Result<T, RegistryError>;
+
+/// One operations audit record (T3.03): identifiers and outcome only.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AuditEvent {
+    pub seq: i64,
+    pub ts: String,
+    pub actor: String,
+    pub action: String,
+    pub target: String,
+    pub outcome: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Workspace {
@@ -193,7 +208,7 @@ fn non_empty_name(name: &str) -> RegistryResult<()> {
 }
 
 /// Random (version 4, RFC 4122 variant) UUID.
-fn new_uuid() -> RegistryResult<String> {
+pub(crate) fn new_uuid() -> RegistryResult<String> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b).map_err(|e| RegistryError::Io {
         path: "<random>".into(),
@@ -348,8 +363,12 @@ impl Registry {
     pub fn open_read_only(path: impl AsRef<Path>) -> RegistryResult<Self> {
         let path = path.as_ref().to_path_buf();
         let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let expected_max = REGISTRY_MIGRATIONS.len();
         let supported: bool = conn.query_row(
-            "SELECT COUNT(*)>=1 AND MIN(version)=1 AND MAX(version)=COUNT(*) AND MAX(version)<=2 FROM schema_version",
+            &format!(
+                "SELECT COUNT(*)>=1 AND MIN(version)=1 AND MAX(version)=COUNT(*) \
+                 AND MAX(version)<={expected_max} FROM schema_version"
+            ),
             [],
             |r| r.get(0),
         )?;
@@ -387,6 +406,7 @@ impl Registry {
             "INSERT INTO workspace (workspace_id, slug, name, db_path) VALUES (?1,?2,?3,?4)",
             params![id, slug, name, db_path],
         )?;
+        self.record_audit("workspace.create", &id)?;
         self.resolve_workspace(&id)
     }
 
@@ -447,6 +467,7 @@ impl Registry {
             "UPDATE workspace SET slug=?1 WHERE workspace_id=?2",
             params![new_slug, ws.id],
         )?;
+        self.record_audit("workspace.rename", &ws.id)?;
         self.resolve_workspace(&ws.id)
     }
 
@@ -536,6 +557,7 @@ impl Registry {
             "INSERT INTO project (project_id, workspace_id, slug, name) VALUES (?1,?2,?3,?4)",
             params![id, ws.id, slug, name],
         )?;
+        self.record_audit("project.add", &id)?;
         self.resolve_project(&ws.id, &id)
     }
 
@@ -625,6 +647,7 @@ impl Registry {
         }
         self.conn
             .execute("DELETE FROM project WHERE project_id=?1", params![p.id])?;
+        self.record_audit("project.remove", &p.id)?;
         Ok(())
     }
 
@@ -691,6 +714,7 @@ impl Registry {
              VALUES (?1,?2,?3,?4,?5,?6)",
             params![id, ws.id, project_id, slug, root_str, kind.as_str()],
         )?;
+        self.record_audit("source.add", &id)?;
         self.resolve_source(&ws.id, &id)
     }
 
@@ -782,6 +806,7 @@ impl Registry {
             "UPDATE source SET slug=?1 WHERE source_id=?2",
             params![new_slug, s.id],
         )?;
+        self.record_audit("source.rename", &s.id)?;
         self.resolve_source(&s.workspace_id, &s.id)
     }
 
@@ -796,6 +821,7 @@ impl Registry {
             "UPDATE source SET enabled=?1 WHERE source_id=?2",
             params![i64::from(enabled), s.id],
         )?;
+        self.record_audit("source.set_enabled", &s.id)?;
         self.resolve_source(&s.workspace_id, &s.id)
     }
 
@@ -827,6 +853,7 @@ impl Registry {
         }
         self.conn
             .execute("DELETE FROM source WHERE source_id=?1", params![s.id])?;
+        self.record_audit("source.remove", &s.id)?;
         Ok(())
     }
 
@@ -836,6 +863,46 @@ impl Registry {
             [],
             |r| r.get(0),
         )?)
+    }
+
+    /// T3.03 — append an operations audit event. Targets are identifiers
+    /// (ids/slugs/bundle paths), never source content. Failing to record the
+    /// event fails the operation: an unauditable mutation must not happen.
+    pub fn record_audit(&mut self, action: &str, target: &str) -> RegistryResult<()> {
+        self.conn.execute(
+            "INSERT INTO audit_event (action, target, outcome) VALUES (?1, ?2, 'ok')",
+            params![action, target],
+        )?;
+        Ok(())
+    }
+
+    /// Most recent audit events, newest first.
+    pub fn list_audit(&self, limit: usize) -> RegistryResult<Vec<AuditEvent>> {
+        let limit = limit.clamp(1, 500);
+        let mut stmt = self.conn.prepare(
+            "SELECT seq, ts, actor, action, target, outcome
+             FROM audit_event ORDER BY seq DESC LIMIT ?1",
+        )?;
+        let rows = stmt
+            .query_map(
+                params![i64::try_from(limit).map_err(|_| RegistryError::Invalid {
+                    what: "limit",
+                    value: limit.to_string(),
+                    reason: "exceeds i64".into(),
+                })?],
+                |r| {
+                    Ok(AuditEvent {
+                        seq: r.get(0)?,
+                        ts: r.get(1)?,
+                        actor: r.get(2)?,
+                        action: r.get(3)?,
+                        target: r.get(4)?,
+                        outcome: r.get(5)?,
+                    })
+                },
+            )?
+            .collect::<Result<_, _>>()?;
+        Ok(rows)
     }
 
     /// Register `root` as a revision view of `base` (T2.03): a Git linked
@@ -1084,7 +1151,10 @@ mod tests {
         let writer = super::Registry::open(&path).unwrap();
         writer
             .conn
-            .execute("INSERT INTO schema_version(version) VALUES(3)", [])
+            .execute(
+                "INSERT INTO schema_version(version) VALUES(?1)",
+                [i64::try_from(REGISTRY_MIGRATIONS.len() + 1).unwrap()],
+            )
             .unwrap();
         drop(writer);
         assert!(super::Registry::open_read_only(&path).is_err());
