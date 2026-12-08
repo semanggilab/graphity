@@ -83,10 +83,11 @@ behavior, not completed work.
 
 ## Naming status
 
-The product is Graphity. Crates (`groundgraph-*`), binaries (`graphity`,
-`graphity-mcp`), environment variables (`GROUNDGRAPH_*`) and the
-`.groundgraph*` names are still the upstream ones until the planned `graphity-*`
-rename. New workspace-level settings use `GRAPHITY_*`.
+The product is Graphity. Crates (`graphity-*`), libraries (`graphity_*`) and
+binaries (`graphity`, `graphity-mcp`) use the Graphity name (ADR-010). The
+environment variables (`GROUNDGRAPH_*`), the `.groundgraph*` project files and
+directories, and the Dart analyzer tool still carry the upstream name until a
+separate decision renames them. New workspace-level settings use `GRAPHITY_*`.
 
 ## Related documents
 
