@@ -42,6 +42,7 @@ while IFS= read -r line; do
         reject) printf '%s\n' '{"op":"reject","reason":"not accepting work"}';;
         garbage) printf '%s\n' 'this is not json at all';;
         silent) sleep 30;;
+        blockedstdin) printf '%s\n' '{"capabilities":["semantic-extraction"],"op":"ready","protocol_version":1,"provider":"sample","version":"1.0.0"}'; sleep 4; exit 0;;
         *) printf '%s\n' '{"capabilities":["semantic-extraction"],"op":"ready","protocol_version":1,"provider":"sample","version":"1.0.0"}';;
       esac;;
     *'"op":"extract"'*)
@@ -388,6 +389,27 @@ fn unresponsive_provider_times_out_within_the_deadline() {
     assert!(
         started.elapsed() < Duration::from_secs(6),
         "timeout must be bounded, took {:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn provider_that_stops_reading_stdin_cannot_block_the_deadline() {
+    let fx = Fixture::new("blockedstdin");
+    let started = Instant::now();
+    let mut session = ProviderSession::open(
+        &fx.manifest(),
+        &["semantic-extraction"],
+        Duration::from_secs(1),
+    )
+    .unwrap();
+    let err = session
+        .extract("request", &"x".repeat(1024 * 1024), 1024)
+        .unwrap_err();
+    assert!(matches!(err, ProtocolError::TimedOut), "{err}");
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "took {:?}",
         started.elapsed()
     );
 }

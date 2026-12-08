@@ -294,16 +294,32 @@ impl ProviderSession {
         if Instant::now() >= self.deadline {
             return Err(ProtocolError::TimedOut);
         }
-        let stdin = self
+        let mut stdin = self
             .stdin
-            .as_mut()
+            .take()
             .ok_or_else(|| ProtocolError::Shutdown("stdin already closed".into()))?;
-        writeln!(stdin, "{line}")
-            .map_err(|e| ProtocolError::Shutdown(format!("write failed: {e}")))?;
-        stdin
-            .flush()
-            .map_err(|e| ProtocolError::Shutdown(format!("flush failed: {e}")))?;
-        Ok(())
+        let payload = line.to_owned();
+        let (tx, rx) = mpsc::sync_channel(1);
+        std::thread::spawn(move || {
+            let result = writeln!(stdin, "{payload}").and_then(|()| stdin.flush());
+            let _ = tx.send((stdin, result));
+        });
+        let budget = self.deadline.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(budget) {
+            Ok((stdin, result)) => {
+                self.stdin = Some(stdin);
+                result.map_err(|e| ProtocolError::Shutdown(format!("write failed: {e}")))
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                // Terminate the provider process group to close its stdin pipe
+                // and unblock the writer when no other process holds the pipe.
+                self.reaped = kill_and_reap(&mut self.child, Duration::from_secs(2));
+                Err(ProtocolError::TimedOut)
+            }
+            Err(RecvTimeoutError::Disconnected) => Err(ProtocolError::Shutdown(
+                "provider stdin writer terminated unexpectedly".into(),
+            )),
+        }
     }
 
     fn read_line(&mut self) -> Result<String, ProtocolError> {
