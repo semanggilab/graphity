@@ -33,10 +33,19 @@ jobs:
       # clippy). `rustup show` installs and selects it on the runner so CI uses
       # the same toolchain as developers — no silent lint drift.
       # The self-hosted macOS runner service does not always inherit the login
-      # shell PATH (rustup then fails with exit 127); make the rustup/cargo proxy
-      # directory explicit. A no-op on GitHub-hosted Linux.
-      - name: Put cargo bin on PATH
-        run: echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      # shell PATH (rustup then fails with exit 127). Add the usual rustup/cargo
+      # locations (rustup.rs, Homebrew on Apple silicon and Intel) and print what
+      # was found so a failure is diagnosable from the log. Harmless elsewhere.
+      - name: Put rustup on PATH
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/opt/rustup/bin /opt/homebrew/bin /usr/local/opt/rustup/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
+          echo "HOME=$HOME"
+          echo "PATH=$PATH"
+          command -v rustup || echo "rustup not on the service PATH (extra directories apply from the next step)"
+          ls -d "$HOME"/.cargo/bin/rustup /opt/homebrew/opt/rustup/bin/rustup /opt/homebrew/bin/rustup /usr/local/bin/rustup 2>&1 || true
 
       - name: Install pinned toolchain
         run: rustup show
