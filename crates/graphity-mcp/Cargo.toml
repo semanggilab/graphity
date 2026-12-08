@@ -16,9 +16,9 @@ name = "graphity_mcp"
 path = "src/lib.rs"
 
 [dependencies]
-graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.2.1" }
-graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.1" }
-graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.2.1" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.2.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.0" }
+graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.2.0" }
 anyhow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

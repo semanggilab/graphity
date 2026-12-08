@@ -11,11 +11,11 @@ description = "Graphity engine: config, indexing, slice, impact, checks, context
 name = "graphity_engine"
 
 [dependencies]
-graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.2.1" }
-graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.1" }
-graphity-lang-dart = { package = "graphity-lang-dart", path = "../graphity-lang-dart", version = "0.2.1" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.2.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.0" }
+graphity-lang-dart = { package = "graphity-lang-dart", path = "../graphity-lang-dart", version = "0.2.0" }
 # T3.02.A — OS enforcement of declared provider permissions.
-graphity-sandbox = { package = "graphity-sandbox", path = "../graphity-sandbox", version = "0.2.1" }
+graphity-sandbox = { package = "graphity-sandbox", path = "../graphity-sandbox", version = "0.2.0" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
