@@ -103,11 +103,24 @@ impl Adversary {
     }
 
     fn session(&self) -> Result<ProviderSession, ProtocolError> {
-        ProviderSession::open(
-            &self.manifest(),
-            &["semantic-extraction"],
-            Duration::from_secs(5),
-        )
+        // Tests run in parallel threads: another thread forking while this
+        // fixture's script file was still open for writing makes exec fail
+        // with ETXTBSY ("Text file busy"). That is a fixture race, not a
+        // provider fault, so retry briefly before reporting a spawn failure.
+        let manifest = self.manifest();
+        let mut attempts = 0;
+        loop {
+            match ProviderSession::open(&manifest, &["semantic-extraction"], Duration::from_secs(5))
+            {
+                Err(ProtocolError::Spawn(msg))
+                    if msg.contains("Text file busy") && attempts < 40 =>
+                {
+                    attempts += 1;
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+                other => return other,
+            }
+        }
     }
 }
 
