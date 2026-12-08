@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "graphity-cli"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "graphity-core"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -735,7 +735,7 @@ dependencies = [
 
 [[package]]
 name = "graphity-engine"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "criterion",
@@ -781,7 +781,7 @@ dependencies = [
 
 [[package]]
 name = "graphity-lang-dart"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "graphity-core",
@@ -791,7 +791,7 @@ dependencies = [
 
 [[package]]
 name = "graphity-mcp"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -809,7 +809,7 @@ dependencies = [
 
 [[package]]
 name = "graphity-store"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "getrandom 0.3.4",

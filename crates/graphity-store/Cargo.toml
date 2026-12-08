@@ -11,7 +11,7 @@ description = "SQLite-backed graph store for Graphity."
 name = "graphity_store"
 
 [dependencies]
-graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.1.0" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.2.1" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 rusqlite = { workspace = true }

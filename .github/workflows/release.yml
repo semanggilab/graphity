@@ -1,8 +1,8 @@
 name: Release
 
-# Build precompiled binaries for every platform when a `v*` tag is pushed and
+# Build precompiled binaries for macOS and Linux when a `v*` tag is pushed and
 # attach them to a GitHub Release. A `workflow_dispatch` run is a dry run: it
-# exercises all four builds and uploads workflow artifacts for inspection, but
+# exercises all builds and uploads workflow artifacts for inspection, but
 # skips the `release` job (which only runs on a real tag push).
 on:
   push:
@@ -24,6 +24,16 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Tag must match the workspace version
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          test "${GITHUB_REF_NAME}" = "v${version}" || {
+            echo "tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${version}" >&2
+            exit 1
+          }
 
       # `rust-toolchain.toml` pins 1.96.0; `rustup show` installs + selects it.
       # The release script adds the two Apple targets and builds both arches.
@@ -79,6 +89,16 @@ jobs:
             builder: cross
     steps:
       - uses: actions/checkout@v4
+
+      - name: Tag must match the workspace version
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          test "${GITHUB_REF_NAME}" = "v${version}" || {
+            echo "tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${version}" >&2
+            exit 1
+          }
 
       - name: Install pinned toolchain
         run: rustup show
@@ -149,49 +169,9 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: dist/graphity-*-linux-${{ matrix.arch }}.tar.gz*
 
-  build-windows:
-    name: Windows x86_64
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install pinned toolchain
-        run: rustup show
-
-      - name: Cache cargo + target
-        uses: Swatinem/rust-cache@v2
-
-      - name: Build + package (cli + mcp)
-        shell: pwsh
-        run: ./scripts/release_windows.ps1
-
-      - name: Smoke test (--help)
-        shell: pwsh
-        run: |
-          $pkg = Get-ChildItem dist -Directory |
-            Where-Object Name -like 'graphity-*-windows-*' | Select-Object -First 1
-          & "$($pkg.FullName)\bin\graphity.exe" --help | Out-Null
-          & "$($pkg.FullName)\bin\graphity-mcp.exe" --help | Out-Null
-
-      - name: Verify checksum
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem dist -Filter 'graphity-*-windows-*.zip' | Select-Object -First 1
-          $expected = ((Get-Content "$($zip.FullName).sha256" -First 1) -split '\s+')[0].ToLower()
-          $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
-          if ($expected -ne $actual) {
-            throw "checksum mismatch: expected $expected, got $actual"
-          }
-          Write-Host "checksum OK: $actual"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-x86_64
-          path: dist/graphity-*-windows-*.zip*
-
   release:
     name: Publish GitHub Release
-    needs: [build-macos, build-linux, build-windows]
+    needs: [build-macos, build-linux]
     # Only a real tag push creates a Release; workflow_dispatch is a dry run.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -215,6 +195,6 @@ jobs:
           set -euo pipefail
           ls -la dist/
           gh release create "${{ github.ref_name }}" \
-            dist/*.tar.gz dist/*.zip dist/*.sha256 \
+            dist/*.tar.gz dist/*.sha256 \
             --generate-notes \
             --title "Graphity ${{ github.ref_name }}"
