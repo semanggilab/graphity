@@ -13,6 +13,8 @@ Graphity menghubungkan kode sumber, dokumen, requirement, konsep, arsitektur, da
 
 > **Status: tahap T1, sudah bertag v0.1.0; tidak ada biner terkemas yang didokumentasikan di sini.** Graphity dibangun di atas fondasi Graphity (lihat [Kredit](#kredit-dan-upstream)). Crate, biner CLI (`graphity`, `graphity-mcp`), berkas konfigurasi, dan direktori cache `.groundgraph/` masih memakai nama upstream sampai penggantian nama ke `graphity-*` selesai; contoh perintah di bawah memakai nama yang ada saat ini.
 
+**Dokumentasi:** lihat [indeks dokumentasi](docs/README.md) untuk semua panduan, ADR, dan dokumen referensi.
+
 </div>
 
 ---
@@ -290,6 +292,8 @@ crates/
 Nama crate masih nama upstream sampai penggantian nama `graphity-*`. `index` menjalankan pass struktural (tree-sitter / Dart) lebih dulu, lalu overlay SCIP opsional mengikat edge presisi ke simbol yang sudah ada.
 
 ## Pengembangan
+
+Indeks dokumentasi: [`docs/README.md`](docs/README.md).
 
 ```bash
 cargo fmt --all -- --check

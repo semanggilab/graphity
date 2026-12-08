@@ -13,6 +13,8 @@ Graphity connects source code, documents, requirements, concepts, architecture a
 
 > **Status: T1 stage, tagged v0.1.0; no packaged binaries are documented here.** Graphity is built on the Graphity foundation (see [Credits](#credits-and-upstream)). The crates, CLI binaries (`graphity`, `graphity-mcp`), config file and `.groundgraph/` cache directory still carry the upstream name until the planned rename to `graphity-*` is done; command examples below use the names that exist today.
 
+**Documentation:** see the [documentation index](docs/README.md) for all guides, ADRs and reference documents.
+
 </div>
 
 ---
@@ -459,6 +461,8 @@ crates/
 `index` runs structural passes (tree-sitter / Dart) first, then an optional SCIP overlay binds precise edges onto the symbols that already exist. Read commands open the store and query the graph — they idempotently ensure performance indexes on open, so queries stay fast even right after a binary upgrade.
 
 ## Development
+
+Documentation index: [`docs/README.md`](docs/README.md).
 
 ```bash
 cargo fmt --all                                   # format

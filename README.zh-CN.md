@@ -13,6 +13,8 @@ Graphity 把源代码、文档、需求、概念、架构与测试连接成一�
 
 > **状态：T1 阶段，已打标签 v0.1.0；此处不提供预编译二进制。** Graphity 基于 Graphity 构建（见[致谢](#致谢与上游)）。在计划中的 `graphity-*` 重命名完成前，crate、CLI 二进制（`graphity`、`graphity-mcp`）、配置文件与 `.groundgraph/` 缓存目录仍沿用上游名称；下文命令示例使用当前实际存在的名称。
 
+**文档：** 所有指南、ADR 与参考文档见[文档索引](docs/README.md)。
+
 </div>
 
 ---
@@ -316,6 +318,8 @@ crates/
 `index` 先跑结构化 pass（tree-sitter / Dart），再由可选的 SCIP 叠加层把精确边绑定到已存在的符号上。读命令打开存储后查询图——开库时会幂等地兜底建好性能索引，因此即便刚升级完二进制，查询依然很快。
 
 ## 开发
+
+文档索引：[`docs/README.md`](docs/README.md)。
 
 ```bash
 cargo fmt --all                                          # 格式化
