@@ -187,7 +187,7 @@ pub const OPENAPI_JSON: &str = r##"{
           "error": {
             "type": "object",
             "properties": {
-              "code": {"type": "string", "enum": ["invalid_request", "unauthorized", "forbidden", "not_found", "method_not_allowed", "payload_too_large", "internal"]},
+              "code": {"type": "string", "enum": ["invalid_request", "unauthorized", "forbidden", "not_found", "method_not_allowed", "payload_too_large", "too_many_requests", "internal"]},
               "message": {"type": "string"}
             }
           }

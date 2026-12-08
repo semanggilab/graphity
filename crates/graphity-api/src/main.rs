@@ -12,6 +12,7 @@ fn main() -> ExitCode {
     let mut listen = String::from("127.0.0.1:8181");
     let mut registry: Option<PathBuf> = None;
     let mut auth_tokens: Option<PathBuf> = None;
+    let mut rate_limit: u32 = 600;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -28,9 +29,15 @@ fn main() -> ExitCode {
                     args.next().unwrap_or_else(|| missing("--auth-tokens")),
                 ));
             }
+            "--rate-limit" => {
+                rate_limit = args
+                    .next()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or_else(|| missing("--rate-limit"));
+            }
             other => {
                 eprintln!(
-                    "unknown argument {other}; usage: graphity-api --listen ADDR --registry PATH --auth-tokens PATH"
+                    "unknown argument {other}; usage: graphity-api --listen ADDR --registry PATH --auth-tokens PATH [--rate-limit N]"
                 );
                 return ExitCode::from(2);
             }
@@ -76,6 +83,7 @@ fn main() -> ExitCode {
     let state = Arc::new(graphity_api::routes::AppState {
         registry_path: registry,
         auth,
+        rate: Arc::new(graphity_api::auth::RateLimiter::new(rate_limit)),
         jobs: Arc::new(graphity_api::jobs::JobRegistry::new()),
     });
     match graphity_api::serve(state, &listen) {

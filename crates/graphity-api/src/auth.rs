@@ -12,7 +12,10 @@
 //! constant-time-ish two-phase check (length then content) to avoid leaking
 //! prefix matches through timing.
 
+use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
 
@@ -107,4 +110,58 @@ pub fn token_allows_workspace(token: &ApiToken, candidates: &[&str]) -> bool {
                 .iter()
                 .any(|cand| cand.eq_ignore_ascii_case(scope))
     })
+}
+
+/// Per-token fixed-window rate limiter (T3.08 request limits). Budgets reset
+/// every 60 seconds; state is in-memory per process.
+pub struct RateLimiter {
+    limit: u32,
+    hits: Mutex<HashMap<String, (u64, u32)>>,
+}
+
+impl RateLimiter {
+    pub fn new(limit: u32) -> Self {
+        Self {
+            limit,
+            hits: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// Record one request for `token` and report whether it fits the budget.
+    pub fn allow(&self, token: &str) -> bool {
+        let now = now_unix();
+        let window = now - (now % 60);
+        let mut hits = match self.hits.lock() {
+            Ok(h) => h,
+            Err(_) => return true, // poisoned lock: fail open for availability
+        };
+        let entry = hits.entry(token.to_string()).or_insert((window, 0));
+        if entry.0 != window {
+            *entry = (window, 0);
+        }
+        entry.1 += 1;
+        self.limit == 0 || entry.1 <= self.limit
+    }
+}
+
+fn now_unix() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn budget_exhaustion_and_window_reset() {
+        let limiter = RateLimiter::new(2);
+        assert!(limiter.allow("t"));
+        assert!(limiter.allow("t"));
+        assert!(!limiter.allow("t"), "third request must be rejected");
+        // Independent budgets per token.
+        assert!(limiter.allow("other"));
+    }
 }

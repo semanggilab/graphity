@@ -19,6 +19,7 @@ use crate::openapi::OPENAPI_JSON;
 pub struct AppState {
     pub registry_path: PathBuf,
     pub auth: crate::auth::AuthConfig,
+    pub rate: Arc<crate::auth::RateLimiter>,
     pub jobs: Arc<JobRegistry>,
 }
 
@@ -26,6 +27,19 @@ use std::sync::Arc;
 
 /// Dispatch one request to its handler.
 pub fn route(state: &AppState, req: &Request) -> Response {
+    // Per-token rate limit on everything under /api/v1 except the OpenAPI
+    // document; healthz stays open for liveness probes.
+    if req.path.starts_with("/api/v1") && req.path != "/api/v1/openapi.json" {
+        if let Ok(token) = state.auth.authenticate(req.bearer_token()) {
+            if !state.rate.allow(&token.token) {
+                return error_response(
+                    429,
+                    "too_many_requests",
+                    "rate limit exceeded; retry in the next 60-second window",
+                );
+            }
+        }
+    }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/healthz") => json_response(200, serde_json::json!({"status": "ok"})),
         ("GET", "/api/v1/openapi.json") => Response {
