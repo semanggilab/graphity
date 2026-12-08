@@ -225,6 +225,7 @@ mod tests {
                 evidence_quality: None,
             }],
             findings: vec![],
+            evidence_counts: None,
         }
     }
 

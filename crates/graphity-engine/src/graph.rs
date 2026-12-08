@@ -75,6 +75,18 @@ pub struct GraphViewModel {
     pub edges: Vec<GraphEdge>,
     #[serde(default)]
     pub findings: Vec<GraphFinding>,
+    /// T3.05 — per-node evidence counts, present only when the export was
+    /// built with `include_evidence`. Counts are annotations (how many
+    /// evidence rows support the node), never the evidence content itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_counts: Option<Vec<NodeEvidenceCount>>,
+}
+
+/// Evidence annotation for one node (T3.05 evidence filter).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NodeEvidenceCount {
+    pub node: String,
+    pub count: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -235,6 +247,10 @@ pub struct GraphOptions {
     /// The Dart adapter avoids emitting them in the first place, but the
     /// engine also filters defensively at view time.
     pub include_noise: bool,
+    /// T3.05 — when `true`, the view carries per-node evidence counts
+    /// (`GraphViewModel::evidence_counts`). Off by default: annotations are
+    /// opt-in so every renderer stays bounded and minimal.
+    pub include_evidence: bool,
 }
 
 impl Default for GraphOptions {
@@ -246,6 +262,7 @@ impl Default for GraphOptions {
             include_candidates: true,
             max_nodes: None,
             include_noise: false,
+            include_evidence: false,
         }
     }
 }
@@ -413,6 +430,11 @@ pub fn build_graph_view(repo_root: &Path, options: GraphOptions) -> EngineResult
     java_analysis
         .calls
         .retain(|c| selected.contains(c.caller.as_str()));
+    let evidence_counts = if options.include_evidence && !nodes.is_empty() {
+        Some(evidence_counts_for(&store, &selected))
+    } else {
+        None
+    };
     Ok(GraphViewModel {
         java_analysis,
         schema_version: GRAPH_SCHEMA_VERSION,
@@ -424,7 +446,40 @@ pub fn build_graph_view(repo_root: &Path, options: GraphOptions) -> EngineResult
         nodes,
         edges,
         findings,
+        evidence_counts,
     })
+}
+
+/// T3.05 — per-node evidence counts for the final (truncated, filtered) node
+/// set. Bounded: one grouped query per 500-node chunk; annotations only.
+fn evidence_counts_for(store: &Store, node_ids: &BTreeSet<&str>) -> Vec<NodeEvidenceCount> {
+    let ids: Vec<&str> = node_ids.iter().copied().collect();
+    let mut out = Vec::new();
+    for chunk in ids.chunks(500) {
+        let placeholders: Vec<String> = (1..=chunk.len()).map(|i| format!("?{i}")).collect();
+        let sql = format!(
+            "SELECT artifact_id, COUNT(*) FROM evidence WHERE artifact_id IN ({}) \
+             GROUP BY artifact_id",
+            placeholders.join(",")
+        );
+        let params: Vec<&dyn rusqlite::ToSql> =
+            chunk.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
+        if let Ok(mut stmt) = store.connection().prepare(&sql) {
+            if let Ok(rows) = stmt.query_map(params.as_slice(), |r| {
+                let count: i64 = r.get(1)?;
+                Ok(NodeEvidenceCount {
+                    node: r.get::<_, String>(0)?,
+                    count: u64::try_from(count.max(0)).unwrap_or(0),
+                })
+            }) {
+                for row in rows.flatten() {
+                    out.push(row);
+                }
+            }
+        }
+    }
+    out.sort_unstable_by(|a, b| a.node.cmp(&b.node));
+    out
 }
 
 fn should_emit_no_business_logic_finding(nodes: &[GraphNode]) -> bool {

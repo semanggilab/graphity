@@ -790,6 +790,9 @@ struct GraphArgs {
     /// Hide check/risk findings from the export. Defaults to true (include).
     #[arg(long, default_value_t = true)]
     include_risks: bool,
+    /// T3.05 — annotate nodes with evidence counts (opt-in).
+    #[arg(long)]
+    include_evidence: bool,
     /// Overlay the `.groundgraph/candidates/business_logic.yaml` candidates
     /// (and any human-accepted candidates promoted into the confirmed
     /// graph) on top of the structural view. Defaults to true so the
@@ -862,6 +865,8 @@ enum GraphFormatArg {
     Json,
     Html,
     Mermaid,
+    /// Static, script-free SVG image (T3.05).
+    Svg,
     /// Self-contained WebGL force-directed "constellation" view of the full
     /// graph topology (the `webui` viewer with the data baked in).
     Web,
@@ -882,6 +887,7 @@ impl From<GraphFormatArg> for commands::graph::GraphFormat {
             GraphFormatArg::Html => commands::graph::GraphFormat::Html,
             GraphFormatArg::Mermaid => commands::graph::GraphFormat::Mermaid,
             GraphFormatArg::Web => commands::graph::GraphFormat::Web,
+            GraphFormatArg::Svg => commands::graph::GraphFormat::Svg,
         }
     }
 }
@@ -1730,6 +1736,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
             max_nodes: args.max_nodes,
             pretty: args.pretty,
             include_noise: args.include_noise,
+            include_evidence: args.include_evidence,
         })
         .map(|()| exit_code::EXIT_SUCCESS),
         Commands::Search(args) => {

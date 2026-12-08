@@ -40,6 +40,8 @@ pub enum GraphFormat {
     Html,
     Mermaid,
     Web,
+    /// T3.05 — static, script-free SVG image (on demand only).
+    Svg,
 }
 
 #[derive(Debug, Clone)]
@@ -56,6 +58,9 @@ pub struct GraphRunArgs {
     /// `--include-noise` — surface framework noise (toString / dispose
     /// / initState / build / …) instead of hiding it by default.
     pub include_noise: bool,
+    /// T3.05 — `--include-evidence`: annotate nodes with evidence counts
+    /// (identifiers and counts only, never evidence content).
+    pub include_evidence: bool,
 }
 
 pub fn run(args: GraphRunArgs) -> Result<()> {
@@ -74,6 +79,7 @@ pub fn run(args: GraphRunArgs) -> Result<()> {
         include_candidates: args.include_candidates,
         max_nodes: args.max_nodes,
         include_noise: args.include_noise,
+        include_evidence: args.include_evidence,
     };
     let view = build_graph_view(&args.repo_root, options)
         .with_context(|| format!("building graph view at {}", args.repo_root.display()))?;
@@ -88,6 +94,7 @@ pub fn run(args: GraphRunArgs) -> Result<()> {
         GraphFormat::Json => emit_json(&view, args.out.as_deref(), args.pretty)?,
         GraphFormat::Mermaid => emit_mermaid(&view, args.out.as_deref())?,
         GraphFormat::Html => emit_html(&view, &args.repo_root, args.out.as_deref())?,
+        GraphFormat::Svg => emit_svg(&view, args.out.as_deref())?,
         GraphFormat::Web => {
             let target = args.out.clone().unwrap_or_else(|| args.repo_root.join(DEFAULT_WEB_OUT));
             emit_html(&view, &args.repo_root, Some(&target))?;
@@ -150,6 +157,19 @@ fn emit_html(view: &GraphViewModel, repo_root: &Path, out: Option<&Path>) -> Res
         None => repo_root.join(DEFAULT_HTML_OUT),
     };
     let body = render_html(view)?;
+    super::output::write_atomic(&target, &body)?;
+    eprintln!("wrote {}", target.display());
+    Ok(())
+}
+
+/// T3.05 — SVG export. On demand only; the default target lives beside the
+/// other exports in `.groundgraph/export/`.
+fn emit_svg(view: &GraphViewModel, out: Option<&Path>) -> Result<()> {
+    let target = match out {
+        Some(p) => p.to_path_buf(),
+        None => PathBuf::from(".groundgraph/export/graph.svg"),
+    };
+    let body = super::graph_svg::render_svg(view);
     super::output::write_atomic(&target, &body)?;
     eprintln!("wrote {}", target.display());
     Ok(())

@@ -18,6 +18,7 @@ pub mod graph_diff;
 pub mod graph_equiv;
 pub mod graph_html;
 pub mod graph_mermaid;
+pub mod graph_svg;
 pub mod impact;
 pub mod intel;
 pub mod index;
