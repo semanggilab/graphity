@@ -1,4 +1,4 @@
-# Lean Engineering / Semanggi integration — T2.06
+# Lean Engineering / Semanggi integration
 
 Poll-based, read-only for agents; no daemon, network or background process.
 

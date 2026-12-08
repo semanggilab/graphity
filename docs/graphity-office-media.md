@@ -1,4 +1,4 @@
-# PDF, Office and media extraction (T2.01, T2.02)
+# PDF, Office and media extraction
 
 `ingest` indexes `.pdf`, `.docx`, `.pptx` and `.xlsx` files in a registered
 source with **location-aware anchors**. The extractor is
@@ -82,7 +82,7 @@ sent to a model.
   pages can interleave.
 - Date-formatted spreadsheet cells keep their raw serial value.
 
-# Image, audio and video extraction (T2.02)
+# Image, audio and video extraction
 
 `ingest` also accepts images (`png jpg jpeg gif webp bmp`), audio
 (`wav mp3 m4a flac ogg opus`) and video (`mp4 mov m4v mkv webm`). The extractor

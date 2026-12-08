@@ -1,4 +1,4 @@
-# Revision views (branch / worktree) — T2.03
+# Revision views (branch / worktree)
 
 A *revision view* is a Git linked worktree or another checkout of an already
 registered source. It is indexed independently and never mixes with the base.

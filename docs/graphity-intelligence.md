@@ -1,4 +1,4 @@
-# Engineering intelligence — T2.05
+# Engineering intelligence
 
 Read-only analyses over the workspace graph (scope rules apply: revision views
 are excluded unless selected; results are always `partial`/`freshness: unknown`

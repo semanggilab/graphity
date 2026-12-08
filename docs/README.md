@@ -24,21 +24,21 @@ The product specification (requirements, architecture, task ledger) is owner-con
 
 | Document | What it covers |
 |---|---|
-| [graphity-office-media.md](graphity-office-media.md) | PDF, Office and media extraction (T2.01, T2.02) |
+| [graphity-office-media.md](graphity-office-media.md) | PDF, Office and media extraction |
 
 ## Revisions and history
 
 | Document | What it covers |
 |---|---|
-| [graphity-revision-views.md](graphity-revision-views.md) | Branch and worktree revision views (T2.03) |
-| [graphity-history.md](graphity-history.md) | Historical graph and snapshots (T2.04) |
+| [graphity-revision-views.md](graphity-revision-views.md) | Branch and worktree revision views |
+| [graphity-history.md](graphity-history.md) | Historical graph and snapshots |
 
 ## Engineering intelligence and integration
 
 | Document | What it covers |
 |---|---|
-| [graphity-intelligence.md](graphity-intelligence.md) | Engineering intelligence (T2.05) |
-| [graphity-integration.md](graphity-integration.md) | Lean Engineering / Semanggi integration (T2.06) |
+| [graphity-intelligence.md](graphity-intelligence.md) | Engineering intelligence |
+| [graphity-integration.md](graphity-integration.md) | Lean Engineering / Semanggi integration |
 
 ## Code intelligence and migration
 

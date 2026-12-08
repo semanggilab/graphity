@@ -1,4 +1,4 @@
-# Historical graph and snapshots — T2.04
+# Historical graph and snapshots
 
 ```bash
 graphity snapshot create --workspace w --source backend --label release-1.4 [--revision <sha>]
