@@ -7,7 +7,7 @@ metadata:
 
 # Graphity
 
-Graphity is a local-first, non-invasive knowledge graph engine for AI coding. It is built on the Graphity foundation; the crates, binaries (`graphity`, `graphity-mcp`) and `.groundgraph*` names below are the upstream names and remain until the planned `graphity-*` rename. The legacy repository-mode commands described from "Command Resolution" onward still write `.groundgraph/`; the workspace flow below writes only under `~/.graphity/`.
+Graphity is a local-first, non-invasive knowledge graph engine for AI coding. It is built on the GroundGraph foundation; the crates, binaries (`graphity`, `graphity-mcp`) and `.groundgraph*` names below are the upstream names and remain until the planned `graphity-*` rename. The legacy repository-mode commands described from "Command Resolution" onward still write `.groundgraph/`; the workspace flow below writes only under `~/.graphity/`.
 
 Graphity is a non-invasive context layer for AI coding. It reads repository facts into an external graph (`.groundgraph/graph.db`), lets AI propose business-logic descriptions and links, and keeps human confirmation separate from code/doc/test files. It also powers **code search without grep**, **behavior-fact extraction**, and a **port/rewrite ledger** (track how completely one implementation reproduces another, e.g. Java→Go).
 

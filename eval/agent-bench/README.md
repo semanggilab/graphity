@@ -19,7 +19,7 @@ auditable.
   The recorded tool calls let `score.py` verify each arm stayed in its lane
   (`purity` column: a `grep` run that touched graphity is flagged `LEAK`).
 - **Independent ground truth:** answer keys in `tasks.json` are hand-verified
-  from source + ripgrep, **never derived from Graphity's own graph** — otherwise
+  from source + ripgrep, **never derived from GroundGraph's own graph** — otherwise
   the benchmark would be circular. For scaling, rust-analyzer (call hierarchy) is
   the intended automated oracle.
 

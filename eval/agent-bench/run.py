@@ -73,7 +73,7 @@ def run_one(
     status = "ok"
     # start_new_session so a timeout can SIGKILL the whole process group — the
     # headless agent forks children of its own, and an orphaned one would keep
-    # holding the index lock (the very failure Graphity's proc.rs guards against).
+    # holding the index lock (the very failure GroundGraph's proc.rs guards against).
     proc = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,

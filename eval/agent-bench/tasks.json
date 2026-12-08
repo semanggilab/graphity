@@ -1,5 +1,5 @@
 {
-  "_about": "Agent code-lookup benchmark: grep arm vs graphity arm, same model/workspace/prompt. Ground truth is INDEPENDENT of graphity (hand-verified from source + ripgrep), never derived from Graphity's own graph, to avoid circular evaluation.",
+  "_about": "Agent code-lookup benchmark: grep arm vs graphity arm, same model/workspace/prompt. Ground truth is INDEPENDENT of graphity (hand-verified from source + ripgrep), never derived from GroundGraph's own graph, to avoid circular evaluation.",
   "defaults": {
     "workspace": "/Users/qjs/Code/Projects/groundgraph-bench/wt",
     "model": "composer-2.5",

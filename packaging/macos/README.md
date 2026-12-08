@@ -5,7 +5,7 @@
 > `release_linux.sh`, `release_windows.ps1`) from the Graphity source tree, and
 > no signed or published Graphity release exists yet. Executables, archive
 > names, `libexec/`, `tool/groundgraph_dart_analyzer/` and the
-> `GROUNDGRAPH_*` environment variables keep the upstream Graphity names
+> `GROUNDGRAPH_*` environment variables keep the upstream GroundGraph names
 > until the planned `graphity-*` rename, so the commands below use them.
 > Graphity is built on [GroundGraph](https://github.com/kyanosq/groundgraph)
 > (MIT OR Apache-2.0); `LICENSE-MIT`, `LICENSE-APACHE` and third-party notices
