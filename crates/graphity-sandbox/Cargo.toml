@@ -1,0 +1,30 @@
+[package]
+name = "graphity-sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "OS sandbox enforcement for provider worker processes (T3.02)."
+
+[dependencies]
+# Only used by the reviewed FFI modules (pre_exec hooks, prctl/syscall); the
+# public API of this crate is safe.
+libc = { workspace = true }
+thiserror = { workspace = true }
+
+[lints.rust]
+# The workspace forbids unsafe code outright because the indexer never needs
+# it. Provider sandbox enforcement is the one reviewed exception: applying an
+# OS sandbox (Seatbelt / seccomp / Landlock) from a pre-exec hook is FFI by
+# nature. `deny` (instead of the workspace's `forbid`) allows the single FFI
+# call site in each platform module to opt in with a scoped
+# `#[allow(unsafe_code)]` and a justification; every other module here stays
+# unsafe-free and all call boundaries are safe functions.
+unsafe_code = "deny"
+
+[lints.clippy]
+# Mirror the workspace clippy lints (this crate does not inherit
+# `[lints] workspace = true` because of the unsafe_code override above).
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"

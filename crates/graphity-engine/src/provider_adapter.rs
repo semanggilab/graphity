@@ -50,7 +50,7 @@ impl SemanticProvider for ExternalSemanticProvider {
     fn complete(&self, prompt: &str, timeout: Duration) -> Result<String, ProviderError> {
         let fail = |e: ProtocolError| ProviderError::Failed(e.to_string());
         let mut session =
-            ProviderSession::open(&self.manifest, &[CAP_SEMANTIC_EXTRACTION], timeout)
+            ProviderSession::open(&self.manifest, &[CAP_SEMANTIC_EXTRACTION], timeout, &[])
                 .map_err(fail)?;
         let id = format!(
             "req-{}",

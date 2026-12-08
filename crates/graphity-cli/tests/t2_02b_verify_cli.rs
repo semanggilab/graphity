@@ -169,6 +169,10 @@ fn media_worker_runs_scrubbed_and_only_with_consent_in_a_non_structural_mode() {
         ])
         .arg(&w)
         .arg("--media-consent")
+        // T3.02.A: workers are write-sandboxed by default; this worker writes
+        // its scrubbed-environment dump inside the source root, so the run
+        // must grant that directory explicitly.
+        .arg(format!("--worker-write-root={}", root.path().display()))
         .assert()
         .success();
     let env = std::fs::read_to_string(&envdump).unwrap();

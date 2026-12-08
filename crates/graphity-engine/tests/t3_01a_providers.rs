@@ -131,7 +131,7 @@ fn raw_manifest(path: &Path, body: &str) -> PathBuf {
 #[test]
 fn sample_provider_passes_the_full_conformance_suite() {
     let fx = Fixture::new("echo");
-    let report = run_conformance(&fx.manifest());
+    let report = run_conformance(&fx.manifest(), &[]);
     assert!(
         report.all_passed(),
         "conformant sample must pass every check: {report:?}"
@@ -147,14 +147,14 @@ fn sample_provider_passes_the_full_conformance_suite() {
 #[test]
 fn conformance_fails_a_provider_that_violates_the_output_cap() {
     let fx = Fixture::new("flood");
-    let report = run_conformance(&fx.manifest());
+    let report = run_conformance(&fx.manifest(), &[]);
     assert!(!report.all_passed(), "flood provider must fail: {report:?}");
 }
 
 #[test]
 fn conformance_fails_a_provider_that_exits_nonzero_on_shutdown() {
     let fx = Fixture::new("exit3");
-    let report = run_conformance(&fx.manifest());
+    let report = run_conformance(&fx.manifest(), &[]);
     assert!(
         !report.check("shutdown-exit-zero").passed,
         "exit 3 on shutdown must fail the lifecycle check: {report:?}"
@@ -165,7 +165,7 @@ fn conformance_fails_a_provider_that_exits_nonzero_on_shutdown() {
 #[test]
 fn conformance_fails_a_provider_that_never_answers() {
     let fx = Fixture::new("slow");
-    let report = run_conformance(&fx.manifest());
+    let report = run_conformance(&fx.manifest(), &[]);
     assert!(
         !report.all_passed(),
         "unresponsive provider must fail: {report:?}"
@@ -307,6 +307,7 @@ fn negotiation_fails_closed_when_the_provider_grants_fewer_capabilities() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(5),
+        &[],
     )
     .unwrap_err();
     assert!(err.to_string().contains("capability"), "{err}");
@@ -319,6 +320,7 @@ fn handshake_fails_closed_on_identity_mismatch_and_garbage() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(5),
+        &[],
     )
     .unwrap_err();
     assert!(
@@ -331,6 +333,7 @@ fn handshake_fails_closed_on_identity_mismatch_and_garbage() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(5),
+        &[],
     )
     .unwrap_err();
     assert!(matches!(err, ProtocolError::Malformed(_)), "{err}");
@@ -343,6 +346,7 @@ fn reject_op_is_reported_as_a_negotiation_failure() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(5),
+        &[],
     )
     .unwrap_err();
     assert!(matches!(err, ProtocolError::Rejected(_)), "{err}");
@@ -356,6 +360,7 @@ fn error_op_is_surfaced_as_a_provider_failure() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(5),
+        &[],
     )
     .unwrap();
     let err = s.extract("req-1", "anything", 1024).unwrap_err();
@@ -369,6 +374,7 @@ fn oversize_output_is_rejected_by_the_host_cap() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(5),
+        &[],
     )
     .unwrap();
     let err = s.extract("req-1", "x", 1024).unwrap_err();
@@ -383,6 +389,7 @@ fn unresponsive_provider_times_out_within_the_deadline() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(1),
+        &[],
     )
     .unwrap_err();
     assert!(err.to_string().contains("timed out"), "{err}");
@@ -401,6 +408,7 @@ fn provider_that_stops_reading_stdin_cannot_block_the_deadline() {
         &fx.manifest(),
         &["semantic-extraction"],
         Duration::from_secs(1),
+        &[],
     )
     .unwrap();
     let err = session

@@ -233,6 +233,8 @@ fn bounded_worker_enforces_timeout_cap_and_clean_environment() {
         args: vec!["-c".into(), script.into()],
         external: false,
         max_output_bytes: 4096,
+        network: false,
+        write_roots: Vec::new(),
     };
     let mut pol = Policy::new("ws");
     pol.timeout = Duration::from_millis(300);

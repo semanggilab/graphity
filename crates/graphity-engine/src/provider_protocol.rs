@@ -18,6 +18,7 @@
 //! non-zero shutdown exit are all hard errors, never warnings.
 
 use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -167,6 +168,35 @@ fn read_line_bounded<R: Read + Send + 'static>(
 }
 
 // ---------------------------------------------------------------------------
+// sandbox policy from a validated manifest (T3.02.A)
+// ---------------------------------------------------------------------------
+
+/// Map a manifest's declared permissions to the enforceable sandbox policy.
+///
+/// Ambiguity fails closed: a provider declaring `workspace-write` without any
+/// write root cannot be sandboxed meaningfully, so it is refused instead of
+/// being silently narrowed to `none`.
+pub fn sandbox_policy_for(
+    manifest: &ProviderManifest,
+    write_roots: &[PathBuf],
+) -> Result<graphity_sandbox::SandboxPolicy, ProtocolError> {
+    let write_roots = write_roots.to_vec();
+    if manifest.permissions.filesystem == "workspace-write" && write_roots.is_empty() {
+        return Err(ProtocolError::Spawn(format!(
+            "provider `{}` declares filesystem `workspace-write` but no write roots were supplied; \
+             refusing an ambiguous sandbox",
+            manifest.id
+        )));
+    }
+    Ok(graphity_sandbox::SandboxPolicy {
+        network: manifest.permissions.network,
+        // `none` and `workspace-read` providers get no write grants; reads are
+        // unrestricted on every platform (documented in the threat model).
+        write_roots,
+    })
+}
+
+// ---------------------------------------------------------------------------
 // session
 // ---------------------------------------------------------------------------
 
@@ -183,10 +213,18 @@ pub struct ProviderSession {
 impl ProviderSession {
     /// Spawn the provider and perform the versioned handshake. `capabilities`
     /// are requested atomically: anything missing fails closed.
+    ///
+    /// T3.02.A: the manifest's declared `network`/`filesystem` permissions are
+    /// enforced by the OS sandbox before the provider starts. `write_roots`
+    /// are the workspace directories a `workspace-write` provider may modify;
+    /// an ambiguous declaration (workspace-write without any root) is refused,
+    /// never silently narrowed. `none` and `workspace-read` providers get no
+    /// write grants at all.
     pub fn open(
         manifest: &ProviderManifest,
         capabilities: &[&str],
         timeout: Duration,
+        write_roots: &[PathBuf],
     ) -> Result<Self, ProtocolError> {
         let mut cmd = Command::new(&manifest.program);
         cmd.args(&manifest.args)
@@ -195,6 +233,13 @@ impl ProviderSession {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         detach_process_group(&mut cmd);
+        let policy = sandbox_policy_for(manifest, write_roots)?;
+        graphity_sandbox::apply(&mut cmd, &policy).map_err(|e| {
+            ProtocolError::Spawn(format!(
+                "sandbox enforcement failed for provider `{}`: {e}",
+                manifest.id
+            ))
+        })?;
         let mut child = cmd
             .spawn()
             .map_err(|e| ProtocolError::Spawn(format!("{}: {e}", manifest.program.display())))?;
@@ -445,13 +490,18 @@ impl Drop for ProviderSession {
 
 /// Run the full contract suite against a manifest: handshake and capability
 /// negotiation, the extract round-trip (id echo), the error-op contract,
-/// host-side cap enforcement, and the shutdown lifecycle.
-pub fn run_conformance(manifest: &ProviderManifest) -> ConformanceReport {
+/// host-side cap enforcement, and the shutdown lifecycle. `write_roots` are
+/// the workspace directories granted to a `workspace-write` provider.
+pub fn run_conformance(manifest: &ProviderManifest, write_roots: &[PathBuf]) -> ConformanceReport {
     let mut checks = Vec::new();
     let caps = [CAP_SEMANTIC_EXTRACTION];
 
-    let session =
-        ProviderSession::open(manifest, &caps, Duration::from_secs(manifest.timeout_secs));
+    let session = ProviderSession::open(
+        manifest,
+        &caps,
+        Duration::from_secs(manifest.timeout_secs),
+        write_roots,
+    );
     match session {
         Err(e) => {
             let detail = e.to_string();

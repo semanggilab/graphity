@@ -20,17 +20,24 @@ gates; they have not been demonstrated by this inventory.
 | DB corruption | Single-writer bulk transactions (all-or-nothing ingest), consistent `VACUUM INTO` backups under writer locks, checksummed bundles, restore only into fresh homes, retention keeping N verified bundles | `store::backup` (T1.12), `apply_backup_retention` (T3.03), `t1_12a_backup.rs`, `t3_03a_backup_observability.rs` restore drill |
 | Supply chain | Pinned toolchain (`rust-toolchain.toml`), committed `Cargo.lock`, `--locked` everywhere, `cargo deny` (licenses/advisories/bans) and `cargo audit` in the gate and CI, SBOM generation from the locked graph | `scripts/sbom.sh`, `deny.toml`, gate `cargo-deny`/`cargo-audit` steps, `docs/audit/evidence/gates/*` |
 | Signed releases | `scripts/release_manifest.sh` emits `SHA256SUMS` over release artifacts and signs them with minisign or gpg when a tool+key exist; unsigned manifests are recorded as unsigned, never faked | `scripts/release_manifest.sh`; packaging workflows under `.github/workflows` record the produced manifest |
-| Provider over-privilege | Versioned provider manifests declare permissions; unknown capabilities/fields are rejected and providers declaring themselves external require policy opt-in. Network and filesystem declarations are not sandbox-enforced | `provider_manifest.rs`, `t3_01b_providers.rs` permission tests |
+| Provider over-privilege | Versioned provider manifests declare permissions; unknown capabilities/fields are rejected and providers declaring themselves external require policy opt-in. Declared `network: false` is enforced by the OS sandbox (Seatbelt deny-default profile on macOS, seccomp `EPERM` on INET/INET6 socket creation on Linux); declared filesystem scopes bound every filesystem write (Seatbelt `subpath` grants / Landlock `PATH_BENEATH` rules, with `/dev/null` as the only ungranted-root sink). Enforcement fails closed: a provider whose permissions cannot be enforced on the current platform or kernel is never started, and an ambiguous `workspace-write` declaration without roots is refused. Read access stays unrestricted (documented residual). | `crates/graphity-sandbox` (Seatbelt/seccomp/Landlock), `command_provider.rs`, `provider_protocol.rs`, `t3_02a_sandbox.rs`, `t3_01b_providers.rs` permission tests |
 | Unauthorized local access | Workspace homes, bundles and restored homes are created 0700/0600 | `t3_02a_hardening.rs` permission assertions |
 
 ## 2. Residual risks (explicit)
 
 - Redaction is pattern-based: credential shapes not in the list can pass into
   diagnostics. It reduces but does not eliminate disclosure risk.
-- Provider network and filesystem permissions are declarations, not enforced
-  sandbox boundaries. A worker can have ambient access regardless of a
-  `network: false` or `filesystem: none` declaration. Host-level isolation
-  is required, and enforcement and adverse tests remain outstanding.
+- Provider sandbox read access is unrestricted on every platform: a worker may
+  read any file its OS account can read, including source trees. The enforced
+  boundaries are network creation (`network: false`) and filesystem writes
+  (`filesystem` scope); the `none` vs `workspace-read` read distinction stays
+  a declaration, not a boundary. Host-level or container-level isolation is
+  required for stronger read confinement.
+- The Linux sandbox needs Landlock (kernel ≥ 5.13) and a supported seccomp
+  architecture (x86_64, aarch64); on older kernels or other architectures a
+  sandboxed provider is refused rather than run unconfined. On macOS the
+  Seatbelt profile requires `sandbox_init`, which Apple provides on all
+  supported macOS versions.
 - Local SQLite files are owner-readable only by creation mode; operators on
   shared hosts must still restrict host accounts.
 
@@ -38,7 +45,10 @@ gates; they have not been demonstrated by this inventory.
 
 Graphity keeps source originals authoritative on the operator's machine and
 indexes them locally. Providers that declare themselves external require an
-explicit policy, but an unsandboxed worker can bypass that declaration. This
+explicit policy, and their OS-enforced declarations bind them: a provider that
+declares `network: false` cannot open a network connection even when the
+policy opted in. A provider genuinely declared external with network access
+can still transmit anything it can read — read access is unrestricted. This
 is **not** a guarantee that indexed content cannot be
 extracted by a local operator, an external provider the operator opts into, or
 a compromised host. No resistance score is claimed here. The required

@@ -107,6 +107,7 @@ fn modes_budget_and_invalid_options() {
         "cat >/dev/null; touch {}; echo '{{\"concepts\":[]}}'",
         marker.display()
     );
+    let write_root = root.path().parent().unwrap().to_path_buf();
     let worker = |mode: &'static str| -> Vec<String> {
         [
             "--semantic-worker",
@@ -114,10 +115,14 @@ fn modes_budget_and_invalid_options() {
             "--mode",
             mode,
             "--worker-arg=-c",
+            // T3.02.A: workers are write-sandboxed by default; this worker
+            // touches a completion marker outside the source root, so the run
+            // must grant that directory explicitly.
         ]
         .iter()
         .map(|s| s.to_string())
         .chain([format!("--worker-arg={script}")])
+        .chain([format!("--worker-write-root={}", write_root.display())])
         .collect()
     };
     let run = |extra: Vec<String>| {

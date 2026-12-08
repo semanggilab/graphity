@@ -5,9 +5,14 @@
 //! process group, with a hard wall-clock timeout (the whole group is killed),
 //! a stdout cap and a stderr cap. The program must be an absolute path (no PATH
 //! lookup). Stderr is truncated and never contains the prompt. This is the seam
-//! for a pinned Graphify worker once it has been audited; no network sandbox is
-//! applied here (an external worker must be declared `external = true`, which
-//! the adapter denies unless workspace policy allows).
+//! for a pinned Graphify worker once it has been audited.
+//!
+//! T3.02.A: the declared permissions are enforced by the OS sandbox
+//! (`graphity-sandbox`) before the worker starts. `network = false` denies
+//! INET/INET6 socket creation (Seatbelt / seccomp); `write_roots` bounds every
+//! filesystem write (Seatbelt subpath grants / Landlock). Enforcement fails
+//! closed: when the platform cannot honour a restriction, the worker is not
+//! started at all.
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -28,6 +33,11 @@ pub struct CommandProvider {
     /// Content leaves the machine (or may): the adapter denies it by default.
     pub external: bool,
     pub max_output_bytes: usize,
+    /// Declared network permission; `false` is enforced by the OS sandbox.
+    pub network: bool,
+    /// Directories the worker may write files under; empty means no writes.
+    /// Enforced by the OS sandbox.
+    pub write_roots: Vec<PathBuf>,
 }
 
 impl SemanticProvider for CommandProvider {
@@ -54,6 +64,21 @@ impl SemanticProvider for CommandProvider {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         detach_process_group(&mut cmd);
+        // T3.02.A: OS enforcement of the declared permissions. Failure is
+        // fatal and precedes the spawn, so a worker never runs unconfined.
+        graphity_sandbox::apply(
+            &mut cmd,
+            &graphity_sandbox::SandboxPolicy {
+                network: self.network,
+                write_roots: self.write_roots.clone(),
+            },
+        )
+        .map_err(|e| {
+            ProviderError::Failed(format!(
+                "sandbox enforcement failed for worker `{}`: {e}",
+                self.id
+            ))
+        })?;
         let mut child = cmd
             .spawn()
             .map_err(|e| ProviderError::Failed(format!("cannot start worker: {e}")))?;
@@ -142,6 +167,8 @@ mod tests {
             args: vec!["-c".into(), script.into()],
             external: false,
             max_output_bytes: 1024,
+            network: false,
+            write_roots: Vec::new(),
         }
     }
     const T: Duration = Duration::from_secs(5);

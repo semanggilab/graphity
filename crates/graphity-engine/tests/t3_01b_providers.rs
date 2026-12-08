@@ -110,8 +110,12 @@ impl Adversary {
         let manifest = self.manifest();
         let mut attempts = 0;
         loop {
-            match ProviderSession::open(&manifest, &["semantic-extraction"], Duration::from_secs(5))
-            {
+            match ProviderSession::open(
+                &manifest,
+                &["semantic-extraction"],
+                Duration::from_secs(5),
+                &[],
+            ) {
                 Err(ProtocolError::Spawn(msg))
                     if msg.contains("Text file busy") && attempts < 40 =>
                 {
@@ -278,7 +282,7 @@ fn conformance_pinpoints_the_failed_contract_check_per_mode() {
             "exit0"
         };
         let adv = Adversary::new(hello, extract, shutdown);
-        let report = run_conformance(&adv.manifest());
+        let report = run_conformance(&adv.manifest(), &[]);
         assert!(
             !report.all_passed(),
             "{hello}/{extract}/{shutdown} must not pass conformance: {report:?}"
@@ -293,7 +297,7 @@ fn conformance_pinpoints_the_failed_contract_check_per_mode() {
 #[test]
 fn conformance_always_records_the_full_check_list() {
     let adv = Adversary::new("silent", "echo", "exit0");
-    let report = run_conformance(&adv.manifest());
+    let report = run_conformance(&adv.manifest(), &[]);
     assert_eq!(
         report.checks.len(),
         5,
@@ -305,7 +309,7 @@ fn conformance_always_records_the_full_check_list() {
 #[test]
 fn conformance_passes_an_honest_provider_end_to_end() {
     let adv = Adversary::new("ok", "echo", "exit0");
-    let report = run_conformance(&adv.manifest());
+    let report = run_conformance(&adv.manifest(), &[]);
     assert!(
         report.all_passed(),
         "honest echo provider must conform: {report:?}"

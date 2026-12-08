@@ -457,6 +457,14 @@ struct IngestArgs {
     /// Declare that the worker sends content off-machine.
     #[arg(long)]
     worker_external: bool,
+    /// Allow configured workers (semantic, OCR, media) to open network
+    /// connections. Default: the OS sandbox denies socket creation for them.
+    #[arg(long)]
+    worker_network: bool,
+    /// Directory configured workers may write files under (repeatable).
+    /// Default: the OS sandbox denies all worker filesystem writes.
+    #[arg(long = "worker-write-root", value_name = "DIR")]
+    worker_write_roots: Vec<PathBuf>,
     /// Workspace policy: permit external workers (default deny).
     #[arg(long)]
     allow_external: bool,
@@ -1952,6 +1960,8 @@ fn dispatch(cli: Cli) -> Result<u8> {
             media_external: args.media_external,
             max_media_calls: args.max_media_calls,
             json: args.json,
+            worker_network: args.worker_network,
+            worker_write_roots: args.worker_write_roots.clone(),
         })
         .map(|()| exit_code::EXIT_SUCCESS),
         Commands::Workspace(args) => match args.action {

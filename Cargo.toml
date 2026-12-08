@@ -4,6 +4,7 @@ members = [
     "crates/graphity-core",
     "crates/graphity-store",
     "crates/graphity-lang-dart",
+    "crates/graphity-sandbox",
     "crates/graphity-engine",
     "crates/graphity-cli",
     "crates/graphity-mcp",
@@ -85,6 +86,11 @@ tracing-subscriber = { version = "0.3", default-features = false, features = [
 # 0.18 (not 0.17): indicatif 0.17 hard-depends on `number_prefix`, which is
 # unmaintained (RUSTSEC-2025-0119, no fix available). 0.18 dropped that dep.
 indicatif = "0.18"
+# T3.02.A — provider sandbox enforcement only (graphity-sandbox). Pinned to the
+# version already resolved transitively in Cargo.lock, so the dependency graph
+# does not grow; the direct dependency just makes the existing crate visible to
+# the one crate whose reviewed FFI modules need it.
+libc = "0.2.186"
 
 # dev-dependencies (shared)
 assert_cmd = "2"

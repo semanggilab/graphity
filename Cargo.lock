@@ -742,6 +742,7 @@ dependencies = [
  "globset",
  "graphity-core",
  "graphity-lang-dart",
+ "graphity-sandbox",
  "graphity-store",
  "ignore",
  "lopdf",
@@ -805,6 +806,14 @@ dependencies = [
  "tempfile",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "graphity-sandbox"
+version = "0.2.1"
+dependencies = [
+ "libc",
+ "thiserror",
 ]
 
 [[package]]

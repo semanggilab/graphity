@@ -298,7 +298,11 @@ Optional semantic extraction: `--semantic-worker /abs/path --worker-arg ...`
 runs a local worker (prompt on stdin, JSON on stdout; empty environment, hard
 timeout, output cap). Results are grounded `Concept` candidates, never facts.
 Workers declared `--worker-external` are refused unless `--allow-external` is
-given. The legacy GroundGraph-derived code indexers (`index`, `schema-index`, ...) still
+given. Configured workers run under an OS sandbox: network socket creation is
+denied unless `--worker-network` is passed, and filesystem writes are denied
+unless `--worker-write-root DIR` (repeatable) grants a directory. Enforcement
+is fail-closed — a worker whose permissions cannot be enforced on the current
+platform is not started. The legacy GroundGraph-derived code indexers (`index`, `schema-index`, ...) still
 use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
 only generic command workers are supported.
 

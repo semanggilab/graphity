@@ -45,6 +45,8 @@ fn provider_stderr_is_redacted_before_it_becomes_an_error() {
         args: vec![],
         external: false,
         max_output_bytes: 4096,
+        network: false,
+        write_roots: Vec::new(),
     };
     let err = provider
         .complete("hello", Duration::from_secs(5))

@@ -37,6 +37,12 @@ pub struct IngestRunArgs {
     pub media_external: bool,
     pub max_media_calls: usize,
     pub json: bool,
+    /// T3.02.A: allow configured workers to open network connections (the OS
+    /// sandbox denies socket creation by default).
+    pub worker_network: bool,
+    /// T3.02.A: directories configured workers may write files under (the OS
+    /// sandbox denies all writes by default).
+    pub worker_write_roots: Vec<PathBuf>,
 }
 
 /// `$GRAPHITY_HOME` or `~/.graphity` (ADR-011): never inside an indexed repo.
@@ -81,6 +87,8 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             args: args.ocr_worker_args.clone(),
             external: args.ocr_external,
             max_output_bytes: 1024 * 1024,
+            network: args.worker_network,
+            write_roots: args.worker_write_roots.clone(),
         };
         let name = program
             .file_name()
@@ -120,6 +128,8 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             args: args.media_worker_args.clone(),
             external: args.media_external,
             max_output_bytes: 1024 * 1024,
+            network: args.worker_network,
+            write_roots: args.worker_write_roots.clone(),
         };
         let name = program
             .file_name()
@@ -153,6 +163,8 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
                 args: args.worker_args.clone(),
                 external: args.worker_external,
                 max_output_bytes: 64 * 1024,
+                network: args.worker_network,
+                write_roots: args.worker_write_roots.clone(),
             };
             let mut policy = Policy::new(ws.id.clone());
             policy.allow_external = args.allow_external;

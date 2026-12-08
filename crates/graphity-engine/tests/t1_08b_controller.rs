@@ -302,13 +302,23 @@ fn real_worker_failures_and_timeouts_are_retried_then_reported() {
          if [ $n -lt 2 ]; then echo oops >&2; exit 1; fi; echo '{{\"concepts\":[]}}'",
         c = counter.display()
     );
-    let worker = |script: String| CommandProvider {
-        id: "w".into(),
-        model: "m".into(),
-        program: "/bin/sh".into(),
-        args: vec!["-c".into(), script],
-        external: false,
-        max_output_bytes: 4096,
+    let worker = |script: String| {
+        let counter = counter.clone();
+        CommandProvider {
+            id: "w".into(),
+            model: "m".into(),
+            program: "/bin/sh".into(),
+            args: vec!["-c".into(), script],
+            external: false,
+            max_output_bytes: 4096,
+            network: false,
+            // T3.02.A: the retry counter lives outside the source root; the
+            // worker must be granted that directory to maintain it.
+            write_roots: vec![counter
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_default()],
+        }
     };
     let policy = RoutePolicy {
         mode: Mode::Semantic,
@@ -332,7 +342,11 @@ fn real_worker_failures_and_timeouts_are_retried_then_reported() {
         )
         .unwrap()
     };
-    assert!(rep.index.failed.is_empty());
+    assert!(
+        rep.index.failed.is_empty(),
+        "files failed: {:?}",
+        rep.index.failed
+    );
     assert_eq!(c.stats().retries, 2);
     let _ = std::fs::remove_file(&counter);
     // a worker that always hangs: killed on every attempt, attempts bounded, run stays fast
