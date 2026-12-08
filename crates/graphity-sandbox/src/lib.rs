@@ -214,7 +214,7 @@ mod tests {
     fn landlock_write_access_bitmask_stays_within_v1_plus_known_extensions() {
         let v1 = landlock::WRITE_ACCESS_V1;
         assert_eq!(
-            v1 & u64::from(landlock::ACCESS_WRITE_FILE),
+            v1 & landlock::ACCESS_WRITE_FILE,
             landlock::ACCESS_WRITE_FILE
         );
         // Refer/Truncate are ABI 2/3 extensions and must never be part of the

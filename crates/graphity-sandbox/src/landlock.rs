@@ -14,8 +14,8 @@
 //! ABI 3. Older kernels make this module report `Unsupported` and the caller
 //! fails closed instead of starting an unconfined worker.
 
-use std::ffi::{c_char, c_int, c_long, c_ulong, c_void, CString};
-use std::path::Path;
+use std::ffi::{c_int, c_long, c_ulong, c_void, CString};
+use std::path::{Path, PathBuf};
 
 use super::SandboxError;
 
@@ -93,7 +93,8 @@ fn abi_version() -> Result<u64, SandboxError> {
             ))),
         };
     }
-    Ok(version as u64)
+    u64::try_from(version)
+        .map_err(|e| SandboxError::Apply(format!("Landlock ABI version out of range: {e}")))
 }
 
 /// Allowed-access bitmask for the running kernel's ABI.
@@ -110,7 +111,7 @@ fn handled_write_accesses(abi: u64) -> u64 {
 
 /// Restrict the calling process (the forked worker child) so filesystem writes
 /// are only permitted beneath `roots` (an empty slice denies writes outright).
-pub(super) fn restrict_writes(roots: &[Path]) -> Result<(), SandboxError> {
+pub(super) fn restrict_writes(roots: &[PathBuf]) -> Result<(), SandboxError> {
     let abi = abi_version()?;
     let handled = handled_write_accesses(abi);
     // struct landlock_ruleset_attr grew `handled_access_net` in ABI 4; a
@@ -146,7 +147,9 @@ pub(super) fn restrict_writes(roots: &[Path]) -> Result<(), SandboxError> {
                 std::io::Error::last_os_error()
             )));
         }
-        if libc::syscall(SYS_LANDLOCK_RESTRICT_SELF, rs_fd as c_ulong, 0 as c_ulong) != 0 {
+        let rs_arg = u64::try_from(rs_fd)
+            .map_err(|e| SandboxError::Apply(format!("Landlock ruleset fd out of range: {e}")))?;
+        if libc::syscall(SYS_LANDLOCK_RESTRICT_SELF, rs_arg as c_ulong, 0 as c_ulong) != 0 {
             return Err(SandboxError::Apply(format!(
                 "landlock_restrict_self failed: {}",
                 std::io::Error::last_os_error()
@@ -174,7 +177,8 @@ fn create_ruleset(attr: &[u8; 16], size: usize) -> Result<c_int, SandboxError> {
             std::io::Error::last_os_error()
         )));
     }
-    Ok(fd as c_int)
+    c_int::try_from(fd)
+        .map_err(|e| SandboxError::Apply(format!("Landlock ruleset fd out of range: {e}")))
 }
 
 fn open_path_fd(root: &Path) -> Result<c_int, SandboxError> {
@@ -227,12 +231,14 @@ fn add_path_beneath(rs_fd: c_int, parent_fd: c_int, allowed: u64) -> Result<(), 
         allowed_access: allowed,
         parent_fd,
     };
+    let rs_arg = u64::try_from(rs_fd)
+        .map_err(|e| SandboxError::Apply(format!("Landlock ruleset fd out of range: {e}")))?;
     #[allow(unsafe_code)] // landlock_add_rule(2) for the PATH_BENEATH rule
     // built above, against the ruleset fd created in this child process.
     unsafe {
         if libc::syscall(
             SYS_LANDLOCK_ADD_RULE,
-            rs_fd as c_ulong,
+            rs_arg as c_ulong,
             RULE_PATH_BENEATH as c_ulong,
             &rule as *const PathBeneathAttr as *const c_void,
             0 as c_ulong,
