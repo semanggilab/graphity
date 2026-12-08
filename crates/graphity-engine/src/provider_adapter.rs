@@ -68,3 +68,31 @@ impl SemanticProvider for ExternalSemanticProvider {
 
 /// Keep the error type visible to callers mapping on protocol failure kinds.
 pub type ProviderProtocolError = ProtocolError;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::provider_manifest::parse_manifest;
+    use std::path::Path;
+
+    fn manifest(external: bool) -> ProviderManifest {
+        let text = format!(
+            r#"{{"manifest_version":1,"id":"unit-sample","name":"Unit sample","version":"1.0.0","protocol_version":1,"program":"/bin/sh","args":[],"capabilities":["semantic-extraction"],"permissions":{{"external":{external},"network":false,"filesystem":"none"}},"model":"unit-model","max_output_bytes":1024,"timeout_secs":5}}"#
+        );
+        parse_manifest(Path::new("unit.json"), &text).expect("valid manifest")
+    }
+
+    #[test]
+    fn identity_and_model_come_from_the_manifest() {
+        let provider = ExternalSemanticProvider::new(manifest(false));
+        assert_eq!(provider.id(), "unit-sample");
+        assert_eq!(provider.model(), "unit-model");
+        assert_eq!(provider.manifest().version, "1.0.0");
+    }
+
+    #[test]
+    fn is_external_mirrors_the_external_permission() {
+        assert!(ExternalSemanticProvider::new(manifest(true)).is_external());
+        assert!(!ExternalSemanticProvider::new(manifest(false)).is_external());
+    }
+}

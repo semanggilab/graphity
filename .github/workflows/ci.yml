@@ -32,6 +32,12 @@ jobs:
       # `rust-toolchain.toml` pins the exact channel + components (rustfmt,
       # clippy). `rustup show` installs and selects it on the runner so CI uses
       # the same toolchain as developers — no silent lint drift.
+      # The self-hosted macOS runner service does not always inherit the login
+      # shell PATH (rustup then fails with exit 127); make the rustup/cargo proxy
+      # directory explicit. A no-op on GitHub-hosted Linux.
+      - name: Put cargo bin on PATH
+        run: echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: Install pinned toolchain
         run: rustup show
 
