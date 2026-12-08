@@ -25,12 +25,12 @@ pub enum CandidateShowFormat {
     Mermaid,
 }
 
-/// CLI 状态过滤选项。
+/// CLI status filter options.
 #[derive(Debug, Clone, Copy)]
 pub enum ListMode {
-    /// 仅列出 still needs review (默认)。
+    /// Only list candidates that still need review (default).
     Pending,
-    /// 列出所有候选，含已 accepted / rejected。
+    /// List all candidates, including accepted / rejected ones.
     All,
 }
 
@@ -156,7 +156,7 @@ pub struct ReviewArgs<'a> {
     pub status: ReviewStatus,
     pub reviewer: Option<&'a str>,
     pub note: Option<&'a str>,
-    /// 已回答 / 已忽略的 open question 文本。
+    /// Answered / ignored open-question text.
     pub answered: Vec<String>,
     pub json: bool,
 }

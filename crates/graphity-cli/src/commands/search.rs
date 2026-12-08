@@ -336,7 +336,7 @@ fn match_kind(name: &str) -> Result<NodeKind> {
 /// The content layer (FTS5) splits camelCase / snake_case identifiers into
 /// sub-tokens (and CJK runs into overlapping bigrams) before matching, so a
 /// query like `totalCents` actually searches comments/bodies for `total` +
-/// `cents`. The structural "分词" line shows the whole-identifier tokens, which
+/// `cents`. The structural "tokenization" line shows the whole-identifier tokens, which
 /// hides that split — surfacing the sub-tokens makes the otherwise-invisible
 /// content matching explainable. Returns `None` when the sub-tokens add nothing
 /// over what is already shown (simple single-word queries), to avoid a

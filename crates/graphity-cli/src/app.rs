@@ -67,76 +67,76 @@ enum Commands {
     Export(ExportArgs),
     /// Render the graph as JSON, Mermaid, or self-contained HTML.
     Graph(GraphArgs),
-    /// 审阅 AI 业务候选：list / show / review。
+    /// Review AI business candidates: list / show / review.
     Candidate(CandidateArgs),
-    /// 输出业务逻辑可信度报告（confirmed / candidate / stale / missing 等）。
+    /// Emit a business-logic confidence report (confirmed / candidate / stale / missing, ...).
     Logic(LogicArgs),
-    /// 业务模块证据包 — 把代码/文档/测试事实按业务模块聚合，产出供 AI
-    /// 生成 `business_logic.yaml` 候选的证据 + 中文提示词（非侵入，只读图）。
+    /// Business-module evidence pack — aggregates code/doc/test facts per business module and
+    /// produces the evidence + prompts for generating `business_logic.yaml` candidates (non-invasive, read-only graph).
     Propose(ProposeArgs),
-    /// 业务逻辑文档 — 把**已确认**的业务候选连同代码图中解析出的证据
-    /// （代码/文档/测试/信号）渲染成可读业务文档（pipeline 后半程）。
+    /// Business-logic documentation — renders confirmed business candidates together with evidence
+    /// parsed from the graph (code/docs/tests/signals) into a readable business document (second half of the pipeline).
     #[command(name = "business-doc")]
     BusinessDoc(BusinessDocArgs),
-    /// 代码图搜索 — `grep` 的代码图替代品。
-    #[command(long_about = "代码图搜索 — `grep` 的代码图替代品。\n\nExamples:\n  graphity search \"login auth\"\n  graphity search --code \"authService.signIn(email)\" --json")]
+    /// Code-graph search — a code-aware replacement for `grep`.
+    #[command(long_about = "Code-graph search — a code-aware replacement for `grep`.\n\nExamples:\n  graphity search \"login auth\"\n  graphity search --code \"authService.signIn(email)\" --json")]
     Search(SearchArgs),
-    /// 死代码报告 — 标注无法从任何入口点可达的代码符号。
-    /// 不会自动删除任何文件。
+    /// Dead-code report — flags code symbols unreachable from any entry point.
+    /// Never deletes any files.
     #[command(name = "dead-code")]
     DeadCode(DeadCodeArgs),
-    /// 相似代码候选 — 结构层指纹比对 (P18 tier 1)。
-    /// 报告结构完全相同的函数 / 方法簇，不会自动合并或删除。
+    /// Similar-code candidates — structural fingerprint comparison (P18 tier 1).
+    /// Reports clusters of structurally identical functions / methods; never merges or deletes anything.
     Similar(SimilarArgs),
-    /// 测试选择 — 给定 diff 输出应当运行的测试列表 (P19)。
-    /// 不会自动执行任何测试，仅给出带原因 / 置信度的清单。
+    /// Test selection — given a diff, lists the tests that should run (P19).
+    /// Never executes tests; only produces a list with reasons / confidence.
     #[command(name = "select-tests")]
     SelectTests(SelectTestsArgs),
-    /// 功能区聚类 — 启发式归纳代码图里的功能簇 (P19)。
-    /// 仅作为浏览入口；不是权威功能划分。
+    /// Feature clustering — heuristically groups feature clusters in the code graph (P19).
+    /// A browsing entry point only; not an authoritative feature partition.
     Features(FeaturesArgs),
-    /// Graph 快照比对 — 对比两份 `.groundgraph/graph.db` (P19)。
-    /// 调用方需自己保存 base / head 的图文件（CI artefact 等）。
+    /// Graph snapshot diff — compares two `.groundgraph/graph.db` files (P19).
+    /// The caller stores the base / head graph files (CI artefacts, etc.).
     #[command(name = "graph-diff")]
     GraphDiff(GraphDiffArgs),
-    /// AI 澄清问题包 — 列出代码图里需要人 / Agent 确认的事实 (P19)。
+    /// AI clarification pack — lists graph facts that need human / agent confirmation (P19).
     Questions(QuestionsArgs),
-    /// 管理面板 — 把概览 / 业务模块 / 功能簇 / 检查 / 死代码 / 待澄清 /
-    /// 纯度聚合成一个自包含的离线 HTML 文件，浏览器直接打开即可。
+    /// Dashboard — aggregates overview / business modules / feature clusters / checks / dead code /
+    /// open questions / purity into one self-contained offline HTML file, ready to open in a browser.
     Dashboard(DashboardArgs),
-    /// 行为事实抽取 (P24) — 从每个代码符号体里确定性地抽出分支 / 循环 /
-    /// return / 比较 / 空值 / 抛出 / await 计数与「决策证据行」，并标注纯度。
-    /// 重构 / 移植时用来补足「图里没有的行为」。
+    /// Behavior-fact extraction (P24) — deterministically extracts branch / loop /
+    /// return / comparison / null / throw / await counts and "decision evidence lines" from every code symbol body, with purity annotations.
+    /// Use it to fill in behaviour the graph does not capture when refactoring / porting.
     Facts(FactsArgs),
-    /// 节点纯度普查 (P24) — pure / impure / unknown 计数 + 副作用原因
+    /// Node purity census (P24) — pure / impure / unknown counts + side-effect reasons
     /// (io / async / ui / time / randomness / global_mutation)。
     Purity(PurityArgs),
-    /// 常量 / 字面量目录 (P24) — 把代码体里的 int / float / string / bool /
-    /// char 字面量按值聚合（出现次数降序），定位每个魔法值的所有出现点。
-    /// 移植 / 重构时用来「一个不漏地」复刻关键常量。
+    /// Constants / literals catalogue (P24) — aggregates int / float / string / bool /
+    /// char literals from code bodies by value (occurrence count descending) and locates every occurrence of each magic value.
+    /// Use it to replicate key constants without missing any when porting / refactoring.
     Constants(ConstantsArgs),
-    /// 数据契约视图 (P24) — 抽取 `CREATE TABLE` 持久化 schema（位于字符串里）
-    /// 与 `obj['key'] ?? default` 形式的序列化键映射。移植时用来对齐
-    /// DB 结构与 JSON 线格式 / 默认值。
+    /// Data-contract view (P24) — extracts `CREATE TABLE` persistence schemas (from strings)
+    /// and `obj['key'] ?? default` serialization key maps. Use it to align
+    /// DB structure with the JSON wire format / defaults when porting.
     Contract(ContractArgs),
-    /// 名称匹配账本 (P24) — 按符号名对比「源」与「目标」两份 graph.db，
-    /// 报告同名匹配 / 缺失 / 目标独有。不验证业务行为，不能作为迁移验收。
+    /// Name-matching ledger (P24) — compares the "source" and "target" graph.db files by symbol name,
+    /// reporting name matches / missing / target-only. Does not verify business behaviour; not a migration acceptance test.
     #[command(name = "port-coverage")]
     PortCoverage(PortCoverageArgs),
-    /// 路由移植覆盖率 (P26) — 按规范化路由路径对比「消费方」(客户端 graph.db)
-    /// 与「服务端」(重写方 graph.db) 的 http_route，报告已服务 / 缺失 / 服务端
-    /// 独有，并按服务(路径首段)给出覆盖率。回答「客户端要的接口，重写后端还差
-    /// 哪些没实现」。匹配键默认取末 2 段(controller/action)以容忍网关前缀差异。
+    /// Route-porting coverage (P26) — compares http_route entries between the "consumer" (client graph.db)
+    /// and the "server" (rewritten graph.db) by normalized route path, reporting served / missing / server-only,
+    /// with per-service coverage (first path segment). Answers "the client expects these endpoints — which
+    /// ones does the rewritten backend still miss". The match key defaults to the last 2 segments (controller/action) to tolerate gateway prefix differences.
     #[command(name = "route-coverage")]
     RouteCoverage(RouteCoverageArgs),
-    /// 图结构对比 (P24+) — 把「同一业务切片」在源/目标两份 graph.db 中按
-    /// 路径 glob 圈定，量化对比节点数(按种类/家族)、内部边数、名称覆盖率。
-    /// JSON 输出用于审查结构差异；名称和数量一致不证明业务行为等价。
+    /// Graph structure comparison (P24+) — scopes the "same business slice" in the source/target graph.db files
+    /// by path globs and quantifies node counts (by kind/family), internal edge counts and name coverage.
+    /// The JSON output is for reviewing structural differences; matching names and counts does not prove business-behaviour equivalence.
     #[command(name = "graph-equiv")]
     GraphEquiv(GraphEquivArgs),
-    /// 索引数据库表结构 (P25) — 扫描 .sql 的 CREATE TABLE 与 Java 实体的
-    /// @TableName/@Table，把「表(含列)」写入 graph.db 作为 DbTable 节点，
-    /// 供 graph-equiv 对比表/列；不验证 SQL 或业务行为等价。
+    /// Index database table structure (P25) — scans .sql CREATE TABLE statements and Java entity
+    /// @TableName/@Table annotations, writing "tables (with columns)" into graph.db as DbTable nodes
+    /// for graph-equiv to compare tables/columns; does not verify SQL or business-behaviour equivalence.
     #[command(name = "schema-index")]
     SchemaIndex(SchemaIndexArgs),
     /// Graphity: incrementally index a registered source's text/structured
@@ -168,23 +168,23 @@ enum Commands {
     Release(commands::orchestrate::ReleaseArgs),
     /// Restore a verified backup into a new isolated home.
     Restore(RestoreArgs),
-    /// 从事实生成测试建议 (P24) — 基于分支 / 比较 / 空值 / 抛出 / 纯度 +
-    /// 常量边界，给出每个符号的确定性单测清单（分支多者优先）。不会写测试。
+    /// Test suggestions from facts (P24) — based on branch / comparison / null / throw / purity +
+    /// constant boundaries, produces a deterministic unit-test list per symbol (branch-heavy symbols first). Never writes tests.
     #[command(name = "suggest-tests")]
     SuggestTests(SuggestTestsArgs),
-    /// 一键切片导出 (P24) — 把某个特性（按路径前缀或需求 ID 选定）所需的
-    /// 全部上下文（符号+行为事实、内部/外部依赖边、常量、数据契约、测试建议）
-    /// 打成一个自包含 JSON 包，交给智能体直接重写，无需再读整库。
+    /// One-shot slice export (P24) — bundles everything one feature needs (selected by path prefix
+    /// or requirement id): symbols + behavior facts, internal/external dependency edges, constants,
+    /// data contracts and test suggestions, as one self-contained JSON package an agent can rewrite from without re-reading the repo.
     #[command(name = "feature-pack")]
     FeaturePack(FeaturePackArgs),
-    /// 命令使用统计 (P26) — 汇总 `.groundgraph/stats.jsonl`：每命令调用次数 /
-    /// 总+平均+最大耗时 / 失败数 / 累计指标（节点/返回/覆盖）。每次任意命令
-    /// 运行都会自动追加一条记录。
+    /// Command usage statistics (P26) — aggregates `.groundgraph/stats.jsonl`: per-command call counts /
+    /// total+average+max duration / failures / accumulated metrics (nodes/returns/coverage). Every command
+    /// run appends a record automatically.
     Stats(StatsArgs),
-    /// 接口 → 整张图 (P27) — 从一个端点/符号出发，沿调用/引用/持久化边做前向
-    /// 传递闭包，输出 controller→service→impl→mapper→SQL→table 的完整下游链路，
-    /// 并汇总最终触达的表。`search` 只给 1 跳、`graph --view focus` 也偏浅；
-    /// `trace` 才回答「这个接口背后牵动了图里的哪些东西」。
+    /// Endpoint -> whole graph (P27) — from one endpoint/symbol, follows call/reference/persistence edges
+    /// into a forward transitive closure and outputs the full controller→service→impl→mapper→SQL→table chain,
+    /// summarizing the tables ultimately reached. `search` gives 1 hop and `graph --view focus` is shallow;
+    /// `trace` answers "what in the graph does this endpoint actually move".
     Trace(TraceArgs),
     /// Report read/write tables, external effects, transactions, risks and unresolved calls.
     Effects(EffectsArgs),
@@ -205,22 +205,22 @@ struct CompletionsArgs {
 
 #[derive(Debug, clap::Args)]
 struct TraceArgs {
-    /// 端点 / 符号名（与 `search` 同款匹配），如 `selectCraftTree`。
+    /// Endpoint / symbol name (matched like `search`), e.g. `selectCraftTree`.
     #[arg(value_parser = non_empty_value)]
     query: String,
-    /// 最大遍历深度（跳数），默认 12。
+    /// Maximum traversal depth (hops); defaults to 12.
     #[arg(long, value_name = "N", default_value_t = 12)]
     depth: usize,
-    /// 闭包节点上限，超出即截断，默认 400。
+    /// Closure node cap; truncates beyond it, defaults to 400.
     #[arg(long, value_name = "N", default_value_t = 400)]
     max_nodes: usize,
-    /// 作为起点的 search 命中数上限，默认 6。
+    /// Cap on search hits used as starting points; defaults to 6.
     #[arg(long, value_name = "N", default_value_t = 6)]
     seeds: usize,
-    /// 保留框架噪声调用（toString/build…），默认过滤。
+    /// Keep framework-noise calls (toString/build...); filtered by default.
     #[arg(long)]
     include_noise: bool,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
@@ -243,160 +243,160 @@ struct WritersArgs {
 
 #[derive(Debug, clap::Args)]
 struct StatsArgs {
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
-    /// 清空统计账本（删除 `.groundgraph/stats.jsonl`）。
+    /// Reset the statistics ledger (deletes `.groundgraph/stats.jsonl`).
     #[arg(long)]
     reset: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct FeaturePackArgs {
-    /// 以文件路径前缀选定范围（如 `lib/alarm`）。
+    /// Select the scope by file-path prefix (e.g. `lib/alarm`).
     #[arg(long, value_name = "PREFIX")]
     path: Option<String>,
-    /// 以需求 ID 选定范围（复用切片找出其触及的文件）。
+    /// Select the scope by requirement id (reuses the slice to find the files it touches).
     #[arg(long, value_name = "REQ")]
     requirement: Option<String>,
-    /// 每个符号最多保留多少行「决策证据」。
+    /// How many "decision evidence" lines to keep per symbol.
     #[arg(long, value_name = "N", default_value_t = 12)]
     max_evidence: usize,
-    /// 输出人类可读摘要（默认输出 JSON）。
+    /// Print a human-readable summary (default prints JSON).
     #[arg(long)]
     text: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct SuggestTestsArgs {
-    /// 同时为类型容器生成建议。
+    /// Also generate suggestions for type containers.
     #[arg(long)]
     include_types: bool,
-    /// 只针对纯函数（最便宜、最确定的用例）。
+    /// Only pure functions (the cheapest, most deterministic cases).
     #[arg(long)]
     only_pure: bool,
-    /// 优先级阈值，低于此值不输出（默认 1）。
+    /// Priority threshold; nothing below it is printed (default 1).
     #[arg(long, value_name = "N", default_value_t = 1)]
     min_priority: u32,
-    /// 最多输出多少个符号（0 = 不限）。
+    /// Maximum number of symbols to print (0 = unlimited).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct PortCoverageArgs {
-    /// 源项目的 graph.db 路径（被移植方）。
+    /// Source project's graph.db path (the ported side).
     #[arg(long, value_name = "PATH")]
     source_db: PathBuf,
-    /// 目标项目的 graph.db 路径（重写方）。
+    /// Target project's graph.db path (the rewriting side).
     #[arg(long, value_name = "PATH")]
     target_db: PathBuf,
-    /// 不匹配类型容器，只比较可调用符号。
+    /// Skip type containers; compare callable symbols only.
     #[arg(long)]
     callables_only: bool,
-    /// 额外列出目标独有（源中没有）的名字。
+    /// Also list target-only names (absent from the source).
     #[arg(long)]
     include_extra: bool,
-    /// 不要过滤代码生成文件（freezed/.g.dart/l10n 等，默认会过滤）。
+    /// Do not filter code-generated files (freezed/.g.dart/l10n etc.; filtered by default).
     #[arg(long)]
     include_generated: bool,
-    /// 不要过滤测试/spec 文件（默认会过滤）。
+    /// Do not filter test/spec files (filtered by default).
     #[arg(long)]
     include_tests: bool,
-    /// 不要过滤合成/匿名名字（如 `<default>` 构造器，默认会过滤）。
+    /// Do not filter synthetic/anonymous names (e.g. `<default>` constructors; filtered by default).
     #[arg(long)]
     include_synthetic: bool,
-    /// 归一化标识符匹配：去掉前导 `_` 私有前缀，使 Dart `_foo` 命中 Swift `foo`。
+    /// Normalize identifier matching: strip the leading `_` private prefix so Dart `_foo` matches Swift `foo`.
     #[arg(long)]
     normalize_names: bool,
-    /// 大小写不敏感匹配：Java `selectCraftTree` 命中 Go `SelectCraftTree`
-    /// （C#/Pascal 同理）。跨语言移植（Java→Go）必备。
+    /// Case-insensitive matching: Java `selectCraftTree` matches Go `SelectCraftTree`
+    /// (same for C#/Pascal). Essential for cross-language ports (Java→Go).
     #[arg(long)]
     ignore_case: bool,
-    /// 移植映射 YAML（aliases: 源名 -> 目标名），把改名移植计入覆盖。
+    /// Porting map YAML (aliases: source name -> target name); counts renamed ports toward coverage.
     #[arg(long, value_name = "PATH")]
     port_map: Option<PathBuf>,
-    /// 额外排除的源/目标路径 glob（可重复，如 `**/l10n/**`）。
+    /// Extra source/target path globs to exclude (repeatable, e.g. `**/l10n/**`).
     #[arg(long, value_name = "GLOB")]
     exclude: Vec<String>,
-    /// 仅源侧包含范围 glob（可重复）：把覆盖率分母收敛到源工程的某个切片，
-    /// 如 `**/rcmtm-cloud-craft/**` 只统计 craft 微服务的移植进度。不影响目标侧。
+    /// Source-side include globs (repeatable): narrows the coverage denominator to one slice of the
+    /// source project, e.g. `**/rcmtm-cloud-craft/**` counts only the craft microservice's porting progress. Does not affect the target side.
     #[arg(long = "source-include", value_name = "GLOB")]
     source_include: Vec<String>,
-    /// 仅源侧排除范围 glob（可重复），在 --source-include 之后施加；只从源侧分母
-    /// 剔除，不会隐藏目标侧的 extra 符号。
+    /// Source-side exclude globs (repeatable), applied after --source-include; only removes entries from
+    /// the source-side denominator and never hides target-side extra symbols.
     #[arg(long = "source-exclude", value_name = "GLOB")]
     source_exclude: Vec<String>,
-    /// 列表长度上限（0 = 不限）。
+    /// List length cap (0 = unlimited).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct RouteCoverageArgs {
-    /// 消费方(客户端)的 graph.db 路径——这些路由「必须」被服务端实现。
+    /// Consumer (client) graph.db path — these routes "must" be implemented by the server.
     #[arg(long, value_name = "PATH")]
     source_db: PathBuf,
-    /// 服务端(重写方)的 graph.db 路径——实际提供的路由。
+    /// Server (rewriting) graph.db path — the routes actually provided.
     #[arg(long, value_name = "PATH")]
     target_db: PathBuf,
-    /// 匹配键取路由末 N 段(0 = 整条路径)。默认 2 = controller/action，
-    /// 容忍网关前缀差异，又不至于退化成易碰撞的纯动作名。
+    /// Match key takes the last N route segments (0 = full path). Default 2 = controller/action,
+    /// tolerant of gateway prefix differences without degenerating into collision-prone bare action names.
     #[arg(long, value_name = "N", default_value_t = graphity_engine::route_coverage::DEFAULT_SUFFIX_SEGMENTS)]
     suffix_segments: usize,
-    /// 额外列出服务端独有(无消费方)的路由。
+    /// Also list server-only routes (no consumer).
     #[arg(long)]
     include_extra: bool,
-    /// 两侧都排除的路由路径 glob(可重复，如 `/token/**`)。
+    /// Route path globs excluded on both sides (repeatable, e.g. `/token/**`).
     #[arg(long, value_name = "GLOB")]
     exclude: Vec<String>,
-    /// 列表长度上限(0 = 不限)。
+    /// List length cap (0 = unlimited).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct GraphEquivArgs {
-    /// 源项目的 graph.db 路径（被移植方，如 Java）。
+    /// Source project's graph.db path (ported side, e.g. Java).
     #[arg(long, value_name = "PATH")]
     source_db: PathBuf,
-    /// 目标项目的 graph.db 路径（重写方，如 Go）。
+    /// Target project's graph.db path (rewriting side, e.g. Go).
     #[arg(long, value_name = "PATH")]
     target_db: PathBuf,
-    /// 源切片路径 glob（可重复，如 `rcmtm-cloud-craft/**`）。留空=整图。
+    /// Source slice path globs (repeatable, e.g. `rcmtm-cloud-craft/**`). Empty = whole graph.
     #[arg(long, value_name = "GLOB")]
     source_scope: Vec<String>,
-    /// 目标切片路径 glob（可重复，如 `internal/craft/**`）。留空=整图。
+    /// Target slice path globs (repeatable, e.g. `internal/craft/**`). Empty = whole graph.
     #[arg(long, value_name = "GLOB")]
     target_scope: Vec<String>,
-    /// 只比较可调用符号，不计入类型容器。
+    /// Compare callable symbols only; exclude type containers.
     #[arg(long)]
     callables_only: bool,
-    /// 大小写不敏感匹配：Java `selectCraftTree` 命中 Go `SelectCraftTree`。
+    /// Case-insensitive matching: Java `selectCraftTree` matches Go `SelectCraftTree`.
     #[arg(long)]
     ignore_case: bool,
-    /// 归一化名字：去掉非字母数字（snake_case ↔ camelCase 对齐）。
+    /// Normalize names: strip non-alphanumerics (aligns snake_case with camelCase).
     #[arg(long)]
     normalize_names: bool,
-    /// 不过滤代码生成文件（默认过滤）。
+    /// Do not filter code-generated files (filtered by default).
     #[arg(long)]
     include_generated: bool,
-    /// 不过滤测试/spec 文件（默认过滤）。
+    /// Do not filter test/spec files (filtered by default).
     #[arg(long)]
     include_tests: bool,
-    /// 缺失/独有名单长度上限（0 = 不限）。
+    /// Missing/extra list length cap (0 = unlimited).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
@@ -565,197 +565,197 @@ struct QueryArgs {
 
 #[derive(Debug, clap::Args)]
 struct SchemaIndexArgs {
-    /// 输出 JSON 统计。
+    /// Output JSON statistics.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct ContractArgs {
-    /// 仅输出 CREATE TABLE schema。
+    /// Print only the CREATE TABLE schemas.
     #[arg(long)]
     tables_only: bool,
-    /// 仅输出序列化键映射。
+    /// Print only the serialization key map.
     #[arg(long)]
     keys_only: bool,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct ConstantsArgs {
-    /// 同时分析类型容器的体（默认只分析可调用符号）。
+    /// Also analyze type-container bodies (default analyzes callable symbols only).
     #[arg(long)]
     include_types: bool,
-    /// 保留 0 / 1 / 空串 / bool / char 等平凡值（默认过滤）。
+    /// Keep trivial values like 0 / 1 / empty string / bool / char (filtered by default).
     #[arg(long)]
     include_trivial: bool,
-    /// 仅报告出现次数 ≥ N 的值（默认 1）。
+    /// Only report values occurring >= N times (default 1).
     #[arg(long, value_name = "N", default_value_t = 1)]
     min_occurrences: usize,
-    /// 仅某类字面量：`int` / `float` / `str` / `bool` / `char`。
+    /// Only one literal kind: `int` / `float` / `str` / `bool` / `char`.
     #[arg(long, value_name = "KIND")]
     kind: Option<String>,
-    /// 最多输出多少个去重值（0 = 不限）。
+    /// Maximum number of deduplicated values to print (0 = unlimited).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct FactsArgs {
-    /// 同时分析类型容器（class / struct / enum）的体，默认只分析可调用符号。
+    /// Also analyze type-container (class / struct / enum) bodies; default analyzes callable symbols only.
     #[arg(long)]
     include_types: bool,
-    /// 只输出指定纯度的符号：`pure` / `impure` / `unknown`。
+    /// Only print symbols of this purity: `pure` / `impure` / `unknown`.
     #[arg(long, value_name = "PURITY")]
     purity: Option<String>,
-    /// 最多输出多少个符号（0 = 不限）。
+    /// Maximum number of symbols to print (0 = unlimited).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max: usize,
-    /// 每个符号最多展示多少条证据行。
+    /// How many evidence lines to show per symbol.
     #[arg(long, value_name = "N", default_value_t = 20)]
     max_evidence: usize,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct PurityArgs {
-    /// 同时分析类型容器（class / struct / enum）的体。
+    /// Also analyze type-container (class / struct / enum) bodies.
     #[arg(long)]
     include_types: bool,
-    /// 只列出指定纯度：`pure` / `impure` / `unknown`。
+    /// Only list this purity: `pure` / `impure` / `unknown`.
     #[arg(long, value_name = "PURITY")]
     only: Option<String>,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct GraphDiffArgs {
-    /// 基准图数据库路径。
+    /// Base graph database path.
     #[arg(long, value_name = "PATH")]
     base_db: std::path::PathBuf,
-    /// 目标图数据库路径。
+    /// Head graph database path.
     #[arg(long, value_name = "PATH")]
     head_db: std::path::PathBuf,
-    /// 可选：基准仓库根路径。与 `--head-root` 同时提供时，graph-diff
-    /// 会额外读取两边的 `.groundgraph/candidates/business_logic.yaml`
-    /// 并报告业务候选 added / removed / 状态变更。
+    /// Optional: base repository root. When provided together with `--head-root`, graph-diff
+    /// additionally reads both sides' `.groundgraph/candidates/business_logic.yaml`
+    /// and reports business candidates added / removed / status-changed.
     #[arg(long = "base-root", value_name = "PATH")]
     base_repo_root: Option<std::path::PathBuf>,
-    /// 可选：目标仓库根路径。见 `--base-root`。
+    /// Optional: head repository root. See `--base-root`.
     #[arg(long = "head-root", value_name = "PATH")]
     head_repo_root: Option<std::path::PathBuf>,
-    /// 输出格式：`text`、`json`。
+    /// Output format: `text`, `json`.
     #[arg(long, value_name = "FORMAT", default_value = "text")]
     format: TextJsonFormatArg,
 }
 
 #[derive(Debug, clap::Args)]
 struct QuestionsArgs {
-    /// 每个类别最多输出的问题数（默认 20）。
+    /// Maximum questions per category (default 20).
     #[arg(long, value_name = "N", default_value_t = 20)]
     max_per_category: usize,
-    /// 输出格式：`text`、`json`。
+    /// Output format: `text`, `json`.
     #[arg(long, value_name = "FORMAT", default_value = "text")]
     format: TextJsonFormatArg,
 }
 
 #[derive(Debug, clap::Args)]
 struct DashboardArgs {
-    /// 输出文件路径（默认 `.groundgraph/export/dashboard.html`）。
+    /// Output file path (default `.groundgraph/export/dashboard.html`).
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 
 #[derive(Debug, clap::Args)]
 struct FeaturesArgs {
-    /// 输出的最大簇数。0 = 按仓库规模自适应（约每 250 个符号 1 簇，20–80）。
+    /// Maximum number of clusters printed. 0 = adapt to repo size (~1 cluster per 250 symbols, 20–80).
     #[arg(long, value_name = "N", default_value_t = 0)]
     max_clusters: usize,
-    /// 标签传播的最大 BFS 深度（默认 3）。
+    /// Maximum BFS depth for label propagation (default 3).
     #[arg(long, value_name = "N", default_value_t = 3)]
     max_depth: usize,
-    /// 簇内最小节点数，低于此值不报告（默认 3）。
+    /// Minimum nodes per cluster; smaller clusters are not reported (default 3).
     #[arg(long, value_name = "N", default_value_t = 3)]
     min_cluster_size: usize,
-    /// 输出格式：`text`、`json`。
+    /// Output format: `text`, `json`.
     #[arg(long, value_name = "FORMAT", default_value = "text")]
     format: TextJsonFormatArg,
 }
 
 #[derive(Debug, clap::Args)]
 struct SelectTestsArgs {
-    /// 基准分支 / commit (默认 `origin/main`，与 `impact` 统一)。
+    /// Base branch / commit (default `origin/main`; unified with `impact`).
     // Unified with `impact` so switching between the two git-diff analyses is
     // not a trap on a fresh clone (#112).
     #[arg(long, default_value = "origin/main")]
     base: String,
-    /// 目标分支 / commit (默认 HEAD)。
+    /// Head branch / commit (default HEAD).
     #[arg(long, default_value = "HEAD")]
     head: String,
-    /// 用 `--base` 与当前工作树比较，而非已提交的 head，这样
-    /// `select-tests` 也能在未提交改动上运行（与 `impact --worktree`
-    /// 对齐，避免在两个 git-diff 分析之间切换时踩坑）。设置后忽略 `--head`。
+    /// Compare `--base` against the current working tree instead of the committed head, so
+    /// `select-tests` also runs on uncommitted changes (aligned with `impact --worktree`
+    /// to avoid a trap when switching between the two git-diff analyses). Ignores `--head` when set.
     #[arg(long)]
     worktree: bool,
-    /// 让算法沿反向 `Calls` / `References` 边再走几步，
-    /// 把间接依赖的测试也纳入候选。默认关闭，因为
-    /// 信号完整度依赖代码图本身的质量。
+    /// Let the algorithm walk a few extra steps along reverse `Calls` / `References` edges,
+    /// pulling indirectly depended-on tests into the candidates. Off by default because
+    /// signal completeness depends on the code graph's own quality.
     #[arg(long)]
     include_deps: bool,
-    /// `--include-deps` 模式下反向 BFS 的最大深度（默认 2）。
+    /// Maximum reverse-BFS depth in `--include-deps` mode (default 2).
     #[arg(long, value_name = "N", default_value_t = 2)]
     max_depth: usize,
-    /// 输出格式：`text`、`json`。
+    /// Output format: `text`, `json`.
     #[arg(long, value_name = "FORMAT", default_value = "text")]
     format: TextJsonFormatArg,
 }
 
 #[derive(Debug, clap::Args)]
 struct SimilarArgs {
-    /// 仅返回包含此 symbol id 的相似簇。
+    /// Only return similar clusters containing this symbol id.
     #[arg(long, value_name = "SYMBOL_ID")]
     node: Option<String>,
-    /// 函数体最少 normalized token 数，低于此值忽略（默认 12）。
+    /// Minimum normalized token count per function body; smaller bodies are ignored (default 12).
     #[arg(long, value_name = "N", default_value_t = graphity_engine::similarity::DEFAULT_MIN_TOKENS)]
     min_tokens: usize,
-    /// 单个簇内最少成员数（默认 2，任意重复都报告）。
+    /// Minimum members per cluster (default 2; any duplication is reported).
     #[arg(long, value_name = "N", default_value_t = 2)]
     min_cluster_size: usize,
-    /// 检测层级：`exact` 仅结构指纹、`near` 仅 SimHash 近似、`all` 两者（默认）。
+    /// Detection tiers: `exact` structural fingerprint only, `near` SimHash only, `all` both (default).
     #[arg(long, value_name = "MODE", default_value = "all")]
     mode: SimilarModeArg,
-    /// 近似簇的最低 SimHash 相似度（仅在 `near` / `all` 模式生效，默认 0.85）。
+    /// Minimum SimHash similarity for near clusters (only in `near` / `all` modes; default 0.85).
     #[arg(long, value_name = "FLOAT", default_value_t = graphity_engine::similarity::DEFAULT_MIN_SIMILARITY)]
     min_score: f32,
-    /// SimHash shingle 宽度（默认 5）。
+    /// SimHash shingle width (default 5).
     #[arg(long, value_name = "K", default_value_t = graphity_engine::similarity::DEFAULT_SHINGLE_K)]
     shingle_k: usize,
-    /// 进入 O(N²) 近似比对的最大符号数；超过该值跳过 near tier 并在 stats 标记。默认 20000。
+    /// Maximum symbol count entering the O(N²) pairwise comparison; beyond it the near tier is skipped and flagged in stats. Default 20000.
     #[arg(long, value_name = "N", default_value_t = graphity_engine::similarity::DEFAULT_MAX_PAIRWISE_SYMBOLS)]
     max_pairwise: usize,
-    /// 输出格式：`text`、`json`。
+    /// Output format: `text`, `json`.
     #[arg(long, value_name = "FORMAT", default_value = "text")]
     format: TextJsonFormatArg,
 }
 
 #[derive(Debug, clap::Args)]
 struct DeadCodeArgs {
-    /// 最低置信度过滤：`high` / `medium` / `low`。默认 `medium`。
+    /// Minimum confidence filter: `high` / `medium` / `low`. Default `medium`.
     #[arg(long, value_enum, default_value_t = DeadCodeConfidenceArg::Medium)]
     min_confidence: DeadCodeConfidenceArg,
-    /// 同时分析孤儿测试节点（默认不报告测试本身，只把测试作为入口点）。
+    /// Also analyze orphan test nodes (by default tests are not reported as dead; they serve as entry points).
     #[arg(long)]
     include_tests: bool,
-    /// 输出 JSON（默认为人类可读的中文文本）。
+    /// Output JSON (default prints human-readable text).
     #[arg(long)]
     json: bool,
 }
@@ -919,35 +919,35 @@ struct CandidateArgs {
 
 #[derive(Debug, Subcommand)]
 enum CandidateSub {
-    /// 列出所有待审 (或全部) 业务候选。
+    /// List all pending (or all) business candidates.
     List(CandidateListArgs),
-    /// 查看单个候选的完整业务描述、证据、风险。
+    /// Show one candidate's full business description, evidence and risks.
     Show(CandidateShowArgs),
-    /// 写回审阅结果到 `.groundgraph/candidates/business_logic.yaml`。
+    /// Write the review verdict back to `.groundgraph/candidates/business_logic.yaml`.
     Review(CandidateReviewArgs),
 }
 
 #[derive(Debug, clap::Args)]
 struct CandidateListArgs {
-    /// 包含已接受 / 已拒绝的候选。
+    /// Include accepted / rejected candidates.
     #[arg(long)]
     all: bool,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct CandidateShowArgs {
-    /// 候选 id。
+    /// Candidate id.
     #[arg(value_parser = non_empty_value)]
     id: String,
-    /// 输出 JSON。等价于 `--format json`，与显式 `--format` 互斥。
+    /// Output JSON. Equivalent to `--format json`; conflicts with an explicit `--format`.
     #[arg(long, conflicts_with = "format")]
     json: bool,
-    /// P14 — 输出格式。`mermaid` 会渲染“业务描述 → evidence files/
-    /// symbols/tests”的局部 flowchart，状态会映射为已接受 (Confirmed)
-    /// 或候选 (Candidate) 形状。
+    /// P14 — output format. `mermaid` renders a partial flowchart of
+    /// "business description -> evidence files/symbols/tests"; statuses map to
+    /// accepted (Confirmed) or candidate (Candidate) shapes.
     #[arg(long, value_enum, default_value_t = CandidateShowFormatArg::Text)]
     format: CandidateShowFormatArg,
 }
@@ -971,61 +971,61 @@ impl CandidateShowFormatArg {
 
 #[derive(Debug, clap::Args)]
 struct CandidateReviewArgs {
-    /// 候选 id。
+    /// Candidate id.
     #[arg(value_parser = non_empty_value)]
     id: String,
-    /// 接受 (accepted)。
+    /// Accept (accepted).
     #[arg(long, group = "verdict")]
     accept: bool,
-    /// 拒绝 (rejected)。
+    /// Reject (rejected).
     #[arg(long, group = "verdict")]
     reject: bool,
-    /// 需要补充 (needs_changes)。
+    /// Needs changes (needs_changes).
     #[arg(long = "needs-changes", group = "verdict")]
     needs_changes: bool,
-    /// 待定 (pending)。
+    /// Pending (pending).
     #[arg(long, group = "verdict")]
     pending: bool,
-    /// 审阅人 (默认读取 $USER)。
+    /// Reviewer (defaults to $USER).
     #[arg(long)]
     reviewer: Option<String>,
-    /// 审阅备注。
+    /// Review note.
     #[arg(long)]
     note: Option<String>,
-    /// 标记为「已回答」的 open question 文本；可重复传入多次以累积。
+    /// Text of an open question to mark as "answered"; repeatable to accumulate.
     #[arg(long = "answer")]
     answers: Vec<String>,
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct LogicArgs {
-    /// 输出 JSON。
+    /// Output JSON.
     #[arg(long)]
     json: bool,
-    /// 仅列出存在风险 (非 confirmed_link) 的条目。
+    /// Only list entries with risks (anything that is not confirmed_link).
     #[arg(long)]
     only_risks: bool,
 }
 
 #[derive(Debug, clap::Args)]
 struct ProposeArgs {
-    /// 输出格式：`json`（默认，证据包，喂给 AI）/ `markdown`（可读业务文档草稿
-    /// + 内嵌提示词）/ `text`（人类速览）。
+    /// Output format: `json` (default; evidence pack to feed an AI) / `markdown` (readable business-
+    /// document draft with embedded prompts) / `text` (quick human overview).
     #[arg(long, value_enum, default_value_t = ProposeFormatArg::Json)]
     format: ProposeFormatArg,
-    /// 写入文件而非 stdout（如 `.groundgraph/export/business-pack.md`）。
+    /// Write to a file instead of stdout (e.g. `.groundgraph/export/business-pack.md`).
     #[arg(long)]
     out: Option<PathBuf>,
-    /// `--format json` 时美化输出。
+    /// Pretty-print the `--format json` output.
     #[arg(long)]
     pretty: bool,
-    /// 最多报告多少个业务模块（按信号分降序，默认 40）。
+    /// Maximum business modules reported (by signal score, descending; default 40).
     #[arg(long, value_name = "N", default_value_t = 40)]
     max_modules: usize,
-    /// 每个模块最多列出多少入口符号（默认 8）。
+    /// Maximum entry-point symbols listed per module (default 8).
     #[arg(long, value_name = "N", default_value_t = 8)]
     max_entry_points: usize,
 }
@@ -1049,21 +1049,21 @@ impl ProposeFormatArg {
 
 #[derive(Debug, clap::Args)]
 struct BusinessDocArgs {
-    /// 输出格式：`markdown`（默认，可读业务文档）/ `json`（结构化）/
-    /// `text`（速览）。
+    /// Output format: `markdown` (default; readable business document) / `json` (structured) /
+    /// `text` (quick overview).
     #[arg(long, value_enum, default_value = "markdown")]
     format: BusinessDocFormatArg,
-    /// 写入文件而非 stdout（如 `.groundgraph/export/business-doc.md`）。
+    /// Write to a file instead of stdout (e.g. `.groundgraph/export/business-doc.md`).
     #[arg(long)]
     out: Option<PathBuf>,
-    /// 同时纳入尚未确认的候选（proposed / pending / needs_changes），
-    /// 在文档中标注为草稿。便于审阅未完成时预览。
+    /// Also include not-yet-confirmed candidates (proposed / pending / needs_changes),
+    /// marked as drafts in the document. Useful to preview while the review is incomplete.
     #[arg(long)]
     include_proposed: bool,
-    /// 同时纳入已被拒绝的候选（默认不纳入）。
+    /// Also include rejected candidates (excluded by default).
     #[arg(long)]
     include_rejected: bool,
-    /// `--format json` 时美化输出。
+    /// Pretty-print the `--format json` output.
     #[arg(long)]
     pretty: bool,
 }
@@ -1087,48 +1087,48 @@ impl BusinessDocFormatArg {
 
 #[derive(Debug, clap::Args)]
 struct SearchArgs {
-    /// 自由文本查询（关键词）。与 `--code` / `--file` 互斥。
+    /// Free-text query (keywords). Mutually exclusive with `--code` / `--file`.
     query: Option<String>,
-    /// 代码片段输入：从中确定性地提取 identifier / 字符串 / 路径段
-    /// 作为关键词（CLI 不做 AI 扩词）。
+    /// Code-snippet input: deterministically extracts identifiers / strings / path segments
+    /// as keywords (the CLI does no AI query expansion).
     #[arg(long)]
     code: Option<String>,
-    /// 精确位置入口：文件路径（配合 `--line`）。
+    /// Exact-location entry: file path (combine with `--line`).
     #[arg(long)]
     file: Option<String>,
-    /// 精确位置入口：行号。
+    /// Exact-location entry: line number.
     #[arg(long)]
     line: Option<u32>,
-    /// 子图扩展跳数（默认 1）。0 表示只返回命中节点。
+    /// Subgraph expansion depth (default 1). 0 returns only the hit nodes.
     #[arg(long, default_value_t = 1)]
     depth: usize,
-    /// 直接命中数上限（不影响 1-hop 邻居数量）。
+    /// Cap on direct hits (does not limit 1-hop neighbours).
     #[arg(long, default_value_t = 25)]
     limit: usize,
-    /// 按节点种类过滤命中。可重复或逗号分隔：
-    /// `--kind method,class,test`。同时接受 `dart_method` / `method`
-    /// 等别名。
+    /// Filter hits by node kind. Repeatable or comma-separated:
+    /// `--kind method,class,test`. Accepts aliases
+    /// such as `dart_method` / `method`.
     #[arg(long, value_delimiter = ',')]
     kind: Vec<String>,
-    /// 输出格式：`text`（默认）/ `json` / `html` / `mermaid`。
-    /// - `html` 渲染搜索驱动的单文件阅读器；
-    /// - `mermaid` 输出 `flowchart LR` 子图，适合 PR / 设计文档。
+    /// Output format: `text` (default) / `json` / `html` / `mermaid`.
+    /// - `html` renders a search-driven single-file reader;
+    /// - `mermaid` prints a `flowchart LR` subgraph suitable for PRs / design docs.
     #[arg(long, value_enum, default_value_t = SearchFormatArg::Text)]
     format: SearchFormatArg,
-    /// 兼容别名 — 等价于 `--format json`，与显式 `--format` 互斥。
+    /// Back-compat alias — equivalent to `--format json`; conflicts with an explicit `--format`.
     #[arg(long, conflicts_with = "format")]
     json: bool,
-    /// `--format html` 的默认写入路径为
-    /// `<repo_root>/.groundgraph/export/search-<slug>.html`；当
-    /// `--format mermaid` 时直接写入指定路径（默认打印到 stdout）。
-    /// 显式传入的路径不受 `.groundgraph/` 非侵入约束——这是用户主动
-    /// 指定的输出位置；省略该参数时 Graphity 永远只写 `.groundgraph/`。
+    /// Default write path for `--format html` is
+    /// `<repo_root>/.groundgraph/export/search-<slug>.html`; with
+    /// `--format mermaid` the output goes to the given path (printed to stdout by default).
+    /// An explicit path is exempt from the `.groundgraph/` non-invasiveness rule — the user
+    /// chose that output location; without the flag Graphity only ever writes into `.groundgraph/`.
     // `--out` is the canonical name across all commands (#91); `--output`
     // stays a hidden back-compat alias for existing scripts.
     #[arg(long = "out", alias = "output", value_name = "FILE")]
     output: Option<PathBuf>,
-    /// 保留 framework 噪声 calls（toString / build / dispose / …）。
-    /// 默认过滤。
+    /// Keep framework-noise calls (toString / build / dispose / ...).
+    /// Filtered by default.
     #[arg(long)]
     include_noise: bool,
 }
@@ -1235,13 +1235,13 @@ struct ImpactArgs {
     /// explicit `--format`.
     #[arg(long, conflicts_with = "format")]
     json: bool,
-    /// 输出格式：`text`（默认）/ `json` / `mermaid`。`mermaid`
-    /// 渲染 "changed files → impacted business → suggested tests" 的
-    /// 局部 `flowchart LR`，边来自 `ImpactReport.impact_edges`
-    /// （真实图边），不是合成近似关系。
+    /// Output format: `text` (default) / `json` / `mermaid`. `mermaid`
+    /// renders a partial `flowchart LR` of "changed files -> impacted business -> suggested tests";
+    /// edges come from `ImpactReport.impact_edges` (real graph edges),
+    /// not synthesized approximations.
     #[arg(long, value_enum, default_value_t = ImpactFormatArg::Text)]
     format: ImpactFormatArg,
-    /// `--format mermaid` 的输出文件路径；省略时打印到 stdout。
+    /// Output file path for `--format mermaid`; printed to stdout when omitted.
     // `--out` is the canonical name across all commands (#91); `--output`
     // stays a hidden back-compat alias for existing scripts.
     #[arg(long = "out", alias = "output", value_name = "FILE")]
@@ -1691,7 +1691,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
                     graphity_engine::ReviewStatus::Pending
                 } else {
                     anyhow::bail!(
-                        "必须给出 --accept / --reject / --needs-changes / --pending 之一"
+                        "one of --accept / --reject / --needs-changes / --pending is required"
                     );
                 };
                 let reviewer = a.reviewer.clone().or_else(|| std::env::var("USER").ok());

@@ -16,7 +16,7 @@ use graphity_engine::business_pack::{
 
 /// Cap on edges drawn in the module-dependency flowchart. Real repos have
 /// hundreds of cross-module calls; a business overview only needs the
-/// strongest ones (the full list lives in each module's「依赖模块」line).
+/// strongest ones (the full list lives in each module's "dependency modules" line).
 const MAX_MERMAID_EDGES: usize = 24;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

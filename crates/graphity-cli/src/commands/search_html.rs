@@ -957,8 +957,8 @@ const RENDERER_JS: &str = r#"
   }
 
   /// Compute a map<visible_node_id, Set<hidden_neighbor_id>> for the
-  /// current visible set. Used to render the right-rail "可展开邻居"
-  /// section. Hidden by edge-kind filter ⇒ not counted as expandable.
+  /// current visible set. Used to render the right-rail "expandable
+  /// neighbours" section. Hidden by edge-kind filter ⇒ not counted as expandable.
   function computeExpandable(visibleIds) {
     const out = new Map();
     visibleIds.forEach(function (id) {
