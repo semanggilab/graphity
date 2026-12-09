@@ -8,6 +8,7 @@
 - **T3.08** bearer-token auth with workspace scopes: unknown tokens are 401s, out-of-scope workspaces are 403s (cross-workspace access fails closed); per-token fixed-window rate limits (429), header/body caps, TLS reverse-proxy guidance and the additive-only version policy (`docs/api.md`).
 - **T3.09** official Rust SDK `graphity-sdk`: typed errors (`SdkError::Api{status,code,message}`), query/build/job-poll/stats, additive compatibility pinned by tests, runnable `examples/query.rs` with the CLI exit-code contract.
 - **T3.04/T3.05** tiered performance budgets with CI regression gate (`scripts/perf_budget.sh`, `perf-budget.yml`) and on-demand SVG graph export with escaping and node caps (`graphity graph --format svg`).
+- **T3.06** installer hardening: offline installs (`GRAPHITY_LOCAL_DIST`), automatic rollback when a fresh install fails its smoke test, license notices (`LICENSE-MIT`, `LICENSE-APACHE`, `THIRD_PARTY_NOTICES.md`) shipped in every package and validated on install (`tests/t3_06a_install.rs`, `scripts/generate_notices.sh`).
 - **T3.02/T3.03** provider permission sandbox enforcement (Seatbelt/seccomp/Landlock, fail-closed) and backup retention, job metrics, audit events.
 
 ### Graphity T2 scope (implemented; scripted verification gate pending)
