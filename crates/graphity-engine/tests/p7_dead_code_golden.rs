@@ -195,7 +195,7 @@ fn p7_public_api_roots_demote_high_to_medium() {
             assert!(
                 c.reasons
                     .iter()
-                    .any(|r| r.contains("public_api_roots") || r.contains("公共可见符号")),
+                    .any(|r| r.contains("public_api_roots") || r.contains("public api roots")),
                 "public-path candidate must explain its public posture: {:?}",
                 c.reasons
             );

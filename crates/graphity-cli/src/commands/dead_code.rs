@@ -44,31 +44,31 @@ pub fn run(args: DeadCodeRunArgs) -> Result<()> {
 fn print_human(report: &DeadCodeReport) {
     println!("Graphity dead-code");
     println!(
-        "总符号 {} · 入口点 {} · 可达 {} · 可能死 {} · 被 ignore 过滤 {}",
+        "total symbols {} · entry points {} · reachable {} · possibly dead {} · filtered by ignore {}",
         report.stats.total_code_symbols,
         report.stats.entrypoints,
         report.stats.reachable,
         report.stats.possibly_dead,
         report.stats.ignored_by_pattern,
     );
-    println!("最低置信度: {}", report.min_confidence);
+    println!("minimum confidence: {}", report.min_confidence);
     println!();
     if report.candidates.is_empty() {
-        println!("(没有符合条件的死代码候选)");
+        println!("(no dead-code candidates match the filters)");
         return;
     }
     let mut last_bucket: Option<DeadCodeConfidence> = None;
     for c in &report.candidates {
         if last_bucket != Some(c.confidence) {
             println!();
-            println!("== 置信度: {} ==", confidence_label(c.confidence));
+            println!("== confidence: {} ==", confidence_label(c.confidence));
             last_bucket = Some(c.confidence);
         }
         print_candidate(c);
     }
     println!();
     println!(
-        "提示: 该报告不会自动删除任何文件。先用 `graphity graph --focus <id>` 或 `graphity search` 确认符号没有被反射 / 代码生成 / 外部消费者使用，再做删除决策。"
+        "note: this report never deletes files. Confirm with `graphity graph --focus <id>` or `graphity search` that the symbol is not used via reflection / code generation / external consumers before deleting."
     );
     let block = render_warnings_block(&report.warnings);
     if !block.is_empty() {
@@ -101,30 +101,30 @@ fn print_candidate(c: &DeadCodeCandidate) {
     println!("- {}  ({})", c.label, c.kind);
     println!("    id: {}", c.id);
     if !path.is_empty() {
-        println!("    路径: {path}{line}");
+        println!("    path: {path}{line}");
     }
     if !c.reasons.is_empty() {
-        println!("    原因:");
+        println!("    reasons:");
         for r in &c.reasons {
             println!("      - {r}");
         }
     }
     if !c.inbound_sources.is_empty() {
-        println!("    入边来源:");
+        println!("    inbound sources:");
         for src in c.inbound_sources.iter().take(5) {
             println!("      - {src}");
         }
         if c.inbound_sources.len() > 5 {
-            println!("      ... 还有 {} 个", c.inbound_sources.len() - 5);
+            println!("      ... {} more", c.inbound_sources.len() - 5);
         }
     }
 }
 
 fn confidence_label(c: DeadCodeConfidence) -> &'static str {
     match c {
-        DeadCodeConfidence::High => "high — 大概率可以删除（请人工复核）",
-        DeadCodeConfidence::Medium => "medium — 可能被框架 / 反射 / 外部消费者使用",
-        DeadCodeConfidence::Low => "low — 仅形成 dead island，证据较弱",
+        DeadCodeConfidence::High => "high — very likely safe to delete (manual review still advised)",
+        DeadCodeConfidence::Medium => "medium — may be used by frameworks / reflection / external consumers",
+        DeadCodeConfidence::Low => "low — forms only a dead island; weaker evidence",
     }
 }
 
@@ -142,19 +142,19 @@ mod tests {
     #[test]
     fn render_warnings_block_lists_each_warning_with_header_and_dash() {
         let block = render_warnings_block(&[
-            "warn: 节点 X 的入边质量查询失败：sqlite locked".to_string(),
-            "warn: 节点 Y 的入边质量查询失败：io error".to_string(),
+            "warn: inbound-quality lookup for node X failed: sqlite locked".to_string(),
+            "warn: inbound-quality lookup for node Y failed: io error".to_string(),
         ]);
         assert!(
             block.contains("== Warnings =="),
             "expected `== Warnings ==` header, got: {block}",
         );
         assert!(
-            block.contains("- warn: 节点 X 的入边质量查询失败"),
+            block.contains("- warn: inbound-quality lookup for node X failed"),
             "expected first warning rendered with dash, got: {block}",
         );
         assert!(
-            block.contains("- warn: 节点 Y 的入边质量查询失败"),
+            block.contains("- warn: inbound-quality lookup for node Y failed"),
             "expected second warning rendered with dash, got: {block}",
         );
         assert!(

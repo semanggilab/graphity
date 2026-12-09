@@ -54,7 +54,7 @@ fn bootstrap(tmp_root: &Path) {
 }
 
 #[test]
-fn dead_code_default_text_output_has_chinese_header_and_stats() {
+fn dead_code_default_text_output_has_stats_header_and_minimum_confidence() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
 
@@ -66,9 +66,9 @@ fn dead_code_default_text_output_has_chinese_header_and_stats() {
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(stdout.contains("Graphity dead-code"));
-    assert!(stdout.contains("总符号"));
-    assert!(stdout.contains("入口点"));
-    assert!(stdout.contains("最低置信度"));
+    assert!(stdout.contains("total symbols"));
+    assert!(stdout.contains("entry points"));
+    assert!(stdout.contains("minimum confidence"));
 }
 
 #[test]
