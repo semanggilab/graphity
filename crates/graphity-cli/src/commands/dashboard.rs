@@ -248,13 +248,13 @@ section{display:none}section.show{display:block}
 <div class="layout">
 <nav>
   <h1>Graphity</h1>
-  <button data-t="overview" class="active">概览</button>
-  <button data-t="modules">业务模块</button>
-  <button data-t="features">功能簇</button>
-  <button data-t="checks">检查</button>
-  <button data-t="dead">死代码</button>
-  <button data-t="questions">待澄清</button>
-  <button data-t="purity">纯度</button>
+  <button data-t="overview" class="active">overview</button>
+  <button data-t="modules">business modules</button>
+  <button data-t="features">feature clusters</button>
+  <button data-t="checks">checks</button>
+  <button data-t="dead">dead code</button>
+  <button data-t="questions">open questions</button>
+  <button data-t="purity">purity</button>
   <div class="meta" id="meta"></div>
 </nav>
 <main>
@@ -277,7 +277,7 @@ function card(v,k){return '<div class="card"><div class="v">'+esc(v)+'</div><div
 function err(sec){return sec&&sec.error?'<div class="empty">分析失败: '+esc(sec.error)+'</div>':null;}
 function empty(msg){return '<div class="empty">'+esc(msg)+'</div>';}
 function table(headers,rows){
-  if(!rows.length)return empty("（无数据）");
+  if(!rows.length)return empty("(no data)");
   var h='<table><thead><tr>'+headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join("")+'</tr></thead><tbody>';
   h+=rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join("")+'</tr>';}).join("");
   return h+'</tbody></table>';
@@ -298,30 +298,30 @@ el('meta').innerHTML='repo: '+esc(meta.repo||'?')+'<br>'+esc(meta.tool||'')+'<br
 // ---- overview ----
 (function(){
   var s=el('t-overview'); var o=D.overview||{};
-  var e=err(o); if(e){s.innerHTML='<h2>概览</h2>'+e;return;}
+  var e=err(o); if(e){s.innerHTML='<h2>Overview</h2>'+e;return;}
   var checks=D.checks&&D.checks.findings?D.checks.findings.length:0;
   var dead=D.dead_code&&D.dead_code.stats?D.dead_code.stats.candidates||((D.dead_code.candidates||[]).length):((D.dead_code||{}).candidates||[]).length;
   var qs=D.questions&&D.questions.questions?D.questions.questions.length:0;
-  var html='<h2>概览</h2><div class="cards">'
-    +card(o.nodes||0,'图节点')+card(o.edges||0,'图边')
-    +card((D.modules&&D.modules.modules||[]).length,'业务模块')
-    +card((D.features&&D.features.clusters||[]).length,'功能簇')
-    +card(checks,'检查发现')+card(dead,'死代码候选')+card(qs,'待澄清问题')
+  var html='<h2>Overview</h2><div class="cards">'
+    +card(o.nodes||0,'graph nodes')+card(o.edges||0,'graph edges')
+    +card((D.modules&&D.modules.modules||[]).length,'business modules')
+    +card((D.features&&D.features.clusters||[]).length,'feature clusters')
+    +card(checks,'check findings')+card(dead,'dead-code candidates')+card(qs,'open questions')
     +'</div>';
   var nk=o.node_kinds||{},ek=o.edge_kinds||{};
   var nkRows=Object.keys(nk).sort(function(a,b){return nk[b]-nk[a];}).slice(0,18).map(function(k){return [esc(k),'<span class="num">'+nk[k]+'</span>'];});
   var ekRows=Object.keys(ek).sort(function(a,b){return ek[b]-ek[a];}).map(function(k){return [esc(k),'<span class="num">'+ek[k]+'</span>'];});
-  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><h2>节点类型</h2>'+table(['kind','count'],nkRows)+'</div><div><h2>边类型</h2>'+table(['kind','count'],ekRows)+'</div></div>';
-  html+='<p class="hint">交互式代码图请用 <code>graphity graph --format web</code> 生成。</p>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><h2>Node types</h2>'+table(['kind','count'],nkRows)+'</div><div><h2>Edge types</h2>'+table(['kind','count'],ekRows)+'</div></div>';
+  html+='<p class="hint">For the interactive code graph use <code>graphity graph --format web</code>.</p>';
   s.innerHTML=html;
 })();
 
 // ---- modules ----
 (function(){
   var s=el('t-modules'); var m=D.modules||{};
-  var e=err(m); if(e){s.innerHTML='<h2>业务模块</h2>'+e;return;}
+  var e=err(m); if(e){s.innerHTML='<h2>Business modules</h2>'+e;return;}
   var mods=m.modules||[];
-  var sec=searchable('mods','按模块名 / 路径过滤…',function(q){
+  var sec=searchable('mods','filter by module name / path…',function(q){
     var rows=mods.filter(function(x){
       return !q||String(x.name||'').toLowerCase().indexOf(q)>=0||String(x.path_prefix||'').toLowerCase().indexOf(q)>=0;
     }).map(function(x){
@@ -334,17 +334,17 @@ el('meta').innerHTML='repo: '+esc(meta.repo||'?')+'<br>'+esc(meta.tool||'')+'<br
         '<div class="bar" title="'+coh+'%"><i style="width:'+coh+'%"></i></div>',
         (x.depends_on||[]).slice(0,6).map(function(d){return '<span class="tag">'+esc(d)+'</span>';}).join("")];
     });
-    return table(['模块','路径','文件','符号','测试','内聚','依赖'],rows);
+    return table(['module','path','files','symbols','tests','cohesion','depends on'],rows);
   });
-  s.innerHTML='<h2>业务模块 ('+mods.length+')</h2>'+sec.html; sec.bind();
+  s.innerHTML='<h2>Business modules ('+mods.length+')</h2>'+sec.html; sec.bind();
 })();
 
 // ---- features ----
 (function(){
   var s=el('t-features'); var f=D.features||{};
-  var e=err(f); if(e){s.innerHTML='<h2>功能簇</h2>'+e;return;}
+  var e=err(f); if(e){s.innerHTML='<h2>Feature clusters</h2>'+e;return;}
   var cs=f.clusters||[];
-  var sec=searchable('feats','按簇名 / 路径过滤…',function(q){
+  var sec=searchable('feats','filter by cluster name / path…',function(q){
     var rows=cs.filter(function(c){
       return !q||String(c.name||'').toLowerCase().indexOf(q)>=0||String(c.seed_path||'').toLowerCase().indexOf(q)>=0;
     }).map(function(c){
@@ -353,32 +353,32 @@ el('meta').innerHTML='repo: '+esc(meta.repo||'?')+'<br>'+esc(meta.tool||'')+'<br
         '<span class="num">'+(c.seed_score||0)+'</span>',
         (c.roles||[]).map(function(r){return '<span class="tag ok">'+esc(r)+'</span>';}).join("")||'<span class="muted">—</span>'];
     });
-    return table(['功能簇','种子文件','节点','种子分','框架角色'],rows);
+    return table(['cluster','seed files','nodes','seed score','framework roles'],rows);
   });
-  s.innerHTML='<h2>功能簇 ('+cs.length+')</h2>'+sec.html; sec.bind();
+  s.innerHTML='<h2>Feature clusters ('+cs.length+')</h2>'+sec.html; sec.bind();
 })();
 
 // ---- checks ----
 (function(){
   var s=el('t-checks'); var c=D.checks||{};
-  var e=err(c); if(e){s.innerHTML='<h2>检查</h2>'+e;return;}
+  var e=err(c); if(e){s.innerHTML='<h2>Checks</h2>'+e;return;}
   var fs=c.findings||[];
   var rows=fs.map(function(x){
     var sev=String(x.severity||'').toLowerCase();
     var cls=sev==='error'?'err':(sev==='warning'?'warn':'ok');
     return ['<span class="tag '+cls+'">'+esc(sev||'info')+'</span>',esc(x.code||''),esc(x.message||''),esc(x.path||'')];
   });
-  s.innerHTML='<h2>检查 ('+fs.length+')</h2>'+(rows.length?table(['级别','代码','信息','路径'],rows):empty('0 findings — 文档与代码当前一致'));
+  s.innerHTML='<h2>Checks ('+fs.length+')</h2>'+(rows.length?table(['level','code','message','path'],rows):empty('0 findings — docs and code are currently consistent'));
 })();
 
 // ---- dead code ----
 (function(){
   var s=el('t-dead'); var d=D.dead_code||{};
-  var e=err(d); if(e){s.innerHTML='<h2>死代码</h2>'+e;return;}
+  var e=err(d); if(e){s.innerHTML='<h2>Dead code</h2>'+e;return;}
   var st=d.stats||{};
-  var cards='<div class="cards">'+card(st.total_code_symbols||0,'总符号')+card(st.entrypoints||0,'入口点')+card(st.reachable||0,'可达')+card((d.candidates||[]).length,'候选')+'</div>';
+  var cards='<div class="cards">'+card(st.total_code_symbols||0,'total symbols')+card(st.entrypoints||0,'entry points')+card(st.reachable||0,'reachable')+card((d.candidates||[]).length,'candidates')+'</div>';
   var cs=d.candidates||[];
-  var sec=searchable('dead','按符号名 / 路径过滤…',function(q){
+  var sec=searchable('dead','filter by symbol name / path…',function(q){
     var rows=cs.filter(function(x){
       return !q||String(x.label||'').toLowerCase().indexOf(q)>=0||String(x.path||'').toLowerCase().indexOf(q)>=0;
     }).slice(0,500).map(function(x){
@@ -386,33 +386,33 @@ el('meta').innerHTML='repo: '+esc(meta.repo||'?')+'<br>'+esc(meta.tool||'')+'<br
       var cls=conf==='high'?'err':(conf==='medium'?'warn':'ok');
       return ['<span class="tag '+cls+'">'+esc(conf)+'</span>',esc(x.label||''),esc(x.kind||''),esc(x.path||''),(x.reasons||[]).map(esc).join('<br>')];
     });
-    return table(['置信度','符号','类型','路径','原因'],rows);
+    return table(['confidence','symbol','kind','path','reasons'],rows);
   });
-  s.innerHTML='<h2>死代码候选</h2>'+cards+sec.html; sec.bind();
+  s.innerHTML='<h2>Dead-code candidates</h2>'+cards+sec.html; sec.bind();
 })();
 
 // ---- questions ----
 (function(){
   var s=el('t-questions'); var qd=D.questions||{};
-  var e=err(qd); if(e){s.innerHTML='<h2>待澄清</h2>'+e;return;}
+  var e=err(qd); if(e){s.innerHTML='<h2>Open questions</h2>'+e;return;}
   var qs=qd.questions||[];
   var rows=qs.map(function(x){
     var sev=String(x.severity||'').toLowerCase();
     return ['<span class="tag '+(sev==='warn'?'warn':'ok')+'">'+esc(x.category||'')+'</span>',esc(x.prompt||''),esc(x.artifact_id||''),esc(x.path||'')];
   });
-  s.innerHTML='<h2>待澄清问题 ('+qs.length+')</h2>'+(rows.length?table(['类别','问题','工件','路径'],rows):empty('没有待澄清的问题'));
+  s.innerHTML='<h2>Open questions ('+qs.length+')</h2>'+(rows.length?table(['category','question','artifact','path'],rows):empty('no open questions'));
 })();
 
 // ---- purity ----
 (function(){
   var s=el('t-purity'); var p=D.purity||{};
-  var e=err(p); if(e){s.innerHTML='<h2>纯度</h2>'+e;return;}
+  var e=err(p); if(e){s.innerHTML='<h2>Purity</h2>'+e;return;}
   var st=p.stats||{};
-  var cards='<div class="cards">'+card(st.analyzed||0,'已分析')+card(st.pure||0,'纯函数')+card(st.impure||0,'有副作用')+card(st.unknown||0,'未知')+'</div>';
+  var cards='<div class="cards">'+card(st.analyzed||0,'analyzed')+card(st.pure||0,'pure')+card(st.impure||0,'side effects')+card(st.unknown||0,'unknown')+'</div>';
   var rows=(p.impure_sample||[]).map(function(x){
     return [esc(x.name||''),esc(x.path||''),(x.signals||[]).map(function(g){return '<span class="tag warn">'+esc(g)+'</span>';}).join("")];
   });
-  s.innerHTML='<h2>纯度</h2>'+cards+'<h2>副作用样本（前 100）</h2>'+table(['符号','路径','副作用信号'],rows);
+  s.innerHTML='<h2>Purity</h2>'+cards+'<h2>Side-effect samples (first 100)</h2>'+table(['symbol','path','side-effect signals'],rows);
 })();
 
 // ---- tabs ----
