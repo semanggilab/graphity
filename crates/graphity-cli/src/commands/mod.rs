@@ -44,4 +44,5 @@ pub mod snapshot;
 pub mod stats;
 pub mod suggest_tests;
 pub mod trace;
+pub mod uninstall;
 pub mod watch;

@@ -156,6 +156,8 @@ curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/i
 
 支持 `GRAPHITY_VERSION`、`GRAPHITY_INSTALL_DIR`、`GRAPHITY_BIN_DIR` 与 `GRAPHITY_REPO`；bin 目录中已有、且并非本安装脚本创建的 `graphity` 不会被替换，除非设置 `GRAPHITY_FORCE=1`。把脚本交给 shell 之前请先阅读[安装脚本](scripts/install.sh)，或从 [GitHub Releases](https://github.com/semanggilab/graphity/releases) 下载发布包与 `.sha256` 文件自行校验。
 
+如需移除已安装的二进制文件，先运行 `graphity uninstall`（仅打印计划），再运行 `graphity uninstall --yes`。它会删除安装目录下的所有版本，以及指向该目录的 `graphity` / `graphity-mcp` 链接；非本安装脚本创建的二进制、`~/.graphity` 运行时数据、各仓库的 `.graphity/` 目录以及已安装的 agent skill 均不会被触及。自定义布局请使用 `--install-dir` 与 `--bin-dir`（或 `GRAPHITY_INSTALL_DIR` / `GRAPHITY_BIN_DIR`）。
+
 ### 从源码构建
 
 Graphity 是一个 Rust workspace（`rust-toolchain.toml` 已钉死工具链版本）：

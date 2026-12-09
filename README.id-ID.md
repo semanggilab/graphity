@@ -154,6 +154,8 @@ curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/i
 
 Variabel yang didukung: `GRAPHITY_VERSION`, `GRAPHITY_INSTALL_DIR`, `GRAPHITY_BIN_DIR`, dan `GRAPHITY_REPO`. `graphity` yang sudah ada di direktori bin dan tidak dibuat oleh installer ini tidak akan diganti kecuali Anda menetapkan `GRAPHITY_FORCE=1`. Baca [skrip installer](scripts/install.sh) sebelum menyalurkannya ke shell, atau unduh arsip rilis beserta berkas `.sha256` dari [GitHub Releases](https://github.com/semanggilab/graphity/releases) lalu verifikasi sendiri.
 
+Untuk menghapus binary yang terpasang, jalankan `graphity uninstall` (hanya menampilkan rencana), lalu `graphity uninstall --yes`. Perintah ini menghapus semua versi di direktori instalasi serta link `graphity` / `graphity-mcp` yang menunjuk ke sana. Binary asing, data runtime `~/.graphity`, direktori `.graphity/` per repositori, dan skill agen yang terpasang tidak disentuh. Gunakan `--install-dir` dan `--bin-dir` (atau `GRAPHITY_INSTALL_DIR` / `GRAPHITY_BIN_DIR`) untuk layout kustom.
+
 ### Build dari kode sumber
 
 Graphity adalah workspace Rust (`rust-toolchain.toml` mengunci toolchain):

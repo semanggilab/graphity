@@ -184,6 +184,13 @@ machines and CI). Packages carry the license notices (`LICENSE-MIT`,
 `LICENSE-APACHE`, `THIRD_PARTY_NOTICES.md`); validate an install offline with
 the same installer and a local dist.
 
+To remove the installed binaries, run `graphity uninstall` (it only prints the
+plan) and then `graphity uninstall --yes`. It deletes every version under the
+install directory and the `graphity` / `graphity-mcp` links that point into it;
+it keeps foreign binaries, `~/.graphity` runtime data, per-repository
+`.graphity/` directories and installed agent skills. Use `--install-dir` and
+`--bin-dir` (or `GRAPHITY_INSTALL_DIR` / `GRAPHITY_BIN_DIR`) for custom layouts.
+
 ### Build from source
 
 Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; Rust libraries (`graphity_*`) and the `graphity` / `graphity-mcp` executables use the same names:

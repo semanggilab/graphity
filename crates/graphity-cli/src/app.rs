@@ -42,6 +42,10 @@ enum Commands {
     Init,
     /// Install Graphity MCP config for local or global AI agents.
     Install(InstallArgs),
+    /// Remove the Graphity binaries installed by scripts/install.sh from this
+    /// machine. Runtime data (~/.graphity), repository .graphity/ directories
+    /// and agent skills are kept. Without --yes it only prints the plan.
+    Uninstall(UninstallArgs),
     /// Index docs and code into the graph store.
     #[command(long_about = "Index docs and code into the graph store.\n\nExamples:\n  graphity index\n  graphity index --docs-only\n  graphity index --fail-on-partial=false")]
     Index(IndexArgs),
@@ -1299,6 +1303,20 @@ struct IndexArgs {
 }
 
 #[derive(Debug, clap::Args)]
+struct UninstallArgs {
+    /// Versioned install root (default: $GRAPHITY_INSTALL_DIR or ~/.local/opt/graphity).
+    #[arg(long)]
+    install_dir: Option<std::path::PathBuf>,
+    /// Directory holding the `graphity` / `graphity-mcp` links (default:
+    /// $GRAPHITY_BIN_DIR or ~/.local/bin).
+    #[arg(long)]
+    bin_dir: Option<std::path::PathBuf>,
+    /// Actually remove the files; without it the command only prints the plan.
+    #[arg(long)]
+    yes: bool,
+}
+
+#[derive(Debug, clap::Args)]
 struct InstallArgs {
     /// Install the bundled Graphity skill for the selected agents.
     #[arg(long)]
@@ -1533,6 +1551,7 @@ fn command_name(command: &Commands) -> &'static str {
     match command {
         Commands::Init => "init",
         Commands::Install(_) => "install",
+        Commands::Uninstall(_) => "uninstall",
         Commands::Index(_) => "index",
         Commands::Watch(_) => "watch",
         Commands::Slice(_) => "slice",
@@ -1617,6 +1636,12 @@ fn dispatch(cli: Cli) -> Result<u8> {
                 auto_allow: args.auto_allow,
             },
         )
+        .map(|()| exit_code::EXIT_SUCCESS),
+        Commands::Uninstall(args) => commands::uninstall::run(commands::uninstall::UninstallArgs {
+            install_dir: args.install_dir,
+            bin_dir: args.bin_dir,
+            yes: args.yes,
+        })
         .map(|()| exit_code::EXIT_SUCCESS),
         Commands::Index(args) => commands::index::run(&cli.repo_root, args.docs_only, args.fail_on_partial).map(|()| exit_code::EXIT_SUCCESS),
         Commands::Watch(args) => commands::watch::run(
