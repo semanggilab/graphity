@@ -395,7 +395,7 @@ fn serialize(response: &Response) -> String {
 
 /// Strip host filesystem paths out of a tool error before it crosses the MCP
 /// boundary (#210). Store / IO error chains embed absolute paths such as
-/// `/Users/alice/Code/proj/.groundgraph/graph.db` or CI's
+/// `/Users/alice/Code/proj/.graphity/graph.db` or CI's
 /// `/home/runner/work/...`; a remote client has no business learning the
 /// server's directory layout or the operator's username. Two passes:
 ///   1. the configured repo root → `<repo-root>` (mirrors the dashboard, #40),
@@ -493,7 +493,7 @@ mod tests {
 
     fn test_server() -> (Server, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join(".groundgraph.yaml"), "{}").unwrap();
+        std::fs::write(dir.path().join(".graphity.yaml"), "{}").unwrap();
         let server = Server::new(dir.path().to_path_buf());
         (server, dir)
     }
@@ -653,11 +653,11 @@ mod tests {
     #[test]
     fn redact_paths_replaces_repo_root_with_placeholder() {
         let root = Path::new("/Users/qjs/Code/Projects/groundgraph");
-        let msg = "opening SQLite database at /Users/qjs/Code/Projects/groundgraph/.groundgraph/graph.db: unable to open";
+        let msg = "opening SQLite database at /Users/qjs/Code/Projects/groundgraph/.graphity/graph.db: unable to open";
         let out = redact_paths(root, msg);
         assert_eq!(
             out,
-            "opening SQLite database at <repo-root>/.groundgraph/graph.db: unable to open"
+            "opening SQLite database at <repo-root>/.graphity/graph.db: unable to open"
         );
         assert!(!out.contains("/Users/qjs"), "username must not leak: {out}");
     }

@@ -28,6 +28,7 @@ mod impact_tool;
 mod query_graph;
 mod registry_read;
 mod search_graph;
+mod skill_install;
 mod validate;
 mod workspace_access;
 mod workspace_update;
@@ -56,6 +57,7 @@ pub fn descriptors() -> Vec<ToolDescriptor> {
         workspace_access::evidence_descriptor(),
         workspace_access::impact_descriptor(),
         workspace_update::descriptor(),
+        skill_install::descriptor(),
     ]
     .into_iter()
     .chain(agent_workflow::descriptors())
@@ -83,6 +85,7 @@ pub fn is_known(name: &str) -> bool {
             | "get_source_evidence"
             | "impact_analysis"
             | "update_graph"
+            | "install_skill"
     ) || agent_workflow::NAMES.contains(&name)
 }
 
@@ -100,6 +103,7 @@ pub(crate) fn is_graphity(name: &str) -> bool {
             | "get_source_evidence"
             | "impact_analysis"
             | "update_graph"
+            | "install_skill"
     ) || agent_workflow::NAMES.contains(&name)
 }
 
@@ -125,6 +129,7 @@ pub fn call(server: &Server, name: &str, args: &Value) -> Result<Value> {
         "check_drift" => check_drift::call(server, args),
         "query_graph" | "search_nodes" => query_graph::call(args),
         "update_graph" => workspace_update::call(args),
+        "install_skill" => skill_install::call(args),
         n if agent_workflow::NAMES.contains(&n) => agent_workflow::call(n, args),
         "list_workspaces" | "list_projects" | "list_sources" => registry_read::call(name, args),
         "get_relationships"
@@ -180,7 +185,7 @@ pub(crate) fn resolve_repo_root(server: &Server, args: &Value) -> Result<PathBuf
     }
     // Confine a *relative* root to the server default: a `..` escape would let
     // a request walk out of the intended workspace into e.g. the user's home,
-    // where a stray `.groundgraph.yaml` could be mistaken for the workspace
+    // where a stray `.graphity.yaml` could be mistaken for the workspace
     // (#108). Callers that genuinely want another repo pass an absolute path.
     if p.components()
         .any(|c| matches!(c, std::path::Component::ParentDir))
@@ -367,14 +372,14 @@ mod tests {
 
     #[test]
     fn open_store_rejects_a_storage_path_escaping_the_repo() {
-        // #242: a poisoned `.groundgraph.yaml` must not relocate the SQLite db
+        // #242: a poisoned `.graphity.yaml` must not relocate the SQLite db
         // outside the analysed repo via a `..`-escaping relative `storage.path`.
         // The guard now lives in the shared engine resolver (#145/#263); this
         // pins it through the MCP entry point.
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path();
         std::fs::write(
-            repo.join(".groundgraph.yaml"),
+            repo.join(".graphity.yaml"),
             "storage:\n  path: ../../evil.db\n",
         )
         .unwrap();
@@ -396,7 +401,7 @@ mod tests {
         std::fs::create_dir_all(&repo).unwrap();
         std::fs::create_dir_all(db.parent().unwrap()).unwrap();
         std::fs::write(
-            repo.join(".groundgraph.yaml"),
+            repo.join(".graphity.yaml"),
             format!("storage:\n  path: {}\n", db.display()),
         )
         .unwrap();

@@ -46,7 +46,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap_fixture(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -78,7 +78,7 @@ fn init_git_repo(tmp_root: &Path) {
     run_git(tmp_root, &["init", "-q", "-b", "main"]);
     run_git(tmp_root, &["config", "user.email", "test@example.com"]);
     run_git(tmp_root, &["config", "user.name", "Test"]);
-    std::fs::write(tmp_root.join(".gitignore"), ".groundgraph/\n").unwrap();
+    std::fs::write(tmp_root.join(".gitignore"), ".graphity/\n").unwrap();
     run_git(tmp_root, &["add", "."]);
     run_git(tmp_root, &["commit", "-q", "-m", "baseline"]);
 }
@@ -188,8 +188,8 @@ fn packaged_skill_matches_mcp_launch_and_tool_contract() {
         "Skill must not advertise candidate_* MCP tools; candidates are exposed through context_pack/explain_symbol"
     );
     assert!(
-        skill.contains(".groundgraph.yaml"),
-        "Skill must point Swift/Go users at the root .groundgraph.yaml config"
+        skill.contains(".graphity.yaml"),
+        "Skill must point Swift/Go users at the root .graphity.yaml config"
     );
     assert!(
         skill.contains("worktree: true"),
@@ -204,8 +204,8 @@ fn packaged_skill_matches_mcp_launch_and_tool_contract() {
         "Skill must point to the agent/MCP guide"
     );
     assert!(
-        !skill.contains(".groundgraph/config.yaml"),
-        "Skill must not point users at a stale .groundgraph/config.yaml path"
+        !skill.contains(".graphity/config.yaml"),
+        "Skill must not point users at a stale .graphity/config.yaml path"
     );
 
     let server = Server::new(PathBuf::from("."));

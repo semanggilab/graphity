@@ -18,7 +18,7 @@ mod logging;
     about = "Graphity builds an evidence-backed context graph for AI coding."
 )]
 struct Cli {
-    /// Repository root that hosts `.groundgraph.yaml` and `.groundgraph/`.
+    /// Repository root that hosts `.graphity.yaml` and `.graphity/`.
     #[arg(long, global = true, default_value = ".")]
     repo_root: PathBuf,
 
@@ -38,7 +38,7 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Initialise a Graphity workspace: create `.groundgraph.yaml` and `.groundgraph/graph.db`.
+    /// Initialise a Graphity workspace: create `.graphity.yaml` and `.graphity/graph.db`.
     Init,
     /// Install Graphity MCP config for local or global AI agents.
     Install(InstallArgs),
@@ -95,7 +95,7 @@ enum Commands {
     /// Feature clustering — heuristically groups feature clusters in the code graph (P19).
     /// A browsing entry point only; not an authoritative feature partition.
     Features(FeaturesArgs),
-    /// Graph snapshot diff — compares two `.groundgraph/graph.db` files (P19).
+    /// Graph snapshot diff — compares two `.graphity/graph.db` files (P19).
     /// The caller stores the base / head graph files (CI artefacts, etc.).
     #[command(name = "graph-diff")]
     GraphDiff(GraphDiffArgs),
@@ -177,7 +177,7 @@ enum Commands {
     /// data contracts and test suggestions, as one self-contained JSON package an agent can rewrite from without re-reading the repo.
     #[command(name = "feature-pack")]
     FeaturePack(FeaturePackArgs),
-    /// Command usage statistics (P26) — aggregates `.groundgraph/stats.jsonl`: per-command call counts /
+    /// Command usage statistics (P26) — aggregates `.graphity/stats.jsonl`: per-command call counts /
     /// total+average+max duration / failures / accumulated metrics (nodes/returns/coverage). Every command
     /// run appends a record automatically.
     Stats(StatsArgs),
@@ -246,7 +246,7 @@ struct StatsArgs {
     /// Output JSON.
     #[arg(long)]
     json: bool,
-    /// Reset the statistics ledger (deletes `.groundgraph/stats.jsonl`).
+    /// Reset the statistics ledger (deletes `.graphity/stats.jsonl`).
     #[arg(long)]
     reset: bool,
 }
@@ -646,7 +646,7 @@ struct GraphDiffArgs {
     #[arg(long, value_name = "PATH")]
     head_db: std::path::PathBuf,
     /// Optional: base repository root. When provided together with `--head-root`, graph-diff
-    /// additionally reads both sides' `.groundgraph/candidates/business_logic.yaml`
+    /// additionally reads both sides' `.graphity/candidates/business_logic.yaml`
     /// and reports business candidates added / removed / status-changed.
     #[arg(long = "base-root", value_name = "PATH")]
     base_repo_root: Option<std::path::PathBuf>,
@@ -670,7 +670,7 @@ struct QuestionsArgs {
 
 #[derive(Debug, clap::Args)]
 struct DashboardArgs {
-    /// Output file path (default `.groundgraph/export/dashboard.html`).
+    /// Output file path (default `.graphity/export/dashboard.html`).
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
@@ -788,7 +788,7 @@ struct GraphArgs {
     #[arg(long, value_enum, default_value_t = GraphViewArg::Overview)]
     view: GraphViewArg,
     /// Where to write the rendered output. Defaults to stdout for JSON and
-    /// Mermaid, and to `.groundgraph/export/graph.html` for HTML.
+    /// Mermaid, and to `.graphity/export/graph.html` for HTML.
     #[arg(long)]
     out: Option<PathBuf>,
     /// Focus on a single business id (`REQ-…`), module path or full
@@ -801,7 +801,7 @@ struct GraphArgs {
     /// T3.05 — annotate nodes with evidence counts (opt-in).
     #[arg(long)]
     include_evidence: bool,
-    /// Overlay the `.groundgraph/candidates/business_logic.yaml` candidates
+    /// Overlay the `.graphity/candidates/business_logic.yaml` candidates
     /// (and any human-accepted candidates promoted into the confirmed
     /// graph) on top of the structural view. Defaults to true so the
     /// confirmed loop is visible by default; pass `--include-candidates=false`
@@ -923,7 +923,7 @@ enum CandidateSub {
     List(CandidateListArgs),
     /// Show one candidate's full business description, evidence and risks.
     Show(CandidateShowArgs),
-    /// Write the review verdict back to `.groundgraph/candidates/business_logic.yaml`.
+    /// Write the review verdict back to `.graphity/candidates/business_logic.yaml`.
     Review(CandidateReviewArgs),
 }
 
@@ -1016,7 +1016,7 @@ struct ProposeArgs {
     /// document draft with embedded prompts) / `text` (quick human overview).
     #[arg(long, value_enum, default_value_t = ProposeFormatArg::Json)]
     format: ProposeFormatArg,
-    /// Write to a file instead of stdout (e.g. `.groundgraph/export/business-pack.md`).
+    /// Write to a file instead of stdout (e.g. `.graphity/export/business-pack.md`).
     #[arg(long)]
     out: Option<PathBuf>,
     /// Pretty-print the `--format json` output.
@@ -1053,7 +1053,7 @@ struct BusinessDocArgs {
     /// `text` (quick overview).
     #[arg(long, value_enum, default_value = "markdown")]
     format: BusinessDocFormatArg,
-    /// Write to a file instead of stdout (e.g. `.groundgraph/export/business-doc.md`).
+    /// Write to a file instead of stdout (e.g. `.graphity/export/business-doc.md`).
     #[arg(long)]
     out: Option<PathBuf>,
     /// Also include not-yet-confirmed candidates (proposed / pending / needs_changes),
@@ -1119,10 +1119,10 @@ struct SearchArgs {
     #[arg(long, conflicts_with = "format")]
     json: bool,
     /// Default write path for `--format html` is
-    /// `<repo_root>/.groundgraph/export/search-<slug>.html`; with
+    /// `<repo_root>/.graphity/export/search-<slug>.html`; with
     /// `--format mermaid` the output goes to the given path (printed to stdout by default).
-    /// An explicit path is exempt from the `.groundgraph/` non-invasiveness rule — the user
-    /// chose that output location; without the flag Graphity only ever writes into `.groundgraph/`.
+    /// An explicit path is exempt from the `.graphity/` non-invasiveness rule — the user
+    /// chose that output location; without the flag Graphity only ever writes into `.graphity/`.
     // `--out` is the canonical name across all commands (#91); `--output`
     // stays a hidden back-compat alias for existing scripts.
     #[arg(long = "out", alias = "output", value_name = "FILE")]
@@ -1166,7 +1166,7 @@ enum ConnectSub {
     /// and orphan tests. Pipe this to an AI to generate candidate links.
     Propose(ConnectProposeArgs),
     /// Validate AI-generated candidates and merge accepted ones into
-    /// `.groundgraph/links.yaml`.
+    /// `.graphity/links.yaml`.
     Apply(ConnectApplyArgs),
 }
 
@@ -1185,7 +1185,7 @@ struct ConnectApplyArgs {
     /// Path to the AI-generated candidates YAML.
     #[arg(long)]
     candidates: PathBuf,
-    /// Validate only — do not modify `.groundgraph/links.yaml`.
+    /// Validate only — do not modify `.graphity/links.yaml`.
     #[arg(long)]
     dry_run: bool,
     /// Emit a machine-readable JSON outcome.
@@ -1300,14 +1300,16 @@ struct IndexArgs {
 
 #[derive(Debug, clap::Args)]
 struct InstallArgs {
+    /// Install the bundled Graphity skill for the selected agents.
+    #[arg(long)]
+    skill: bool,
     /// Agent target(s) to configure. Repeat or use comma-separated values.
     #[arg(
         long = "agent",
         value_enum,
-        value_delimiter = ',',
-        default_value = "cursor,claude,codex"
+        value_delimiter = ','
     )]
-    agents: Vec<InstallAgentArg>,
+    agents: Option<Vec<InstallAgentArg>>,
     /// Config location. Local is project scoped; global writes under HOME.
     #[arg(long, value_enum, default_value_t = InstallLocationArg::Local)]
     location: InstallLocationArg,
@@ -1321,17 +1323,23 @@ struct InstallArgs {
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
 enum InstallAgentArg {
+    Agents,
     Cursor,
     Claude,
     Codex,
+    Kilo,
+    Opencode,
 }
 
 impl From<InstallAgentArg> for commands::install::AgentTarget {
     fn from(value: InstallAgentArg) -> Self {
         match value {
+            InstallAgentArg::Agents => commands::install::AgentTarget::Agents,
             InstallAgentArg::Cursor => commands::install::AgentTarget::Cursor,
             InstallAgentArg::Claude => commands::install::AgentTarget::Claude,
             InstallAgentArg::Codex => commands::install::AgentTarget::Codex,
+            InstallAgentArg::Kilo => commands::install::AgentTarget::Kilo,
+            InstallAgentArg::Opencode => commands::install::AgentTarget::Opencode,
         }
     }
 }
@@ -1596,7 +1604,14 @@ fn dispatch(cli: Cli) -> Result<u8> {
         Commands::Install(args) => commands::install::run(
             &cli.repo_root,
             commands::install::InstallRunArgs {
-                agents: args.agents.into_iter().map(Into::into).collect(),
+                skill: args.skill,
+                agents: args.agents.unwrap_or_else(|| {
+                    if args.skill {
+                        vec![InstallAgentArg::Codex, InstallAgentArg::Claude, InstallAgentArg::Kilo, InstallAgentArg::Opencode]
+                    } else {
+                        vec![InstallAgentArg::Cursor, InstallAgentArg::Claude, InstallAgentArg::Codex]
+                    }
+                }).into_iter().map(Into::into).collect(),
                 location: args.location.into(),
                 dry_run: args.dry_run,
                 auto_allow: args.auto_allow,

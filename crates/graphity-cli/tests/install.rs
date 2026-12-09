@@ -7,6 +7,64 @@ use predicates::str::contains;
 use serde_json::json;
 
 #[test]
+fn install_skill_agents_supports_local_and_global_locations() {
+    let repo = tempfile::TempDir::new().unwrap();
+    let home = tempfile::TempDir::new().unwrap();
+    for (location, base) in [("local", repo.path()), ("global", home.path())] {
+        Command::cargo_bin("graphity")
+            .unwrap()
+            .current_dir(repo.path())
+            .env("HOME", home.path())
+            .args([
+                "install",
+                "--skill",
+                "--agent",
+                "agents",
+                "--location",
+                location,
+            ])
+            .assert()
+            .success();
+        assert!(base.join(".agents/skills/graphity/SKILL.md").is_file());
+    }
+}
+
+#[test]
+fn install_skill_for_supported_agents_and_preserve_existing_files() {
+    let repo = tempfile::TempDir::new().unwrap();
+    let home = tempfile::TempDir::new().unwrap();
+    let run = || {
+        let mut command = Command::cargo_bin("graphity").unwrap();
+        command
+            .current_dir(repo.path())
+            .env("HOME", home.path())
+            .args([
+                "install",
+                "--skill",
+                "--location",
+                "global",
+                "--agent",
+                "codex,claude,kilo,opencode",
+            ]);
+        command
+    };
+    run().assert().success();
+    for path in [
+        ".codex/skills",
+        ".claude/skills",
+        ".kilocode/skills",
+        ".config/opencode/skills",
+    ] {
+        let skill = home.path().join(path).join("graphity/SKILL.md");
+        assert!(fs::read_to_string(skill).unwrap().contains("# Graphity"));
+    }
+    let custom = home.path().join(".codex/skills/graphity/SKILL.md");
+    fs::write(&custom, "custom skill").unwrap();
+    run().assert().failure();
+    assert_eq!(fs::read_to_string(custom).unwrap(), "custom skill");
+}
+
+#[test]
 fn install_local_writes_cursor_and_claude_mcp_configs_preserving_siblings() {
     let repo = tempfile::TempDir::new().unwrap();
     let cursor_config = repo.path().join(".cursor/mcp.json");
@@ -88,6 +146,6 @@ fn install_global_codex_writes_codex_toml_under_home() {
         .stdout(contains(".codex/config.toml"));
 
     let toml = fs::read_to_string(home.path().join(".codex/config.toml")).unwrap();
-    assert!(toml.contains("[mcp_servers.groundgraph]"));
+    assert!(toml.contains("[mcp_servers.graphity]"));
     assert!(toml.contains("command = \"graphity-mcp\""));
 }

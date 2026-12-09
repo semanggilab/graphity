@@ -9,9 +9,12 @@ use crate::exit_code::bail_user;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AgentTarget {
+    Agents,
     Cursor,
     Claude,
     Codex,
+    Kilo,
+    Opencode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,6 +25,7 @@ pub enum InstallLocation {
 
 #[derive(Debug, Clone)]
 pub struct InstallRunArgs {
+    pub skill: bool,
     pub agents: Vec<AgentTarget>,
     pub location: InstallLocation,
     pub dry_run: bool,
@@ -45,6 +49,9 @@ struct FileReport {
 
 pub fn run(repo_root: &Path, args: InstallRunArgs) -> Result<()> {
     let repo_root = absolute_repo_root(repo_root)?;
+    if args.skill {
+        return install_skill(&repo_root, &args);
+    }
     let mut reports = Vec::new();
 
     for agent in &args.agents {
@@ -114,10 +121,39 @@ pub fn run(repo_root: &Path, args: InstallRunArgs) -> Result<()> {
                 let home = home_dir()?;
                 reports.push(write_codex_toml(&home.join(".codex/config.toml"), args.dry_run)?);
             }
+            (AgentTarget::Agents | AgentTarget::Kilo | AgentTarget::Opencode, _) => {
+                return Err(anyhow::anyhow!("Agents, Kilo and OpenCode are supported by install --skill; configure MCP clients separately"));
+            }
         }
     }
 
     print_report(args.location, args.dry_run, &reports);
+    Ok(())
+}
+
+fn install_skill(repo_root: &Path, args: &InstallRunArgs) -> Result<()> {
+    let base = match args.location {
+        InstallLocation::Local => repo_root.to_path_buf(),
+        InstallLocation::Global => home_dir()?,
+    };
+    let global = args.location == InstallLocation::Global;
+    let mut agents = Vec::new();
+    for agent in &args.agents {
+        let name = match agent {
+            AgentTarget::Agents => "agents",
+            AgentTarget::Codex => "codex",
+            AgentTarget::Claude => "claude",
+            AgentTarget::Kilo => "kilo",
+            AgentTarget::Opencode => "opencode",
+            AgentTarget::Cursor => return Err(anyhow::anyhow!("Cursor is not a supported skill target")),
+        };
+        graphity_engine::skill_install::install_skill(&base, name, global, true)?;
+        agents.push(name);
+    }
+    for agent in agents {
+        let path = graphity_engine::skill_install::install_skill(&base, agent, global, args.dry_run)?;
+        println!("{} {}", if args.dry_run { "would install" } else { "installed" }, path.display());
+    }
     Ok(())
 }
 
@@ -262,7 +298,7 @@ fn write_codex_toml(path: &Path, dry_run: bool) -> Result<FileReport> {
         String::new()
     };
     let block = build_codex_toml_block();
-    let (next, changed) = upsert_toml_table(&current, "mcp_servers.groundgraph", &block);
+    let (next, changed) = upsert_toml_table(&current, "mcp_servers.graphity", &block);
     let action = if !changed {
         FileAction::Unchanged
     } else if existed {
@@ -282,7 +318,7 @@ fn write_codex_toml(path: &Path, dry_run: bool) -> Result<FileReport> {
 
 fn build_codex_toml_block() -> String {
     [
-        "[mcp_servers.groundgraph]".to_string(),
+        "[mcp_servers.graphity]".to_string(),
         format!("command = {}", toml_string("graphity-mcp")),
         "args = []".to_string(),
     ]

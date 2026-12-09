@@ -95,6 +95,7 @@ pub mod search;
 pub mod section_incremental;
 pub mod semantic_adapter;
 pub mod similarity;
+pub mod skill_install;
 pub mod slice;
 pub mod source_scan;
 pub mod source_text;
