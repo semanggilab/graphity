@@ -146,6 +146,10 @@ cp -R "$ROOT/skills/graphity" "$STAGING/skills/graphity"
 echo "==> copying package docs"
 cp "$ROOT/packaging/macos/README.md" "$STAGING/README.md"
 cp "$ROOT/packaging/macos/README-AI-SKILL.md" "$STAGING/README-AI-SKILL.md"
+# License notices ride with every package (T3.06: validated on install).
+cp "$ROOT/LICENSE-APACHE" "$STAGING/LICENSE-APACHE"
+cp "$ROOT/LICENSE-MIT" "$STAGING/LICENSE-MIT"
+cp "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGING/THIRD_PARTY_NOTICES.md"
 
 GIT_REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"

@@ -1,0 +1,272 @@
+# Third-party notices
+
+Graphity (workspace crates) is dual-licensed under MIT OR Apache-2.0.
+This file lists the third-party crates distributed or linked with
+Graphity builds, with the license each crate declares in its manifest.
+Full license texts ship in the Cargo registry cache and upstream
+repositories; regenerate this file with `scripts/generate_notices.sh`.
+
+- **adler2 2.0.1** — 0BSD OR MIT OR Apache-2.0 — https://github.com/oyvindln/adler2
+- **aes 0.9.4** — MIT OR Apache-2.0 — https://github.com/RustCrypto/block-ciphers
+- **aho-corasick 1.1.4** — Unlicense OR MIT — https://github.com/BurntSushi/aho-corasick
+- **alloc-no-stdlib 2.0.4** — BSD-3-Clause — https://github.com/dropbox/rust-alloc-no-stdlib
+- **alloc-stdlib 0.2.4** — BSD-3-Clause — https://github.com/dropbox/rust-alloc-no-stdlib
+- **anes 0.1.6** — MIT OR Apache-2.0 — https://github.com/zrzka/anes-rs
+- **anstyle 1.0.14** — MIT OR Apache-2.0 — https://github.com/rust-cli/anstyle.git
+- **anyhow 1.0.103** — MIT OR Apache-2.0 — https://github.com/dtolnay/anyhow
+- **assert_cmd 2.2.2** — MIT OR Apache-2.0 — https://github.com/assert-rs/assert_cmd
+- **assert_fs 1.1.3** — MIT OR Apache-2.0 — https://github.com/assert-rs/assert_fs
+- **autocfg 1.5.0** — Apache-2.0 OR MIT — https://github.com/cuviper/autocfg
+- **bit-set 0.8.0** — Apache-2.0 OR MIT — https://github.com/contain-rs/bit-set
+- **bit-vec 0.8.0** — Apache-2.0 OR MIT — https://github.com/contain-rs/bit-vec
+- **bitflags 2.13.2** — MIT OR Apache-2.0 — https://github.com/bitflags/bitflags
+- **block-buffer 0.10.4** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **block-buffer 0.12.1** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **block-padding 0.4.2** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **brotli-decompressor 5.0.3** — BSD-3-Clause/MIT — https://github.com/dropbox/rust-brotli-decompressor
+- **bstr 1.12.1** — MIT OR Apache-2.0 — https://github.com/BurntSushi/bstr
+- **bumpalo 3.20.3** — MIT OR Apache-2.0 — https://github.com/fitzgen/bumpalo
+- **bytes 1.12.1** — MIT — https://github.com/tokio-rs/bytes
+- **cast 0.3.0** — MIT OR Apache-2.0 — https://github.com/japaric/cast.rs
+- **cbc 0.2.1** — MIT OR Apache-2.0 — https://github.com/RustCrypto/block-modes
+- **cc 1.2.62** — MIT OR Apache-2.0 — https://github.com/rust-lang/cc-rs
+- **cfg-if 1.0.4** — MIT OR Apache-2.0 — https://github.com/rust-lang/cfg-if
+- **cfg_aliases 0.2.2** — MIT — https://github.com/katharostech/cfg_aliases
+- **ciborium 0.2.2** — Apache-2.0 — https://github.com/enarx/ciborium
+- **ciborium-io 0.2.2** — Apache-2.0 — https://github.com/enarx/ciborium
+- **ciborium-ll 0.2.2** — Apache-2.0 — https://github.com/enarx/ciborium
+- **cipher 0.5.2** — MIT OR Apache-2.0 — https://github.com/RustCrypto/traits
+- **clap 4.6.1** — MIT OR Apache-2.0 — https://github.com/clap-rs/clap
+- **clap_builder 4.6.0** — MIT OR Apache-2.0 — https://github.com/clap-rs/clap
+- **clap_complete 4.6.7** — MIT OR Apache-2.0 — https://github.com/clap-rs/clap
+- **clap_derive 4.6.1** — MIT OR Apache-2.0 — https://github.com/clap-rs/clap
+- **clap_lex 1.1.0** — MIT OR Apache-2.0 — https://github.com/clap-rs/clap
+- **console 0.16.4** — MIT — https://github.com/console-rs/console
+- **const-oid 0.10.3** — Apache-2.0 OR MIT — https://github.com/RustCrypto/formats/tree/master/const-oid
+- **constant_time_eq 0.6.2** — CC0-1.0 OR MIT-0 OR Apache-2.0 — https://codeberg.org/cesarb/constant_time_eq
+- **core_detect 1.0.0** — MIT/Apache-2.0 — https://github.com/thomcc/core_detect
+- **cpubits 0.1.1** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **cpufeatures 0.2.17** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **cpufeatures 0.3.1** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **crc32fast 1.5.6** — MIT OR Apache-2.0 — https://github.com/srijs/rust-crc32fast
+- **criterion 0.5.1** — Apache-2.0 OR MIT — https://bheisler.github.io/criterion.rs/book/index.html
+- **criterion-plot 0.5.0** — MIT/Apache-2.0 — https://github.com/bheisler/criterion.rs
+- **crossbeam-deque 0.8.6** — MIT OR Apache-2.0 — https://github.com/crossbeam-rs/crossbeam/tree/master/crossbeam-deque
+- **crossbeam-epoch 0.9.20** — MIT OR Apache-2.0 — https://github.com/crossbeam-rs/crossbeam/tree/master/crossbeam-epoch
+- **crossbeam-utils 0.8.21** — MIT OR Apache-2.0 — https://github.com/crossbeam-rs/crossbeam/tree/master/crossbeam-utils
+- **crunchy 0.2.4** — MIT — https://github.com/eira-fransham/crunchy
+- **crypto-common 0.1.7** — MIT OR Apache-2.0 — https://github.com/RustCrypto/traits
+- **crypto-common 0.2.2** — MIT OR Apache-2.0 — https://github.com/RustCrypto/traits
+- **deranged 0.5.8** — MIT OR Apache-2.0 — https://github.com/jhpratt/deranged
+- **difflib 0.4.0** — MIT — https://github.com/DimaKudosh/difflib
+- **digest 0.10.7** — MIT OR Apache-2.0 — https://github.com/RustCrypto/traits
+- **digest 0.11.3** — MIT OR Apache-2.0 — https://github.com/RustCrypto/traits
+- **doc-comment 0.3.4** — MIT — https://github.com/GuillaumeGomez/doc-comment
+- **ecb 0.2.1** — MIT OR Apache-2.0 — https://github.com/RustCrypto/block-modes
+- **either 1.16.0** — MIT OR Apache-2.0 — https://github.com/rayon-rs/either
+- **encode_unicode 1.0.0** — Apache-2.0 OR MIT — https://github.com/tormol/encode_unicode
+- **encoding_rs 0.8.44** — (Apache-2.0 OR MIT) AND BSD-3-Clause — https://docs.rs/encoding_rs/
+- **equivalent 1.0.2** — Apache-2.0 OR MIT — https://github.com/indexmap-rs/equivalent
+- **errno 0.3.14** — MIT OR Apache-2.0 — https://github.com/lambda-fairy/rust-errno
+- **fallible-iterator 0.3.0** — MIT/Apache-2.0 — https://github.com/sfackler/rust-fallible-iterator
+- **fallible-streaming-iterator 0.1.9** — MIT/Apache-2.0 — https://github.com/sfackler/fallible-streaming-iterator
+- **fastrand 2.4.1** — Apache-2.0 OR MIT — https://github.com/smol-rs/fastrand
+- **find-msvc-tools 0.1.9** — MIT OR Apache-2.0 — https://github.com/rust-lang/cc-rs
+- **fixedbitset 0.5.7** — MIT OR Apache-2.0 — https://github.com/petgraph/fixedbitset
+- **flate2 1.1.11** — MIT OR Apache-2.0 — https://github.com/rust-lang/flate2-rs
+- **float-cmp 0.10.0** — MIT — https://github.com/mikedilger/float-cmp
+- **fnv 1.0.7** — Apache-2.0 / MIT — https://github.com/servo/rust-fnv
+- **foldhash 0.1.5** — Zlib — https://github.com/orlp/foldhash
+- **foldhash 0.2.0** — Zlib — https://github.com/orlp/foldhash
+- **futures-core 0.3.32** — MIT OR Apache-2.0 — https://rust-lang.github.io/futures-rs
+- **futures-task 0.3.32** — MIT OR Apache-2.0 — https://rust-lang.github.io/futures-rs
+- **futures-util 0.3.32** — MIT OR Apache-2.0 — https://rust-lang.github.io/futures-rs
+- **generic-array 0.14.7** — MIT — https://github.com/fizyk20/generic-array.git
+- **getrandom 0.3.4** — MIT OR Apache-2.0 — https://github.com/rust-random/getrandom
+- **getrandom 0.4.2** — MIT OR Apache-2.0 — https://github.com/rust-random/getrandom
+- **globset 0.4.18** — Unlicense OR MIT — https://github.com/BurntSushi/ripgrep/tree/master/crates/globset
+- **globwalk 0.9.1** — MIT — https://github.com/gilnaa/globwalk
+- **half 2.7.1** — MIT OR Apache-2.0 — https://github.com/VoidStarKat/half-rs
+- **hashbrown 0.15.5** — MIT OR Apache-2.0 — https://github.com/rust-lang/hashbrown
+- **hashbrown 0.16.1** — MIT OR Apache-2.0 — https://github.com/rust-lang/hashbrown
+- **hashbrown 0.17.1** — MIT OR Apache-2.0 — https://github.com/rust-lang/hashbrown
+- **hashlink 0.12.1** — MIT OR Apache-2.0 — https://github.com/djc/hashlink
+- **heck 0.5.0** — MIT OR Apache-2.0 — https://github.com/withoutboats/heck
+- **hermit-abi 0.5.2** — MIT OR Apache-2.0 — https://github.com/hermit-os/hermit-rs
+- **hybrid-array 0.4.15** — MIT OR Apache-2.0 — https://github.com/RustCrypto/hybrid-array
+- **id-arena 2.3.0** — MIT/Apache-2.0 — https://github.com/fitzgen/id-arena
+- **ignore 0.4.25** — Unlicense OR MIT — https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore
+- **indexmap 2.14.0** — Apache-2.0 OR MIT — https://github.com/indexmap-rs/indexmap
+- **indicatif 0.18.6** — MIT — https://github.com/console-rs/indicatif
+- **inout 0.2.6** — MIT OR Apache-2.0 — https://github.com/RustCrypto/utils
+- **is-terminal 0.4.17** — MIT — https://github.com/sunfishcode/is-terminal
+- **itertools 0.10.5** — MIT/Apache-2.0 — https://github.com/rust-itertools/itertools
+- **itertools 0.14.0** — MIT OR Apache-2.0 — https://github.com/rust-itertools/itertools
+- **itoa 1.0.18** — MIT OR Apache-2.0 — https://github.com/dtolnay/itoa
+- **js-sys 0.3.103** — MIT OR Apache-2.0 — https://wasm-bindgen.github.io/wasm-bindgen/
+- **lazy_static 1.5.0** — MIT OR Apache-2.0 — https://github.com/rust-lang-nursery/lazy-static.rs
+- **leb128fmt 0.1.0** — MIT OR Apache-2.0 — https://github.com/bluk/leb128fmt
+- **libc 0.2.186** — MIT OR Apache-2.0 — https://github.com/rust-lang/libc
+- **libsqlite3-sys 0.39.1** — MIT — https://github.com/rusqlite/rusqlite
+- **linux-raw-sys 0.12.1** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/sunfishcode/linux-raw-sys
+- **log 0.4.35** — MIT OR Apache-2.0 — https://github.com/rust-lang/log
+- **lopdf 0.48.0** — MIT — https://github.com/J-F-Liu/lopdf
+- **matchers 0.2.0** — MIT — https://github.com/hawkw/matchers
+- **md-5 0.11.0** — MIT OR Apache-2.0 — https://github.com/RustCrypto/hashes
+- **memchr 2.8.0** — Unlicense OR MIT — https://github.com/BurntSushi/memchr
+- **miniz_oxide 0.9.1** — MIT OR Zlib OR Apache-2.0 — https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
+- **multimap 0.10.1** — MIT OR Apache-2.0 — https://github.com/havarnov/multimap
+- **multiversion_no_op 1.0.0** — Apache-2.0 OR MIT — https://docs.rs/multiversion_no_op/
+- **nix 0.32.0** — MIT — https://github.com/nix-rust/nix
+- **nom 8.0.0** — MIT — https://github.com/rust-bakery/nom
+- **normalize-line-endings 0.3.0** — Apache-2.0 — https://github.com/derekdreery/normalize-line-endings
+- **nu-ansi-term 0.50.3** — MIT — https://github.com/nushell/nu-ansi-term
+- **num-conv 0.2.2** — MIT OR Apache-2.0 — https://github.com/jhpratt/num-conv
+- **num-traits 0.2.19** — MIT OR Apache-2.0 — https://github.com/rust-num/num-traits
+- **once_cell 1.21.4** — MIT OR Apache-2.0 — https://github.com/matklad/once_cell
+- **oorandom 11.1.5** — MIT — https://hg.sr.ht/~icefox/oorandom
+- **petgraph 0.8.3** — MIT OR Apache-2.0 — https://github.com/petgraph/petgraph
+- **pin-project-lite 0.2.19** — Apache-2.0 OR MIT — https://github.com/taiki-e/pin-project-lite
+- **pkg-config 0.3.33** — MIT OR Apache-2.0 — https://github.com/rust-lang/pkg-config-rs
+- **plotters 0.3.7** — MIT — https://plotters-rs.github.io/
+- **plotters-backend 0.3.7** — MIT — https://plotters-rs.github.io
+- **plotters-svg 0.3.7** — MIT — https://plotters-rs.github.io
+- **portable-atomic 1.14.0** — Apache-2.0 OR MIT — https://github.com/taiki-e/portable-atomic
+- **powerfmt 0.2.0** — MIT OR Apache-2.0 — https://github.com/jhpratt/powerfmt
+- **ppv-lite86 0.2.21** — MIT OR Apache-2.0 — https://github.com/cryptocorrosion/cryptocorrosion
+- **predicates 3.1.4** — MIT OR Apache-2.0 — https://github.com/assert-rs/predicates-rs
+- **predicates-core 1.0.10** — MIT OR Apache-2.0 — https://github.com/assert-rs/predicates-rs
+- **predicates-tree 1.0.13** — MIT OR Apache-2.0 — https://github.com/assert-rs/predicates-rs
+- **prettyplease 0.2.37** — MIT OR Apache-2.0 — https://github.com/dtolnay/prettyplease
+- **proc-macro2 1.0.106** — MIT OR Apache-2.0 — https://github.com/dtolnay/proc-macro2
+- **proptest 1.11.0** — MIT OR Apache-2.0 — https://proptest-rs.github.io/proptest/proptest/index.html
+- **prost 0.14.4** — Apache-2.0 — https://github.com/tokio-rs/prost
+- **prost-build 0.14.4** — Apache-2.0 — https://github.com/tokio-rs/prost
+- **prost-derive 0.14.4** — Apache-2.0 — https://github.com/tokio-rs/prost
+- **prost-types 0.14.4** — Apache-2.0 — https://github.com/tokio-rs/prost
+- **protoc-bin-vendored 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-linux-aarch_64 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-linux-ppcle_64 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-linux-s390_64 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-linux-x86_32 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-linux-x86_64 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-macos-aarch_64 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-macos-x86_64 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **protoc-bin-vendored-win32 3.2.0** — MIT — https://github.com/stepancheg/rust-protoc-bin-vendored/
+- **quick-error 1.2.3** — MIT/Apache-2.0 — http://github.com/tailhook/quick-error
+- **quick-xml 0.42.0** — MIT — https://github.com/tafia/quick-xml
+- **quote 1.0.45** — MIT OR Apache-2.0 — https://github.com/dtolnay/quote
+- **r-efi 5.3.0** — MIT OR Apache-2.0 OR LGPL-2.1-or-later — https://github.com/r-efi/r-efi/wiki
+- **r-efi 6.0.0** — MIT OR Apache-2.0 OR LGPL-2.1-or-later — https://github.com/r-efi/r-efi/wiki
+- **rand 0.9.4** — MIT OR Apache-2.0 — https://rust-random.github.io/book
+- **rand_chacha 0.9.0** — MIT OR Apache-2.0 — https://rust-random.github.io/book
+- **rand_core 0.9.5** — MIT OR Apache-2.0 — https://rust-random.github.io/book
+- **rand_xorshift 0.4.0** — MIT OR Apache-2.0 — https://rust-random.github.io/book
+- **rangemap 1.9.0** — MIT/Apache-2.0 — https://github.com/jeffparsons/rangemap
+- **rayon 1.12.0** — MIT OR Apache-2.0 — https://github.com/rayon-rs/rayon
+- **rayon-core 1.13.0** — MIT OR Apache-2.0 — https://github.com/rayon-rs/rayon
+- **regex 1.12.3** — MIT OR Apache-2.0 — https://github.com/rust-lang/regex
+- **regex-automata 0.4.14** — MIT OR Apache-2.0 — https://github.com/rust-lang/regex/tree/master/regex-automata
+- **regex-syntax 0.8.10** — MIT OR Apache-2.0 — https://github.com/rust-lang/regex/tree/master/regex-syntax
+- **rsqlite-vfs 0.1.1** — MIT
+- **rusqlite 0.41.1** — MIT — https://github.com/rusqlite/rusqlite
+- **rustix 1.1.6** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/rustix
+- **rustversion 1.0.23** — MIT OR Apache-2.0 — https://github.com/dtolnay/rustversion
+- **rusty-fork 0.3.1** — MIT/Apache-2.0 — https://github.com/altsysrq/rusty-fork
+- **ryu 1.0.23** — Apache-2.0 OR BSL-1.0 — https://github.com/dtolnay/ryu
+- **same-file 1.0.6** — Unlicense/MIT — https://github.com/BurntSushi/same-file
+- **scopeguard 1.2.0** — MIT OR Apache-2.0 — https://github.com/bluss/scopeguard
+- **semver 1.0.28** — MIT OR Apache-2.0 — https://github.com/dtolnay/semver
+- **serde 1.0.228** — MIT OR Apache-2.0 — https://serde.rs
+- **serde_core 1.0.228** — MIT OR Apache-2.0 — https://serde.rs
+- **serde_derive 1.0.228** — MIT OR Apache-2.0 — https://serde.rs
+- **serde_json 1.0.157** — MIT OR Apache-2.0 — https://github.com/serde-rs/json
+- **serde_norway 0.9.42** — MIT OR Apache-2.0 — https://github.com/cafkafk/serde-yaml
+- **sha2 0.10.9** — MIT OR Apache-2.0 — https://github.com/RustCrypto/hashes
+- **sha2 0.11.3** — MIT OR Apache-2.0 — https://github.com/RustCrypto/hashes
+- **sharded-slab 0.1.7** — MIT — https://github.com/hawkw/sharded-slab
+- **shlex 1.3.0** — MIT OR Apache-2.0 — https://github.com/comex/rust-shlex
+- **sigpipe 0.1.3** — MIT — https://www.github.com/kurtbuilds/sigpipe
+- **simd-adler32 0.3.10** — MIT — https://github.com/mcountryman/simd-adler32
+- **simdutf8 0.1.5** — MIT OR Apache-2.0 — https://github.com/rusticstuff/simdutf8
+- **slab 0.4.12** — MIT — https://github.com/tokio-rs/slab
+- **smallvec 1.15.1** — MIT OR Apache-2.0 — https://github.com/servo/rust-smallvec
+- **sqlite-wasm-rs 0.5.5** — MIT — https://github.com/Spxg/sqlite-wasm-rs
+- **streaming-iterator 0.1.9** — MIT OR Apache-2.0 — https://github.com/sfackler/streaming-iterator
+- **stringprep 0.1.5** — MIT/Apache-2.0 — https://github.com/sfackler/rust-stringprep
+- **strsim 0.11.1** — MIT — https://github.com/rapidfuzz/strsim-rs
+- **syn 2.0.117** — MIT OR Apache-2.0 — https://github.com/dtolnay/syn
+- **tempfile 3.27.0** — MIT OR Apache-2.0 — https://stebalien.com/projects/tempfile-rs/
+- **termtree 0.5.1** — MIT — https://github.com/rust-cli/termtree
+- **thiserror 2.0.18** — MIT OR Apache-2.0 — https://github.com/dtolnay/thiserror
+- **thiserror-impl 2.0.18** — MIT OR Apache-2.0 — https://github.com/dtolnay/thiserror
+- **thread_local 1.1.10** — MIT OR Apache-2.0 — https://github.com/Amanieu/thread_local-rs
+- **time 0.3.47** — MIT OR Apache-2.0 — https://time-rs.github.io
+- **time-core 0.1.8** — MIT OR Apache-2.0 — https://github.com/time-rs/time
+- **time-macros 0.2.27** — MIT OR Apache-2.0 — https://github.com/time-rs/time
+- **tinytemplate 1.2.1** — Apache-2.0 OR MIT — https://github.com/bheisler/TinyTemplate
+- **tinyvec 1.13.3** — Zlib OR Apache-2.0 OR MIT — https://github.com/Lokathor/tinyvec
+- **tracing 0.1.44** — MIT — https://tokio.rs
+- **tracing-attributes 0.1.31** — MIT — https://tokio.rs
+- **tracing-core 0.1.36** — MIT — https://tokio.rs
+- **tracing-subscriber 0.3.23** — MIT — https://tokio.rs
+- **tree-sitter 0.26.9** — MIT — https://tree-sitter.github.io/tree-sitter
+- **tree-sitter-c 0.24.2** — MIT — https://github.com/tree-sitter/tree-sitter-c
+- **tree-sitter-c-sharp 0.23.5** — MIT — https://github.com/tree-sitter/tree-sitter-c-sharp
+- **tree-sitter-cpp 0.23.4** — MIT — https://github.com/tree-sitter/tree-sitter-cpp
+- **tree-sitter-dart 0.0.4** — MIT — https://github.com/ast-grep/tree-sitter-dart
+- **tree-sitter-go 0.25.0** — MIT — https://github.com/tree-sitter/tree-sitter-go
+- **tree-sitter-java 0.23.5** — MIT — https://github.com/tree-sitter/tree-sitter-java
+- **tree-sitter-kotlin-ng 1.1.0** — MIT — https://github.com/tree-sitter-grammars/tree-sitter-kotlin
+- **tree-sitter-language 0.1.7** — MIT — https://tree-sitter.github.io/tree-sitter
+- **tree-sitter-php 0.24.2** — MIT — https://github.com/tree-sitter/tree-sitter-php
+- **tree-sitter-python 0.25.0** — MIT — https://github.com/tree-sitter/tree-sitter-python
+- **tree-sitter-ruby 0.23.1** — MIT — https://github.com/tree-sitter/tree-sitter-ruby
+- **tree-sitter-rust 0.24.2** — MIT — https://github.com/tree-sitter/tree-sitter-rust
+- **tree-sitter-swift 0.7.2** — MIT — https://github.com/alex-pinkus/tree-sitter-swift
+- **tree-sitter-typescript 0.23.2** — MIT — https://github.com/tree-sitter/tree-sitter-typescript
+- **typed-path 0.13.0** — MIT OR Apache-2.0 — https://github.com/chipsenkbeil/typed-path
+- **typenum 1.20.0** — MIT OR Apache-2.0 — https://github.com/paholg/typenum
+- **unarray 0.1.4** — MIT OR Apache-2.0 — https://github.com/cameron1024/unarray
+- **unicode-bidi 0.3.18** — MIT OR Apache-2.0 — https://github.com/servo/unicode-bidi
+- **unicode-ident 1.0.24** — (MIT OR Apache-2.0) AND Unicode-3.0 — https://github.com/dtolnay/unicode-ident
+- **unicode-normalization 0.1.26** — (MIT OR Apache-2.0) AND Unicode-3.0 — https://github.com/unicode-rs/unicode-normalization
+- **unicode-properties 0.1.5** — (MIT OR Apache-2.0) AND Unicode-3.0 — https://github.com/unicode-rs/unicode-properties
+- **unicode-width 0.2.2** — MIT OR Apache-2.0 — https://github.com/unicode-rs/unicode-width
+- **unicode-xid 0.2.6** — MIT OR Apache-2.0 — https://github.com/unicode-rs/unicode-xid
+- **unit-prefix 0.5.2** — MIT — https://codeberg.org/commons-rs/unit-prefix
+- **unsafe-libyaml-norway 0.2.15** — MIT — https://github.com/cafkafk/unsafe-libyaml-norway
+- **vcpkg 0.2.15** — MIT/Apache-2.0 — https://github.com/mcgoo/vcpkg-rs
+- **version_check 0.9.5** — MIT/Apache-2.0 — https://github.com/SergioBenitez/version_check
+- **wait-timeout 0.2.1** — MIT/Apache-2.0 — https://github.com/alexcrichton/wait-timeout
+- **walkdir 2.5.0** — Unlicense/MIT — https://github.com/BurntSushi/walkdir
+- **wasip2 1.0.3+wasi-0.2.9** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasi-rs
+- **wasip3 0.4.0+wasi-0.3.0-rc-2026-01-06** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasi-rs
+- **wasm-bindgen 0.2.126** — MIT OR Apache-2.0 — https://wasm-bindgen.github.io/wasm-bindgen
+- **wasm-bindgen-macro 0.2.126** — MIT OR Apache-2.0 — https://wasm-bindgen.github.io/wasm-bindgen/
+- **wasm-bindgen-macro-support 0.2.126** — MIT OR Apache-2.0 — https://wasm-bindgen.github.io/wasm-bindgen/
+- **wasm-bindgen-shared 0.2.126** — MIT OR Apache-2.0 — https://wasm-bindgen.github.io/wasm-bindgen/
+- **wasm-encoder 0.244.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-encoder
+- **wasm-metadata 0.244.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata
+- **wasmparser 0.244.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser
+- **web-sys 0.3.103** — MIT OR Apache-2.0 — https://wasm-bindgen.github.io/wasm-bindgen/web-sys/index.html
+- **web-time 1.1.0** — MIT OR Apache-2.0 — https://github.com/daxpedda/web-time
+- **weezl 0.2.1** — MIT OR Apache-2.0 — https://github.com/image-rs/weezl
+- **winapi-util 0.1.11** — Unlicense OR MIT — https://github.com/BurntSushi/winapi-util
+- **windows-link 0.2.1** — MIT OR Apache-2.0 — https://github.com/microsoft/windows-rs
+- **windows-sys 0.61.2** — MIT OR Apache-2.0 — https://github.com/microsoft/windows-rs
+- **wit-bindgen 0.51.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wit-bindgen
+- **wit-bindgen 0.57.1** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wit-bindgen
+- **wit-bindgen-core 0.51.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wit-bindgen
+- **wit-bindgen-rust 0.51.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wit-bindgen
+- **wit-bindgen-rust-macro 0.51.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wit-bindgen
+- **wit-component 0.244.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component
+- **wit-parser 0.244.0** — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-parser
+- **zerocopy 0.8.48** — BSD-2-Clause OR Apache-2.0 OR MIT — https://github.com/google/zerocopy
+- **zerocopy-derive 0.8.48** — BSD-2-Clause OR Apache-2.0 OR MIT — https://github.com/google/zerocopy
+- **zeroize 1.9.2** — Apache-2.0 OR MIT — https://github.com/RustCrypto/utils
+- **zeroize_derive 1.5.0** — Apache-2.0 OR MIT — https://github.com/RustCrypto/utils
+- **zip 9.9.0** — MIT — https://github.com/zip-rs/zip2
+- **zlib-rs 0.6.9** — Zlib — https://github.com/trifectatechfoundation/zlib-rs
+- **zmij 1.0.21** — MIT — https://github.com/dtolnay/zmij
+- **zopfli 0.8.4** — Apache-2.0 — https://github.com/zopfli-rs/zopfli

@@ -174,6 +174,16 @@ curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/i
 
 `GRAPHITY_VERSION`, `GRAPHITY_INSTALL_DIR`, `GRAPHITY_BIN_DIR` and `GRAPHITY_REPO` are supported; an existing `graphity` in the bin directory that this installer did not create is never replaced unless you set `GRAPHITY_FORCE=1`. Read the [installer script](scripts/install.sh) before piping it to a shell, or download a release archive and its `.sha256` file from [GitHub Releases](https://github.com/semanggilab/graphity/releases) and verify it yourself.
 
+Upgrades are side-by-side: every version installs into its own
+`~/.local/opt/graphity/<version>/` directory and the `bin` links move to the
+newest one. If a fresh install fails its post-install version check, the
+installer automatically restores the previous directory (rollback), so a
+broken download never takes the working install down. `GRAPHITY_LOCAL_DIST`
+installs from a local directory that mirrors the release layout (offline
+machines and CI). Packages carry the license notices (`LICENSE-MIT`,
+`LICENSE-APACHE`, `THIRD_PARTY_NOTICES.md`); validate an install offline with
+the same installer and a local dist.
+
 ### Build from source
 
 Graphity is a Rust workspace (a `rust-toolchain.toml` pins the exact toolchain). Cargo package names and directories use `graphity-*`; Rust libraries (`graphity_*`) and the `graphity` / `graphity-mcp` executables use the same names:

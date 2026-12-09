@@ -16,6 +16,8 @@
 #   GRAPHITY_BIN_DIR       where the links go       (default: $HOME/.local/bin)
 #   GRAPHITY_REPO          GitHub owner/name        (default: semanggilab/graphity)
 #   GRAPHITY_DOWNLOAD_BASE override the release download base URL (testing)
+#   GRAPHITY_LOCAL_DIST      install from a local directory mirroring the
+#                            release layout (offline installs and CI)
 #   GRAPHITY_FORCE=1       replace an existing, foreign `graphity` in the bin dir
 
 set -eu
@@ -87,11 +89,20 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/graphity-install.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
 # --- download + verify ------------------------------------------------------
+# GRAPHITY_LOCAL_DIST installs from a local directory that mirrors the release
+# layout (offline installs and CI validation); checksums are still verified.
 say "Installing Graphity $tag ($platform)"
-curl -fsSL -o "$tmp/$archive" "$BASE/$tag/$archive" \
-  || die "download failed: $BASE/$tag/$archive"
-curl -fsSL -o "$tmp/$archive.sha256" "$BASE/$tag/$archive.sha256" \
-  || die "checksum download failed: $BASE/$tag/$archive.sha256"
+if [ -n "${GRAPHITY_LOCAL_DIST:-}" ]; then
+  cp "$GRAPHITY_LOCAL_DIST/$tag/$archive" "$tmp/$archive" \
+    || die "local dist has no $tag/$archive under $GRAPHITY_LOCAL_DIST"
+  cp "$GRAPHITY_LOCAL_DIST/$tag/$archive.sha256" "$tmp/$archive.sha256" \
+    || die "local dist has no $tag/$archive.sha256 under $GRAPHITY_LOCAL_DIST"
+else
+  curl -fsSL -o "$tmp/$archive" "$BASE/$tag/$archive" \
+    || die "download failed: $BASE/$tag/$archive"
+  curl -fsSL -o "$tmp/$archive.sha256" "$BASE/$tag/$archive.sha256" \
+    || die "checksum download failed: $BASE/$tag/$archive.sha256"
+fi
 
 expected="$(cut -d ' ' -f 1 "$tmp/$archive.sha256" | head -n 1 | tr 'A-F' 'a-f')"
 actual="$(sha256 "$tmp/$archive")"
@@ -118,7 +129,8 @@ if [ -e "$dest" ]; then
   mv "$dest" "$dest.old.$$"
 fi
 if mv "$tmp/unpack/$package" "$dest"; then
-  rm -rf "$dest.old.$$"
+  # keep $dest.old.$$ until the new install passes its smoke test
+  :
 else
   [ -e "$dest.old.$$" ] && mv "$dest.old.$$" "$dest"
   die "could not install into $dest"
@@ -142,7 +154,16 @@ for name in graphity graphity-mcp; do
 done
 
 say "Installed: $dest"
-"$BIN_DIR/graphity" --version || die "installed binary failed to run"
+if "$BIN_DIR/graphity" --version; then
+  rm -rf "$dest.old.$$" 2>/dev/null || true
+else
+  if [ -e "$dest.old.$$" ]; then
+    rm -rf "$dest"
+    mv "$dest.old.$$" "$dest"
+    say "Smoke test failed; the previous install was restored (rollback)."
+  fi
+  die "installed binary failed to run"
+fi
 
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
