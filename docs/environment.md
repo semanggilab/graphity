@@ -51,7 +51,7 @@ ride out cold-cache crashes, fork `EAGAIN`, and transient fd exhaustion.
 
 | Variable | Default | Description |
 |---|---|---|
-| `GROUNDGRAPH_TRUST_CONFIG_COMMANDS` | unset (do NOT trust) | When set (any value), allow executing command strings read from the target repo's `.groundgraph.yaml` (the `*_command` fields — issues.md #187 RCE gate). Off by default so indexing an untrusted clone cannot run attacker-specified binaries. Overrides an operator sets via `GROUNDGRAPH_SWIFT_LSP_BIN` / `GROUNDGRAPH_SCIP_*_BIN` are not affected — those do not come from repo config. |
+| `GROUNDGRAPH_TRUST_CONFIG_COMMANDS` | unset (do NOT trust) | When set (any value), allow executing command strings read from the target repo's `.graphity.yaml` (the `*_command` fields — issues.md #187 RCE gate). Off by default so indexing an untrusted clone cannot run attacker-specified binaries. Overrides an operator sets via `GROUNDGRAPH_SWIFT_LSP_BIN` / `GROUNDGRAPH_SCIP_*_BIN` are not affected — those do not come from repo config. |
 
 ## MCP server
 

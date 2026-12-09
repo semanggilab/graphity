@@ -11,7 +11,7 @@ Graphity 把源代码、文档、需求、概念、架构与测试连接成一�
 
 [English](README.md) · **简体中文** · [Bahasa Indonesia](README.id-ID.md)
 
-> **状态：v0.2.x。Linux 与 macOS 的发布二进制见 [GitHub Releases](https://github.com/semanggilab/graphity/releases)。** Graphity 基于 GroundGraph 构建（见[致谢](#致谢与上游)）。crate、库与可执行文件（`graphity`、`graphity-mcp`）使用 Graphity 名称；项目配置文件 `.groundgraph.yaml`、`.groundgraph/` 缓存目录与 `GROUNDGRAPH_*` 环境变量仍沿用上游名称，下文命令示例使用当前实际存在的名称。
+> **状态：正在准备 v1.0.0。已发布的二进制见 [GitHub Releases](https://github.com/semanggilab/graphity/releases)。** Graphity 基于 GroundGraph 构建（见[致谢](#致谢与上游)）。crate、库与可执行文件（`graphity`、`graphity-mcp`）使用 Graphity 名称；仓库模式使用 `.graphity.yaml` 和 `.graphity/`；部分 `GROUNDGRAPH_*` 环境变量仍沿用上游名称。
 
 **文档：** 所有指南、ADR 与参考文档见[文档索引](docs/README.md)。
 
@@ -27,7 +27,7 @@ Graphity 把源代码、文档、需求、概念、架构与测试连接成一�
 
 ### 核心概念
 
-- **工作区（Workspace）** —— 强制隔离边界。每个工作区一个逻辑图数据库，不存在隐式的跨工作区检索。运行时数据位于 `~/.graphity/`（`$GRAPHITY_HOME`），绝不放进被索引的仓库。
+- **工作区（Workspace）** —— 强制隔离边界。每个工作区一个逻辑图数据库，不存在隐式的跨工作区检索。工作区模式的运行时数据位于 `~/.graphity/`（`$GRAPHITY_HOME`），在被索引仓库之外。
 - **项目与数据源** —— 工作区包含项目；项目包含数据源（代码仓库、文档目录、混合）。数据源可在整个工作区共享。省略 `--project` 时检索所有已授权项目与共享数据源；项目与数据源过滤条件取交集。
 - **节点与边构成的图** —— 文件、章节、符号、需求、概念、测试等（节点），由调用、引用、实现、验证、文档说明等关系（边）相连，存储于 SQLite，并提供 FTS5 全文检索。
 - **来源与证据** —— 每条结论都保留来源、版本、新鲜度与覆盖范围。确定性、声明式、推断式结论相互区分；推断出的链接或已关联的测试，绝不当作「已验证实现」或「测试通过」。
@@ -42,11 +42,11 @@ flowchart TD
   subgraph IF["接口层"]
     CLI["CLI"]
     MCP["MCP (stdio)"]
-    API["REST / SDK (T3，规划中)"]:::planned
+    API["REST / Rust SDK"]
   end
   CLI --> SVC
   MCP --> SVC
-  API -.-> SVC
+  API --> SVC
   SVC["服务层<br/>工作区范围 + 授权"] --> REG[("registry.sqlite<br/>工作区、项目、数据源")]
   SVC --> Q["查询服务<br/>精确 + FTS/BM25 + 图"]
   SVC --> J["摄取协调器<br/>增量检测、预算"]
@@ -63,7 +63,7 @@ flowchart TD
 
 阅读说明（实线表示当前已有；虚线表示可选或规划中）：
 
-- **接口层** —— CLI 与 stdio MCP 服务调用同一个服务层。REST 与公开 SDK 规划于 T3。
+- **接口层** —— CLI 与 stdio MCP 服务调用同一个服务层。REST 与 Rust SDK 已提供。
 - **注册表** —— 一个小型 SQLite 文件，记录工作区、项目和数据源，只存元数据。每个请求在任何检索之前先绑定到某一个工作区。
 - **摄取路径** —— 协调器检测文件/章节增量，先运行结构抽取器；可选的有界语义 worker 只产生*候选*。抽取器只返回类型化批次，绝不直接写图。
 - **规范化 → 解析 → 写入** —— 标识规范化，关系与证据对账（矛盾会标出而不是合并），每个工作区由单一写入者原子提交并同步更新 FTS。只有提交成功后才发布新的 generation。
@@ -84,13 +84,13 @@ Graphity 把两种思路合并为一个引擎：
 
 <p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity：位于 GroundGraph 基础之上的扩展层，目标是 GroundGraph 的原位替换。" width="420"></p>
 
-Graphity 构建于 GroundGraph 基础之上，目标是成为 **GroundGraph 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。在 crate 与二进制重命名完成之前仍沿用上游名称；原位兼容是目标，尚未经过验证。
+Graphity 构建于 GroundGraph 基础之上，目标是成为 **GroundGraph 的原位替换（drop-in replacement）**：保留基础的各项能力，并在其上增加自己的扩展层。crate 与二进制已使用 Graphity 名称；原位兼容仍是尚未验证的目标。
 
-- **Graphity 扩展层** —— 工作区与项目管理、增量 delta 控制器、跨项目关系解析、查询范围与访问控制，以及（规划于 T2）分支/worktree 管理器。
+- **Graphity 扩展层** —— 工作区与项目管理、增量 delta 控制器、跨项目关系解析、查询范围与访问控制，以及被索引仓库的版本视图。
 - **GroundGraph 基础** —— 核心模型与证据、代码与文档抽取、分析与检索、需求追踪、测试与影响分析。
 - **存储** —— 每个工作区一个 SQLite 知识图谱，带 FTS5 与证据。
 
-接口：CLI 与 MCP 已有；REST 与 SDK 规划于 T3。第一张图把存储写作「SQLite / LadybugDB」；按目前计划，SQLite + FTS5 是唯一权威存储，并未承诺替代图存储。
+接口包括 CLI、MCP、REST 与 Rust SDK。第一张图把存储写作「SQLite / LadybugDB」；按目前计划，SQLite + FTS5 是唯一权威存储，并未承诺替代图存储。
 
 ### 路线图
 
@@ -100,7 +100,7 @@ Graphity 构建于 GroundGraph 基础之上，目标是成为 **GroundGraph 的�
 | T2 | v0.2.0 | PDF/Office/多媒体、被索引项目的并发分支/worktree 视图、历史、更深的工程智能 |
 | T3 | v1.0.0 | 提供方生态、生产级安全、可观测性、按需可视化、安装器、REST 与公开 SDK |
 
-目前只实现了 T1 的一部分；下文描述的是现在可用的能力。
+T1–T3 的开发已完成，v1.0.0 正在准备发布。参见[文档与多媒体](docs/graphity-office-media.md)、[版本视图](docs/graphity-revision-views.md)、[历史](docs/graphity-history.md)、[工程智能](docs/graphity-intelligence.md)和[集成](docs/graphity-integration.md)指南。
 
 ### 继承自上游的代码智能能力
 
@@ -128,7 +128,7 @@ Spring Data JPA 继承 CRUD 现在可投影候选表副作用：须有编译器�
 - 📋 **`check`** — 文档→代码漂移检测：文档引用了已不存在的路径/符号（`doc_stale_code_ref`）、孤儿需求自动给出**图上疑似实现**（`requirement_implementation_hint`）、声明链接断裂、缺验证测试。
 - 🧭 **`trace`** — 端点 → 已索引的下游关系（可能含候选与截断）（controller → service → impl → SQL → 表）。
 - 💥 **`impact`** — 一次 git diff 影响了哪些需求、文档、测试。
-- 🪦 **`dead-code`** — 从任何入口都不可达的符号，带中文理由与置信度（绝不自动删除）。
+- 🪦 **`dead-code`** — 从任何入口都不可达的符号，带理由与置信度（绝不自动删除）。
 - 🧪 **`facts` / `purity` / `constants` / `contract`** — 重构/移植用的静态行为线索；纯度与契约存在解析边界。
 - 🧠 **`propose` / `candidate` / `logic`** — AI 业务逻辑证据包与人工审阅流程。
 - 🔁 **`port-coverage` / `graph-equiv`** — 对照源图比较名称与结构，不证明业务行为等价。
@@ -150,7 +150,7 @@ curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/i
 可通过参数与环境变量指定版本或安装位置：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v0.2.1
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v1.0.0
 curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | GRAPHITY_INSTALL_DIR=/opt/graphity GRAPHITY_BIN_DIR=/usr/local/bin sh
 ```
 
@@ -175,26 +175,49 @@ cargo build --release
 
 ## 快速上手
 
+完整指南见[文档索引](docs/README.md)。上面的 v1.0.0 固定版本安装示例将在该版本发布后可用。
+
+使用 `graphity install --skill --location global` 为 Codex、Claude Code、Kilo Code 和 OpenCode 安装 skill。使用 `--agent codex,claude,kilo,opencode,agents` 选择目标，使用 `--location local` 安装到项目，并使用 `--dry-run` 预览。`agents` 目标位于项目或用户主目录的 `.agents/skills/graphity`。Skill 默认使用 CLI，也可按要求使用已配置的 MCP 服务。已有自定义 skill 不会被覆盖。
+
+通过 MCP 安装时，以 `GRAPHITY_MCP_ALLOW_SKILL_INSTALL=1` 启动 `graphity-mcp --graphity`，然后调用 `install_skill` 并传入 `{"agent":"agents"}`。添加 `"dry_run":true` 可预览服务端用户主目录中的目标路径。详见 [MCP 指南](docs/graphity-mcp.md)。
+
+工作区 ingest 支持文本和结构化文档，以及 PDF、DOCX、PPTX 和 XLSX，并按格式记录页、段落、幻灯片、表格或工作表位置。扫描版 PDF 需要显式配置 OCR worker。图像、音频与视频默认只记录文件头信息，内容分析需要媒体 worker、`--media-consent` 和非结构模式。视频转录不分析画面。覆盖范围与限制见[文档和多媒体指南](docs/graphity-office-media.md)。
+
+### 工作区入门（Beta）
+
+```bash
+graphity workspace create my-workspace
+graphity project add --workspace my-workspace my-project
+graphity source add --workspace my-workspace --project my-project \
+  --name docs --path /absolute/path/to/docs --kind documentation
+graphity ingest --workspace my-workspace --source docs --mode structural
+graphity query --workspace my-workspace --verify-freshness "search terms"
+```
+
+省略添加数据源时的 `--project` 可使其在工作区内共享。查询的范围、覆盖率和新鲜度限制见[工作区指南](docs/graphity-workspace.md)。
+
+### 仓库模式
+
 ```bash
 cd /path/to/your/repo
 
-graphity init                    # 生成 .groundgraph.yaml + .groundgraph/graph.db
+graphity init                    # 生成 .graphity.yaml + .graphity/graph.db
 graphity index                   # 把文档 + 代码索引进图
 
 graphity search "parse sql tables" # 带证据的命中排序
 graphity dead-code                 # 不可达符号 + 理由
 graphity trace UserController      # 某端点的完整下游链路
-graphity propose                   # AI 业务逻辑证据包（+ 中文提示词）
+graphity propose                   # AI 业务逻辑证据包（含提示词）
 graphity dashboard                 # 单文件离线 HTML 管理面板
 ```
 
-Graphity 的所有产物都只写在 `.groundgraph/` 下。删掉该目录即可从头开始——你的源码永不被改动。
+仓库模式的图数据位于 `.graphity/`，其中也可能包含需要单独保留的人工声明和候选项。`graphity install` 可能写入智能体配置文件，Graphity 不修改被索引的源文件。
 
 ## 作为 Rust 库使用
 
 Graphity 也可以作为 Rust 库嵌入到你的应用里。外部应用建议依赖
 `graphity-engine` 并导入整理过的 `prelude`；底层模块仍然公开，供高级集成使用，
-但 `0.x` 阶段推荐把 `prelude` 作为主要外部 API。
+建议将 `prelude` 作为主要外部 API。
 
 ```toml
 [dependencies]
@@ -253,7 +276,7 @@ crate 分层：
 | Dart | 内置**分析器 sidecar**（领域感知：Riverpod / Hive / 导航 / 内购） | Dart |
 | 文档 | Markdown / RST / AsciiDoc / 需求 / ADR | `.md`、`.mdx`、`.rst`、`.adoc` |
 
-在 `.groundgraph.yaml` 的统一 `languages:` 选择器里选语言，再跑 `graphity index`。
+在 `.graphity.yaml` 的统一 `languages:` 选择器里选语言，再跑 `graphity index`。
 
 ### 可选精确层（SCIP）
 
@@ -298,11 +321,11 @@ graphity --repo-root /path/to/your/repo index
 
 ## 配置
 
-`graphity init` 会写出可编辑的 `.groundgraph.yaml`，关键段：
+`graphity init` 会写出可编辑的 `.graphity.yaml`，关键段：
 
 ```yaml
 storage:
-  path: .groundgraph/graph.db   # 图缓存（可重建）
+  path: .graphity/graph.db   # 图缓存（可重建）
 docs:
   paths: [docs, specs, adr]   # 文档/需求所在目录
   include: ["**/*.md", "**/*.mdx", "**/*.rst", "**/*.adoc"]
@@ -323,7 +346,7 @@ enrichment:
 ```
 crates/
 ├── graphity-core      # 图领域模型：节点、边、证据、id
-├── graphity-store     # SQLite 存储 + 迁移（.groundgraph/graph.db）
+├── graphity-store     # SQLite 存储 + 迁移（.graphity/graph.db）
 ├── graphity-engine    # 索引器、扫描器、检索、分析（大脑）
 ├── graphity-lang-dart # Dart 语言支持
 ├── graphity-cli       # `graphity` CLI

@@ -14,11 +14,21 @@ graphity --repo-root /path/to/repo index
 graphity --repo-root /path/to/repo check
 ```
 
-`init` writes `.groundgraph.yaml` and a rebuildable `.groundgraph/` workspace.
-`index` populates `.groundgraph/graph.db`. Graphity never annotates or edits
+`init` writes `.graphity.yaml` and a rebuildable `.graphity/` workspace.
+`index` populates `.graphity/graph.db`. Graphity never annotates or edits
 source files.
 
 ## Auto-configure agents
+
+Install the bundled skill for Codex, Claude Code, Kilo Code and OpenCode with
+`graphity install --skill --location global`. Select a shared agent skill
+directory with `graphity install --skill --agent agents --location global`, or
+use `--location local` for `.agents/skills/graphity` in the current project.
+The default skill targets are Codex, Claude, Kilo and OpenCode. `--dry-run`
+previews the destination and existing customized skill files are preserved.
+
+To install a skill through workspace MCP, see [skill installation](graphity-mcp.md#skill-installation).
+The skill uses the CLI by default and can use a configured MCP server on request.
 
 Graphity can write MCP config for supported local agents:
 
@@ -47,7 +57,7 @@ graphity --repo-root /path/to/repo watch
 
 The watcher runs an initial `index`, then polls repository files and re-indexes
 after debounced changes. It ignores generated/cache directories including
-`.groundgraph/`, `.git/`, `target/`, `node_modules/`, `build/`, `dist/`,
+`.graphity/`, `.git/`, `target/`, `node_modules/`, `build/`, `dist/`,
 `.dart_tool/` and `.gradle/`.
 
 Useful flags:

@@ -3,7 +3,7 @@
 Graphity is a local-first unified knowledge graph engine for source code,
 documents, requirements, concepts, architecture and tests. It is built on the
 GroundGraph foundation (see [ADR-0002](adr/0002-graphity-on-groundgraph-foundation.md))
-and its T1 stage is tagged v0.1.0; this page separates what exists from what is planned.
+T1–T3 development is complete, and v1.0.0 is being prepared for release.
 
 ## Concepts
 
@@ -23,8 +23,8 @@ before retrieval, traversal, evidence and pagination.
 ## Principles
 
 - **Non-invasive.** Indexing never edits indexed source files or Git state.
-  Runtime data lives under `$GRAPHITY_HOME` (default `~/.graphity/`), never in
-  an indexed repository or the install directory.
+  Workspace-mode runtime data lives under `$GRAPHITY_HOME` (default
+  `~/.graphity/`), outside indexed repositories and the install directory.
 - **Evidence is not proof.** An inferred link or a linked test is never reported
   as a verified implementation or a passing test. A missing link is not proof of
   absence. Confidence is not a calibrated probability.
@@ -46,9 +46,9 @@ before retrieval, traversal, evidence and pagination.
 ~/.graphity/workspaces/<uuid>/backups/
 ```
 
-The legacy repository mode inherited from GroundGraph still writes
-`.groundgraph/graph.db` and reads `.groundgraph.yaml` in the indexed repository.
-It is not yet migrated; see [graphity-workspace.md](graphity-workspace.md#legacy-repository-mode).
+The repository mode inherited from GroundGraph writes
+`.graphity/graph.db` and reads `.graphity.yaml` in the indexed repository.
+See [graphity-workspace.md](graphity-workspace.md#legacy-repository-mode).
 
 ## Built on GroundGraph, with Graphify's semantic extraction concept
 
@@ -66,7 +66,7 @@ not committed; SQLite + FTS5 is the only authoritative store in the plan.
 Graphity is built on the GroundGraph foundation and is targeted as a drop-in
 replacement for GroundGraph (a goal, not yet a verified claim). Its extension
 layer adds the workspace/project manager, delta controller, cross-project
-resolver, scope and access control, and a planned branch/worktree manager, with
+resolver, scope and access control, and revision views, with
 one SQLite graph per workspace.
 
 ## Stages
@@ -75,19 +75,18 @@ one SQLite graph per workspace.
 |---|---|---|
 | T1 | v0.1.0 | Workspace/project/source model, SQLite + FTS5, text and structured documents, code structure, semantic extraction, file and section deltas, reconciliation and contradiction detection, CLI and MCP, backup/restore |
 | T2 | v0.2.0 | PDF/Office/media, concurrent branch/worktree views of indexed projects, history, advanced engineering intelligence, Semanggi integration |
-| T3 | v1.0.0 | Public provider architecture, production security and IP protection, observability, on-demand visualization, installer, REST and public SDK |
+| T3 | v1.0.0 | Public provider architecture, security, observability, on-demand visualization, installer, REST and Rust SDK |
 
-Requirement statements for all three stages are in
-[`.graphity/requirements/`](../.graphity/requirements/). They describe intended
-behavior, not completed work.
+The owner-controlled product specification and task ledger are maintained
+outside this repository. The IP-protection matrix is deferred to a later release.
 
 ## Naming status
 
 The product is Graphity. Crates (`graphity-*`), libraries (`graphity_*`) and
 binaries (`graphity`, `graphity-mcp`) use the Graphity name (ADR-010). The
-environment variables (`GROUNDGRAPH_*`), the `.groundgraph*` project files and
-directories, and the Dart analyzer tool still carry the upstream name until a
-separate decision renames them. New workspace-level settings use `GRAPHITY_*`.
+environment variables (`GROUNDGRAPH_*`) and the Dart analyzer tool still carry
+the upstream name. Project configuration and data use `.graphity.yaml` and
+`.graphity/`. New workspace-level settings use `GRAPHITY_*`.
 
 ## Related documents
 

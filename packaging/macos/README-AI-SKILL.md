@@ -1,18 +1,24 @@
 # Install the Graphity AI Skill
 
-This package includes a Codex skill that teaches AI agents how to use
-Graphity safely and non-invasively.
+This package includes a skill for Codex, Claude Code, Kilo Code and OpenCode.
+The skill uses the Graphity CLI by default and can use a configured MCP server
+when requested.
 
-## Install for Codex
+## Install
 
 ```bash
-mkdir -p ~/.codex/skills
-rm -rf ~/.codex/skills/graphity
-cp -R /usr/local/graphity/skills/graphity ~/.codex/skills/graphity
+graphity install --skill --location global
 ```
 
-If you installed this package somewhere else, replace `/usr/local/graphity`
-with the extracted package path.
+Select clients with `--agent codex,claude,kilo,opencode,agents`, choose `--location
+local` for a project, or add `--dry-run` to preview the destinations. Existing
+customized skill files are preserved. Configure MCP separately in your client
+when you want to use MCP instead of the CLI. To install via MCP, launch
+`graphity-mcp --graphity` with `GRAPHITY_MCP_ALLOW_SKILL_INSTALL=1` in the
+server environment and call `install_skill` with an `agent` value of `codex`,
+`claude`, `kilo`, `opencode`, or `agents`. The `agents` target uses
+`.agents/skills/graphity` under the project or user home. Set `dry_run` to `true` to preview the path.
+The destination is under the server user's home directory.
 
 ## Verify
 

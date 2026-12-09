@@ -11,7 +11,7 @@ Graphity connects source code, documents, requirements, concepts, architecture a
 
 **English** · [简体中文](README.zh-CN.md) · [Bahasa Indonesia](README.id-ID.md)
 
-> **Status: v0.2.x. Release binaries for Linux and macOS are published on [GitHub Releases](https://github.com/semanggilab/graphity/releases).** Graphity is built on the GroundGraph foundation (see [Credits](#credits-and-upstream)). Crates, libraries and executables (`graphity`, `graphity-mcp`) use the Graphity name; the project config file `.groundgraph.yaml`, the `.groundgraph/` cache directory and the `GROUNDGRAPH_*` environment variables still carry the upstream name, and command examples below use the names that exist today.
+> **Status: preparing v1.0.0.** Published binaries are available on [GitHub Releases](https://github.com/semanggilab/graphity/releases). Graphity is built on the GroundGraph foundation (see [Credits](#credits-and-upstream)). Repository-mode configuration and data use `.graphity.yaml` and `.graphity/`.
 
 **Documentation:** see the [documentation index](docs/README.md) for all guides, ADRs and reference documents.
 
@@ -27,7 +27,7 @@ Most tools index only code, or only documents. Graphity builds **one** knowledge
 
 ### Core concepts
 
-- **Workspace** — the mandatory isolation boundary. One logical graph database per workspace; there is no implicit cross-workspace retrieval. Runtime data lives under `~/.graphity/` (`$GRAPHITY_HOME`), never inside indexed repositories.
+- **Workspace** — the mandatory isolation boundary. One logical graph database per workspace; there is no implicit cross-workspace retrieval. Workspace-mode runtime data lives under `~/.graphity/` (`$GRAPHITY_HOME`), outside indexed repositories.
 - **Project and source** — a workspace contains projects; a project has sources (code repositories, documentation folders, mixed). A source can be shared by the whole workspace. Omitting `--project` searches all authorised projects and shared sources; project and source filters intersect.
 - **Graph of nodes and edges** — files, sections, symbols, requirements, concepts, tests and more (nodes), connected by calls, references, implements, verifies, documents and similar relationships (edges), stored in SQLite with FTS5 full-text search.
 - **Provenance and evidence** — every claim keeps its source, revision, freshness and coverage. Deterministic, declared and inferred claims are kept distinct; an inferred link or a linked test is never presented as verified implementation or a passing test.
@@ -42,11 +42,11 @@ flowchart TD
   subgraph IF["Interfaces"]
     CLI["CLI"]
     MCP["MCP (stdio)"]
-    API["REST / SDK (T3, planned)"]:::planned
+    API["REST / Rust SDK"]
   end
   CLI --> SVC
   MCP --> SVC
-  API -.-> SVC
+  API --> SVC
   SVC["Service layer<br/>workspace scope + authorization"] --> REG[("registry.sqlite<br/>workspaces, projects, sources")]
   SVC --> Q["Query service<br/>exact + FTS/BM25 + graph"]
   SVC --> J["Ingest coordinator<br/>delta detection, budgets"]
@@ -63,7 +63,7 @@ flowchart TD
 
 How to read it (solid lines exist today; dashed lines are optional or planned):
 
-- **Interfaces** — the CLI and the stdio MCP server call the same service layer. REST and a public SDK are planned for T3.
+- **Interfaces** — the CLI and the stdio MCP server call the same service layer. REST and the Rust SDK are available.
 - **Registry** — a small SQLite file listing workspaces, projects and sources; it holds metadata only. Every request is bound to one workspace before any retrieval.
 - **Ingest path** — the coordinator detects file/section deltas, structural extractors run first, and an optional bounded semantic worker adds *candidates* only. Extractors return typed batches; they never write the graph.
 - **Normalize → resolve → write** — identities are canonicalized, relationships and evidence are reconciled (contradictions are flagged, not merged), and a single writer per workspace commits atomically with FTS updates. A generation is published only after a successful commit.
@@ -84,13 +84,13 @@ A unified relationship resolver then links code, documents, requirements and tes
 
 <p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: an extension layer on the GroundGraph foundation, targeted as a drop-in replacement for GroundGraph." width="420"></p>
 
-Graphity is built on the GroundGraph foundation and is targeted as a **drop-in replacement for GroundGraph**: it keeps the foundation's capabilities and adds its own extension layer on top. Until the crate and binary rename lands, the upstream names remain and drop-in compatibility is a goal, not a verified claim.
+Graphity is built on the GroundGraph foundation and adds its own extension layer. The crates and binaries use Graphity names; drop-in compatibility is a goal, not a verified claim.
 
-- **Graphity Extension Layer** — workspace and project management, the incremental delta controller, cross-project relationship resolution, query scope and access control, and (planned, T2) a branch/worktree manager.
+- **Graphity Extension Layer** — workspace and project management, the incremental delta controller, cross-project relationship resolution, query scope and access control, and revision views for indexed repositories.
 - **GroundGraph Foundation** — core model and evidence, code and document extraction, analysis and search, requirement tracing, and test/impact analysis.
 - **Storage** — one SQLite knowledge graph per workspace with FTS5 and evidence.
 
-Interfaces: CLI and MCP exist today; REST and the SDK are planned for T3. The first diagram lists "SQLite / LadybugDB" as storage; SQLite + FTS5 is the only authoritative store in the current plan, and an alternative graph store is not committed.
+Interfaces include CLI, MCP, REST and the Rust SDK. The first diagram lists "SQLite / LadybugDB" as storage; SQLite + FTS5 is the only authoritative store in the current plan, and an alternative graph store is not committed.
 
 ### Roadmap
 
@@ -100,7 +100,7 @@ Interfaces: CLI and MCP exist today; REST and the SDK are planned for T3. The fi
 | T2 | v0.2.0 | PDF/Office/media, concurrent branch/worktree views of indexed projects, history, deeper engineering intelligence |
 | T3 | v1.0.0 | Provider ecosystem, production security, observability, on-demand visualization, installer, REST and public SDK |
 
-T1 and the T2 modules T2.01–T2.06 are implemented (T2 verification gates are tracked in the task ledger); the sections below describe what works today. T2 guides: [office/media](docs/graphity-office-media.md), [revision views](docs/graphity-revision-views.md), [history](docs/graphity-history.md), [intelligence](docs/graphity-intelligence.md), [integration](docs/graphity-integration.md).
+T1–T3 development has been completed, and v1.0.0 is being prepared for release. Guides cover [documents and media](docs/graphity-office-media.md), [revision views](docs/graphity-revision-views.md), [history](docs/graphity-history.md), [engineering intelligence](docs/graphity-intelligence.md), and [integration](docs/graphity-integration.md).
 
 ### Current status of code and claim ingestion
 
@@ -168,11 +168,11 @@ The script downloads the latest release archive for your platform (Linux x86_64 
 Pin a version, or change the locations, with arguments and environment variables:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v0.2.1
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v1.0.0
 curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | GRAPHITY_INSTALL_DIR=/opt/graphity GRAPHITY_BIN_DIR=/usr/local/bin sh
 ```
 
-`GRAPHITY_VERSION`, `GRAPHITY_INSTALL_DIR`, `GRAPHITY_BIN_DIR` and `GRAPHITY_REPO` are supported; an existing `graphity` in the bin directory that this installer did not create is never replaced unless you set `GRAPHITY_FORCE=1`. Read the [installer script](scripts/install.sh) before piping it to a shell, or download a release archive and its `.sha256` file from [GitHub Releases](https://github.com/semanggilab/graphity/releases) and verify it yourself.
+The pinned v1.0.0 example becomes available after that release is published. `GRAPHITY_VERSION`, `GRAPHITY_INSTALL_DIR`, `GRAPHITY_BIN_DIR` and `GRAPHITY_REPO` are supported; an existing `graphity` in the bin directory that this installer did not create is never replaced unless you set `GRAPHITY_FORCE=1`. Read the [installer script](scripts/install.sh) before piping it to a shell, or download a release archive and its `.sha256` file from [GitHub Releases](https://github.com/semanggilab/graphity/releases) and verify it yourself.
 
 Upgrades are side-by-side: every version installs into its own
 `~/.local/opt/graphity/<version>/` directory and the `bin` links move to the
@@ -203,10 +203,25 @@ cargo build --release
 
 ## Quickstart
 
+For the complete documentation index, see [docs/README.md](docs/README.md).
+
+Install the bundled skill for Codex, Claude Code, Kilo Code and OpenCode with
+`graphity install --skill --location global`. Use `--agent codex,claude,kilo,opencode,agents`
+to select clients, `--location local` for project skills, and `--dry-run` to
+preview the destination. The skill uses the CLI by default. For MCP access,
+configure the client using the [agent MCP guide](docs/agent-mcp.md) and ask
+the agent to use MCP. Existing customized skill files are preserved.
+To install through MCP, start `graphity-mcp --graphity` with the server-side
+environment variable `GRAPHITY_MCP_ALLOW_SKILL_INSTALL=1`, then call
+`install_skill` with `{"agent":"codex"}`. Supported agent values are `codex`,
+`claude`, `kilo`, `opencode`, and `agents`. The `agents` target uses
+`.agents/skills/graphity` under the project or user home. Set `dry_run` to `true` to preview the path.
+The tool installs into the server user's home directory.
+
 ```bash
 cd /path/to/your/repo
 
-graphity init                    # create .groundgraph.yaml + .groundgraph/graph.db
+graphity init                    # create .graphity.yaml + .graphity/graph.db
 graphity index                   # index docs + code into the graph
 graphity install --agent cursor,claude # write local MCP config for agents
 graphity watch                   # re-index when repository files change
@@ -218,14 +233,14 @@ graphity propose                   # AI business-logic evidence pack (+ prompt)
 graphity dashboard                 # one-file offline HTML management panel
 ```
 
-Graphity's graph cache stays under `.groundgraph/`. Delete that directory to start clean. `graphity install` may write agent configuration files such as `.cursor/mcp.json` or `.mcp.json`, but Graphity never annotates or rewrites your source files.
+Repository-mode graph data lives under `.graphity/`. This directory can also contain human declarations and candidates that must be retained separately. `graphity install` may write agent configuration files such as `.cursor/mcp.json` or `.mcp.json`, but Graphity never annotates or rewrites your source files.
 
 ## Use as a Rust library
 
 Graphity can also be embedded from Rust. Applications should depend on the
 engine crate and import the curated `prelude`; lower-level modules are public
 for advanced integrations, but `prelude` is the recommended external surface
-during the `0.x` series.
+for application integrations.
 
 ```toml
 [dependencies]
@@ -261,7 +276,7 @@ Crate layering:
 - `graphity-engine` — high-level workflows for init, index, search, checks,
   impact, context packs and analysis reports.
 
-## Graphity workspace onboarding (T1 preview)
+## Graphity workspace onboarding (Beta)
 
 Build and run the pinned Rust workspace (`cargo build --locked -p
 graphity-cli`) or use an independently verified binary. Create the registry
@@ -282,7 +297,7 @@ Supported source kinds are `documentation`, `code`, and `mixed` (default).
 The query reports partial coverage when a bounded freshness check cannot fully
 inspect the source. Model workers are optional and never called by this example.
 
-## Graphity ingest (T1 preview)
+## Graphity ingest (Beta)
 
 `graphity ingest --workspace <ws> --source <source> [--json]` incrementally
 indexes the text and structured documents (Markdown, text, HTML, JSON, YAML,
@@ -312,9 +327,8 @@ given. Configured workers run under an OS sandbox: network socket creation is
 denied unless `--worker-network` is passed, and filesystem writes are denied
 unless `--worker-write-root DIR` (repeatable) grants a directory. Enforcement
 is fail-closed — a worker whose permissions cannot be enforced on the current
-platform is not started. The legacy GroundGraph-derived code indexers (`index`, `schema-index`, ...) still
-use `.groundgraph/` and are not yet migrated; Graphify has not been audited, so
-only generic command workers are supported.
+platform is not started. Repository-scoped code indexers (`index`, `schema-index`, ...)
+use `.graphity/`. Graphify has not been audited, so only generic command workers are supported.
 
 `graphity query --workspace <ws> [--project <project>] [--source <source>]
 [--limit N] [--max-depth N] [--cursor <cursor>] [--verify-freshness] <query>` searches the registered
@@ -396,7 +410,7 @@ Run `graphity --help` (or `graphity <command> --help`) for the full, authoritati
 | Dart | Bundled **analyzer sidecar** (domain-aware: Riverpod / Hive / navigation / IAP) | Dart |
 | Docs | Markdown / RST / AsciiDoc / requirements / ADR | `.md`, `.mdx`, `.rst`, `.adoc` |
 
-Select languages in `.groundgraph.yaml` (the unified `languages:` selector) and re-run `graphity index`.
+Select languages in `.graphity.yaml` (the unified `languages:` selector) and re-run `graphity index`.
 
 ### Optional precision overlay (SCIP)
 
@@ -446,7 +460,7 @@ graphity --repo-root /path/to/your/repo install --agent cursor,claude
 graphity --repo-root /path/to/your/repo install --location global --agent codex
 ```
 
-Run `graphity --repo-root /path/to/your/repo watch` during active work to poll repository files and re-run `index` after debounced changes. Generated/cache directories such as `.groundgraph/`, `.git/`, `target/`, `node_modules/`, `build/` and `dist/` are ignored.
+Run `graphity --repo-root /path/to/your/repo watch` during active work to poll repository files and re-run `index` after debounced changes. Generated/cache directories such as `.graphity/`, `.git/`, `target/`, `node_modules/`, `build/` and `dist/` are ignored.
 
 The server advertises seven tools: `search_graph`, `get_subgraph`, `explain_symbol`, `impact`, `dead_code`, `context_pack`, and `check_drift`. For agent reviews of uncommitted tracked changes, call `impact` with `worktree: true` so the MCP path matches `graphity impact --worktree`.
 
@@ -454,11 +468,11 @@ See [Graphity for agents and MCP clients](docs/agent-mcp.md) for copyable client
 
 ## Configuration
 
-`graphity init` writes a `.groundgraph.yaml` you can edit. Key sections:
+`graphity init` writes a `.graphity.yaml` you can edit. Key sections:
 
 ```yaml
 storage:
-  path: .groundgraph/graph.db   # the graph cache (rebuildable)
+  path: .graphity/graph.db   # the graph cache (rebuildable)
 docs:
   paths: [docs, specs, adr]   # where to find docs/requirements
   include: ["**/*.md", "**/*.mdx", "**/*.rst", "**/*.adoc"]
@@ -480,7 +494,7 @@ enrichment:
 ```
 crates/
 ├── graphity-core      # graph domain model: nodes, edges, evidence, ids
-├── graphity-store     # SQLite store + migrations (the .groundgraph/graph.db)
+├── graphity-store     # SQLite store + migrations (the .graphity/graph.db)
 ├── graphity-engine    # indexers, scanners, search, analyses (the brains)
 ├── graphity-lang-dart # Dart language support
 ├── graphity-cli       # the `graphity` CLI

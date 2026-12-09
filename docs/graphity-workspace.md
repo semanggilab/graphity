@@ -107,6 +107,6 @@ workspace UUIDs) are set.
 ## Legacy repository mode
 
 The inherited commands (`init`, `index`, `search`, `check`, `trace`, `impact`,
-`dead-code`, …) work on a single repository, read `.groundgraph.yaml` and write
-`.groundgraph/`. They are not workspace-scoped and are scheduled for migration;
+`dead-code`, …) work on a single repository, read `.graphity.yaml` and write
+`.graphity/`. They are not workspace-scoped and are scheduled for migration;
 do not mix them with workspace data.

@@ -1,12 +1,8 @@
 # Graphity Precompiled Binary Package
 
-> **Status:** Graphity v0.1.0 (T1) is tagged, but no signed binary release is documented here. These packages are produced by the
-> release scripts in `scripts/` (`release_macos_universal.sh`,
-> `release_linux.sh`, `release_windows.ps1`) from the Graphity source tree, and
-> no signed or published Graphity release exists yet. Executables, archive
-> names, `libexec/`, `tool/groundgraph_dart_analyzer/` and the
-> `GROUNDGRAPH_*` environment variables keep the upstream GroundGraph names
-> until the planned `graphity-*` rename, so the commands below use them.
+> **Status:** v1.0.0 is being prepared. macOS and Linux packages are built by
+> the release scripts in `scripts/`. The Dart analyzer tool and some
+> `GROUNDGRAPH_*` environment variables retain upstream names.
 > Graphity is built on [GroundGraph](https://github.com/kyanosq/groundgraph)
 > (MIT OR Apache-2.0); `LICENSE-MIT`, `LICENSE-APACHE` and third-party notices
 > must be kept with any redistributed package. Windows is not a supported
@@ -15,8 +11,8 @@
 > Graphity's workspace flow (`workspace`, `project`, `source`, `ingest`,
 > `query`, `backup`, `restore`) stores data under `$GRAPHITY_HOME`
 > (default `~/.graphity`), never in the install directory or an indexed
-> repository. The legacy repository-mode commands described in the later
-> sections still write `.groundgraph/` and are not yet migrated.
+> repository. Repository-mode commands use `.graphity/` in the target
+> repository and are separate from the workspace flow.
 
 ## Workspace quick start
 
@@ -126,7 +122,7 @@ non-fatal "structure-only" note in the `index` output — never an error.
 
 ### Enable an opt-in adapter
 
-`graphity init` writes every non-Dart adapter to `.groundgraph.yaml` with
+`graphity init` writes every non-Dart adapter to `.graphity.yaml` with
 `enabled: false` so a fresh workspace never pulls in unrelated languages.
 To turn one on, edit the matching block (or the unified `languages:`
 selector) and re-index. Example for a TypeScript project:
@@ -187,13 +183,13 @@ graphity --repo-root /path/to/repo dead-code --json --min-confidence medium
 HTML graph output defaults to:
 
 ```text
-/path/to/repo/.groundgraph/export/graph.html
+/path/to/repo/.graphity/export/graph.html
 ```
 
 Search HTML output defaults to:
 
 ```text
-/path/to/repo/.groundgraph/export/search-<query>.html
+/path/to/repo/.graphity/export/search-<query>.html
 ```
 
 `dead-code` emits possible dead-code candidates with confidence and reasons.

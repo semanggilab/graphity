@@ -11,7 +11,7 @@ Graphity menghubungkan kode sumber, dokumen, requirement, konsep, arsitektur, da
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **Bahasa Indonesia**
 
-> **Status: v0.2.x. Biner rilis untuk Linux dan macOS tersedia di [GitHub Releases](https://github.com/semanggilab/graphity/releases).** Graphity dibangun di atas fondasi GroundGraph (lihat [Kredit](#kredit-dan-upstream)). Crate, library, dan executable (`graphity`, `graphity-mcp`) memakai nama Graphity; berkas konfigurasi proyek `.groundgraph.yaml`, direktori cache `.groundgraph/`, dan variabel lingkungan `GROUNDGRAPH_*` masih memakai nama upstream, dan contoh perintah di bawah memakai nama yang ada saat ini.
+> **Status: persiapan v1.0.0. Biner yang sudah dirilis tersedia di [GitHub Releases](https://github.com/semanggilab/graphity/releases).** Graphity dibangun di atas fondasi GroundGraph (lihat [Kredit](#kredit-dan-upstream)). Crate, library, dan executable (`graphity`, `graphity-mcp`) memakai nama Graphity; konfigurasi dan data mode repositori memakai `.graphity.yaml` dan `.graphity/`. Sebagian variabel lingkungan `GROUNDGRAPH_*` masih memakai nama upstream.
 
 **Dokumentasi:** lihat [indeks dokumentasi](docs/README.md) untuk semua panduan, ADR, dan dokumen referensi.
 
@@ -25,7 +25,7 @@ Kebanyakan alat hanya mengindeks kode, atau hanya dokumen. Graphity membangun **
 
 ### Konsep inti
 
-- **Workspace** — batas isolasi wajib. Satu basis data graf logis per workspace; tidak ada pencarian lintas workspace secara implisit. Data runtime berada di `~/.graphity/` (`$GRAPHITY_HOME`), tidak pernah di dalam repositori yang diindeks.
+- **Workspace** — batas isolasi wajib. Satu basis data graf logis per workspace; tidak ada pencarian lintas workspace secara implisit. Data runtime mode workspace berada di `~/.graphity/` (`$GRAPHITY_HOME`), di luar repositori yang diindeks.
 - **Proyek dan sumber (source)** — workspace berisi proyek; proyek memiliki sumber (repositori kode, folder dokumentasi, atau campuran). Sebuah sumber dapat dibagikan ke seluruh workspace. Jika `--project` dihilangkan, pencarian mencakup semua proyek yang berwenang dan sumber bersama; filter proyek dan sumber saling beririsan.
 - **Graf node dan edge** — file, section, simbol, requirement, konsep, tes, dan lainnya (node), dihubungkan oleh relasi seperti memanggil, merujuk, mengimplementasikan, memverifikasi, mendokumentasikan (edge). Disimpan di SQLite dengan pencarian teks penuh FTS5.
 - **Provenance dan bukti** — setiap klaim menyimpan sumber, revisi, kesegaran, dan cakupannya. Klaim deterministik, deklaratif, dan hasil inferensi dibedakan; tautan inferensi atau tes yang tertaut tidak pernah disajikan sebagai implementasi terverifikasi atau tes yang lulus.
@@ -40,11 +40,11 @@ flowchart TD
   subgraph IF["Antarmuka"]
     CLI["CLI"]
     MCP["MCP (stdio)"]
-    API["REST / SDK (T3, direncanakan)"]:::planned
+    API["REST / Rust SDK"]
   end
   CLI --> SVC
   MCP --> SVC
-  API -.-> SVC
+  API --> SVC
   SVC["Lapisan layanan<br/>cakupan workspace + otorisasi"] --> REG[("registry.sqlite<br/>workspace, proyek, sumber")]
   SVC --> Q["Layanan query<br/>exact + FTS/BM25 + graf"]
   SVC --> J["Koordinator ingest<br/>deteksi delta, anggaran"]
@@ -61,7 +61,7 @@ flowchart TD
 
 Cara membaca (garis solid sudah ada saat ini; garis putus-putus opsional atau direncanakan):
 
-- **Antarmuka** — CLI dan server MCP stdio memanggil lapisan layanan yang sama. REST dan SDK publik direncanakan untuk T3.
+- **Antarmuka** — CLI dan server MCP stdio memanggil lapisan layanan yang sama. REST dan Rust SDK tersedia.
 - **Registry** — satu berkas SQLite kecil berisi workspace, proyek, dan sumber; hanya metadata. Setiap permintaan diikat ke satu workspace sebelum pengambilan data apa pun.
 - **Jalur ingest** — koordinator mendeteksi delta file/section, extractor struktural berjalan lebih dulu, dan worker semantik opsional yang terbatas hanya menambah *kandidat*. Extractor mengembalikan batch bertipe; tidak pernah menulis graf.
 - **Normalisasi → resolusi → tulis** — identitas dikanonkan, relasi dan bukti direkonsiliasi (kontradiksi ditandai, bukan digabung), dan satu penulis per workspace melakukan commit atomik beserta pembaruan FTS. Generasi baru diterbitkan hanya setelah commit berhasil.
@@ -82,13 +82,13 @@ Sebuah resolver relasi terpadu lalu menautkan kode, dokumen, requirement, dan te
 
 <p align="center"><img src="docs/images/graphity-arch-2.svg" alt="Graphity: lapisan ekstensi di atas fondasi GroundGraph, ditargetkan sebagai pengganti drop-in GroundGraph." width="420"></p>
 
-Graphity dibangun di atas fondasi GroundGraph dan ditargetkan sebagai **pengganti drop-in (drop-in replacement) untuk GroundGraph**: kemampuan fondasi dipertahankan, lalu lapisan ekstensi Graphity ditambahkan di atasnya. Sebelum penggantian nama crate dan biner selesai, nama upstream masih dipakai, dan kompatibilitas drop-in adalah tujuan, belum klaim yang terverifikasi.
+Graphity dibangun di atas fondasi GroundGraph dan ditargetkan sebagai **pengganti drop-in (drop-in replacement) untuk GroundGraph**: fondasi menyediakan kemampuan struktural dan Graphity menambahkan lapisan ekstensi. Crate dan biner sudah memakai nama Graphity. Kompatibilitas drop-in masih merupakan tujuan yang belum diverifikasi.
 
-- **Graphity Extension Layer** — manajemen workspace dan proyek, delta controller inkremental, resolusi relasi lintas proyek, cakupan query dan kontrol akses, serta (direncanakan, T2) manajer branch/worktree.
+- **Graphity Extension Layer** — manajemen workspace dan proyek, delta controller inkremental, resolusi relasi lintas proyek, cakupan query dan kontrol akses, serta tampilan revisi untuk repositori yang diindeks.
 - **GroundGraph Foundation** — model inti dan bukti, ekstraksi kode dan dokumen, analisis dan pencarian, penelusuran requirement, serta analisis tes dan dampak.
 - **Penyimpanan** — satu knowledge graph SQLite per workspace dengan FTS5 dan bukti.
 
-Antarmuka: CLI dan MCP sudah ada; REST dan SDK direncanakan untuk T3. Diagram pertama menuliskan penyimpanan "SQLite / LadybugDB"; dalam rencana saat ini SQLite + FTS5 adalah satu-satunya penyimpanan otoritatif, dan penyimpanan graf alternatif tidak dijanjikan.
+Antarmuka mencakup CLI, MCP, REST, dan Rust SDK. Diagram pertama menuliskan penyimpanan "SQLite / LadybugDB"; dalam rencana saat ini SQLite + FTS5 adalah satu-satunya penyimpanan otoritatif, dan penyimpanan graf alternatif tidak dijanjikan.
 
 ### Peta jalan
 
@@ -98,7 +98,7 @@ Antarmuka: CLI dan MCP sudah ada; REST dan SDK direncanakan untuk T3. Diagram pe
 | T2 | v0.2.0 | PDF/Office/media, tampilan branch/worktree bersamaan untuk proyek yang diindeks, riwayat, intelijen rekayasa lebih dalam |
 | T3 | v1.0.0 | Ekosistem provider, keamanan produksi, observabilitas, visualisasi sesuai permintaan, installer, REST dan SDK publik |
 
-Baru sebagian T1 yang diimplementasikan; bagian di bawah menjelaskan apa yang berfungsi saat ini.
+Pengembangan T1–T3 telah selesai dan v1.0.0 sedang disiapkan. Lihat panduan [dokumen dan media](docs/graphity-office-media.md), [tampilan revisi](docs/graphity-revision-views.md), [riwayat](docs/graphity-history.md), [intelligence](docs/graphity-intelligence.md), dan [integrasi](docs/graphity-integration.md).
 
 ### Kemampuan code-intelligence warisan upstream
 
@@ -148,7 +148,7 @@ Skrip mengunduh arsip rilis terbaru untuk platform Anda (Linux x86_64 atau aarch
 Pilih versi tertentu, atau ubah lokasi, lewat argumen dan variabel lingkungan:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v0.2.1
+curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh -s -- v1.0.0
 curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | GRAPHITY_INSTALL_DIR=/opt/graphity GRAPHITY_BIN_DIR=/usr/local/bin sh
 ```
 
@@ -173,10 +173,16 @@ cargo build --release
 
 ## Mulai cepat (alur repositori warisan)
 
+Lihat [indeks dokumentasi](docs/README.md) untuk seluruh panduan. Setelah v1.0.0 dirilis, contoh instalasi yang dipin di atas dapat digunakan.
+
+Pasang skill untuk Codex, Claude Code, Kilo Code dan OpenCode dengan `graphity install --skill --location global`. Pilih target dengan `--agent codex,claude,kilo,opencode,agents`, gunakan `--location local` untuk proyek, dan `--dry-run` untuk memeriksa tujuan. Target `agents` memakai `.agents/skills/graphity` di proyek atau home. Skill memakai CLI secara default dan dapat menggunakan server MCP yang dikonfigurasi. Skill yang telah dikustomisasi dipertahankan.
+
+Untuk memasang lewat MCP, jalankan `graphity-mcp --graphity` dengan `GRAPHITY_MCP_ALLOW_SKILL_INSTALL=1`, lalu panggil `install_skill` dengan `{"agent":"agents"}`. Tambahkan `"dry_run":true` untuk melihat tujuan pada home pengguna server. Lihat [panduan MCP](docs/graphity-mcp.md).
+
 ```bash
 cd /path/to/your/repo
 
-graphity init                      # membuat .groundgraph.yaml + .groundgraph/graph.db
+graphity init                      # membuat .graphity.yaml + .graphity/graph.db
 graphity index                     # mengindeks dokumen + kode ke dalam graf
 graphity install --agent cursor,claude # menulis konfigurasi MCP lokal untuk agen
 graphity watch                     # mengindeks ulang saat file berubah
@@ -186,9 +192,9 @@ graphity dead-code                 # simbol tak terjangkau, beserta alasan
 graphity trace UserController      # rantai hilir lengkap sebuah endpoint
 ```
 
-Cache graf alur ini tetap di `.groundgraph/` (perilaku upstream; akan dimigrasikan ke `~/.graphity/`). Hapus direktori itu untuk memulai dari awal. `graphity install` dapat menulis berkas konfigurasi agen seperti `.cursor/mcp.json` atau `.mcp.json`, tetapi tidak pernah memodifikasi file sumber Anda.
+Data graf mode repositori berada di `.graphity/`. Direktori ini juga dapat berisi deklarasi dan kandidat yang perlu disimpan terpisah. `graphity install` dapat menulis berkas konfigurasi agen seperti `.cursor/mcp.json` atau `.mcp.json`, tetapi tidak pernah memodifikasi file sumber Anda.
 
-## Onboarding workspace Graphity (pratinjau T1)
+## Onboarding workspace Graphity (Beta)
 
 Bangun biner (`cargo build --locked -p graphity-cli`), lalu buat registri di luar direktori sumber Anda. `$GRAPHITY_HOME` default-nya `~/.graphity` dan harus privat bagi pengguna saat ini:
 
@@ -204,6 +210,8 @@ graphity query --workspace my-workspace --verify-freshness "search terms"
 Hilangkan `--project` saat menambah sumber agar sumber itu dibagikan di seluruh workspace. Jenis sumber yang didukung: `documentation`, `code`, dan `mixed` (default). Query melaporkan cakupan parsial bila pemeriksaan kesegaran terbatas tidak dapat memeriksa sumber sepenuhnya. Worker model bersifat opsional dan tidak dipanggil oleh contoh ini.
 
 ### Ingest
+
+PDF, DOCX, PPTX dan XLSX diindeks dengan penanda halaman, paragraf, slide, tabel atau lembar sesuai format. PDF hasil pindai memerlukan worker OCR yang dikonfigurasi secara eksplisit. Gambar, audio dan video menghasilkan fakta header secara default. Analisis isi memerlukan worker media, persetujuan `--media-consent`, dan mode non-struktural. Transkripsi video tidak menganalisis frame. Lihat [dukungan dokumen dan media](docs/graphity-office-media.md) untuk batas dan cakupan.
 
 `graphity ingest --workspace <ws> --source <source> [--json]` mengindeks secara inkremental dokumen teks dan terstruktur (Markdown, teks, HTML, JSON, YAML, TOML, XML, SQL) dari sumber yang terdaftar. Graf berada di bawah `~/.graphity/`, tidak pernah di dalam repositori yang diindeks. Menjalankan ulang tanpa perubahan tidak mengekstrak apa pun dan tidak menerbitkan generasi baru. Symlink tidak diikuti, file terlalu besar dilewati, dan file yang berubah di antara pemindaian dan ekstraksi tetap stale dan dicoba ulang.
 
@@ -250,7 +258,7 @@ Jalankan `graphity --help` (atau `graphity <perintah> --help`) untuk daftar leng
 | Dart | **Sidecar analyzer** bawaan | Dart |
 | Dokumen | Markdown / RST / AsciiDoc / requirement / ADR | `.md`, `.mdx`, `.rst`, `.adoc` |
 
-Pilih bahasa di `.groundgraph.yaml` (selektor `languages:`) lalu jalankan ulang `graphity index`.
+Pilih bahasa di `.graphity.yaml` (selektor `languages:`) lalu jalankan ulang `graphity index`.
 
 ### Overlay presisi opsional (SCIP)
 
@@ -276,11 +284,11 @@ Server mengiklankan tujuh tool: `search_graph`, `get_subgraph`, `explain_symbol`
 
 ## Konfigurasi
 
-`graphity init` menulis `.groundgraph.yaml` yang dapat Anda sunting:
+`graphity init` menulis `.graphity.yaml` yang dapat Anda sunting:
 
 ```yaml
 storage:
-  path: .groundgraph/graph.db   # cache graf (dapat dibangun ulang)
+  path: .graphity/graph.db   # cache graf (dapat dibangun ulang)
 docs:
   paths: [docs, specs, adr]
   include: ["**/*.md", "**/*.mdx", "**/*.rst", "**/*.adoc"]

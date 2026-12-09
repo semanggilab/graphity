@@ -16,3 +16,17 @@ foreign source and project selectors fail closed.
 
 `update_graph` requires explicit server-side write authorization. Consult the
 main README for its environment settings and other supported tools.
+# Skill installation
+
+In workspace mode (`graphity-mcp --graphity`), `install_skill` installs the
+bundled Graphity skill into the server user's home directory. Set
+`GRAPHITY_MCP_ALLOW_SKILL_INSTALL=1` in the server environment to authorize
+this tool. This authority is separate from graph updates. With the variable
+unset, calls fail without writing files.
+
+Call `install_skill` with `{"agent":"codex"}`. The supported agents are
+`codex`, `claude`, `kilo`, `opencode`, and `agents`. The `agents` target uses
+`~/.agents/skills/graphity`. Add `"dry_run":true` to inspect the
+destination. The tool preserves existing customized skill files. The installed
+skill uses the Graphity CLI by default, and can use a configured MCP server
+when requested.

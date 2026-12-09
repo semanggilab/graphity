@@ -4,10 +4,10 @@
 
 ## Project overview
 
-**GroundGraph (upstream foundation; Graphity evolves from it)** is a non-invasive code-context layer tool. The current code builds a code graph (nodes/edges/evidence) under the `.groundgraph/` directory of the target repository. **Graphity goal: store runtime data in `~/.graphity/` (see the parent AGENTS.md §11.2 and docs/spec/03-data-model.md) and stop writing into indexed repositories; `.groundgraph/` is legacy upstream behavior, to be migrated in T1.03.**
+**GroundGraph (upstream foundation; Graphity evolves from it)** is a non-invasive code-context layer tool. Repository-mode code graphs use `.graphity/` under the target repository. Workspace-mode data uses `~/.graphity/` (see the parent AGENTS.md and workspace specification).
 
 - **Languages**: Rust (workspace of 6 crates) + Dart sidecar + webui (vanilla JS + 3d-force-graph)
-- **Core constraints**: no `unsafe`, zero clippy warnings, non-invasive (do not modify indexed source/Git state; runtime data is written only to `~/.graphity/`; the legacy upstream `.groundgraph/` awaits migration in T1.03), test-driven (TDD), commit messages in English
+- **Core constraints**: no `unsafe`, zero clippy warnings, non-invasive (do not modify indexed source/Git state; workspace data is written under `~/.graphity/` and repository-mode data under `.graphity/`), test-driven (TDD), commit messages in English
 - **MSRV**: 1.89 (`File::lock`); pinned toolchain 1.96 (see `rust-toolchain.toml`)
 - **Size**: about 91,750 lines of Rust; 12 tree-sitter languages + Dart/SCIP overlay
 
@@ -72,7 +72,7 @@ GroundGraph uses a **multi-round parallel agent review** pattern. The user drive
 
 - **No `unsafe`** (grepping for `unsafe` should hit only under `target/`)
 - **Zero clippy warnings** (`cargo clippy --workspace --all-targets -- -D warnings`)
-- **Non-invasive**: Graphity must not modify indexed source code or Git state; runtime data is written only to `~/.graphity/` (during the transition, upstream code still writes `.groundgraph/`; do not widen that write scope before migration). Pay special attention to any `std::fs::write` / `Command::new` path
+- **Non-invasive**: Graphity must not modify indexed source code or Git state; workspace data is written under `~/.graphity/` and repository-mode data under `.graphity/`. Pay special attention to any `std::fs::write` / `Command::new` path
 - **Test-driven**: new behavior must first have a failing test; bug fixes must first have a reproducing test
 - **Hand-written scanners must be total**: any UTF-8 input must not panic and must be deterministic (see `crates/graphity-engine/tests/p25_scanner_totality_proptest.rs`)
 - **Multi-language coverage**: 12 tree-sitter languages (rust/typescript/python/go/java/swift/c/cpp/csharp/ruby/php/kotlin) + Dart/SCIP overlay. A new language must be wired into the `call_idents_of` and `every_language_spec_opts_into_the_call_resolver` guard tests
@@ -105,7 +105,7 @@ cargo test --workspace --test repositories           # store decoding matrix
 | 5 | #139 | issues.md | Missing `PRAGMA foreign_keys=ON` (deferred; needs a table rebuild) |
 | 6 | #181 | issues.md | git_diff u32 overflow; a single malicious diff header panics |
 | 7 | #184 | issues.md | `time 0.3.41` CVE-2026-25727; `cargo update` fixes it with no other changes |
-| 8 | #187 | issues.md | `.groundgraph.yaml` `*_command` fields have no allowlist = config RCE |
+| 8 | #187 | issues.md | `.graphity.yaml` `*_command` fields have no allowlist = config RCE |
 | 9 | #186 | issues.md | docs/lsp/treesitter: multiple `read_to_string` calls without a size limit |
 | 10 | #70 | issues.md | ✅ Closed: migrated to `serde_yml 0.0.13` (noyalib backend); `serde_yaml`/`unsafe-libyaml` removed from Cargo.lock |
 
@@ -114,7 +114,7 @@ cargo test --workspace --test repositories           # store decoding matrix
 - Do not append details of handled items to the main `issues*.md` file — write the verdict of closed items into the matching `issues*-archive.md`
 - Do not reuse archived numbers
 - Do not skip clippy (even "just test code")
-- Do not write into indexed repositories, nor outside `~/.graphity/` and (during the transition) `.groundgraph/` (unless the user explicitly authorizes `--output`)
+- Do not write into indexed repositories, nor outside `~/.graphity/` and repository-mode `.graphity/` (unless the user explicitly authorizes `--output`)
 - Commit messages are in English (owner decision; Conventional Commits, with the task ID when applicable)
 
 ## Updating this file
