@@ -185,7 +185,39 @@ fn candidate(n: &Info) -> Candidate {
     }
 }
 
+/// Resolve cross-source references. Other indexers may commit while this one
+/// computes, which makes the store refuse the (now stale) result with
+/// `ResolutionGenerationChanged`; recompute against the newer generation a
+/// bounded number of times instead of failing the whole ingest.
 pub fn resolve_workspace(
+    store: &mut Store,
+    opts: &ResolveOptions,
+    ranker: Option<&mut dyn CandidateRanker>,
+) -> Result<ResolveReport> {
+    // A caller-supplied ranker is consumed by one attempt; only the
+    // deterministic (ranker-less) resolution is retried.
+    if ranker.is_some() {
+        return resolve_workspace_once(store, opts, ranker);
+    }
+    const ATTEMPTS: usize = 8;
+    let mut attempt = 1;
+    loop {
+        match resolve_workspace_once(store, opts, None) {
+            Err(e)
+                if attempt < ATTEMPTS
+                    && matches!(
+                        e.downcast_ref::<graphity_store::StoreError>(),
+                        Some(graphity_store::StoreError::ResolutionGenerationChanged { .. })
+                    ) =>
+            {
+                attempt += 1;
+            }
+            other => return other,
+        }
+    }
+}
+
+fn resolve_workspace_once(
     store: &mut Store,
     opts: &ResolveOptions,
     mut ranker: Option<&mut dyn CandidateRanker>,

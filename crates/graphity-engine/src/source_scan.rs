@@ -111,6 +111,7 @@ pub fn scan_source(
     let root = root.canonicalize()?;
     let scanned_at = ns(SystemTime::now());
     let mut out = ScanResult::default();
+    let mut pending: Vec<(usize, std::path::PathBuf, u64, FileStat)> = Vec::new();
     let walker = WalkDir::new(&root)
         .follow_links(false)
         .sort_by_file_name()
@@ -195,23 +196,60 @@ pub fn scan_source(
             });
             continue;
         }
-        let mut buf = Vec::new();
-        let read =
-            std::fs::File::open(entry.path()).and_then(|f| f.take(limit + 1).read_to_end(&mut buf));
-        if read.is_err() {
-            out.skipped.push((rel_str, "cannot read".into()));
-            continue;
-        }
-        out.hashed += 1;
-        out.files.push(ScannedFile {
-            relative_path: rel_str,
-            content_hash: content_hash(&buf),
-            stat: Some(FileStat {
+        // Hashing is IO + CPU bound: defer it and hash the whole batch in
+        // parallel after the (cheap, ordered) walk.
+        pending.push((
+            out.files.len(),
+            entry.path().to_path_buf(),
+            limit,
+            FileStat {
                 size: meta.len(),
                 mtime_ns: mtime,
                 scanned_at_ns: scanned_at,
-            }),
+            },
+        ));
+        out.files.push(ScannedFile {
+            relative_path: rel_str,
+            content_hash: String::new(),
+            stat: None,
         });
+    }
+    {
+        use rayon::prelude::*;
+        let hashed: Vec<Option<String>> = pending
+            .par_iter()
+            .map(|(_, path, limit, _)| {
+                let mut buf = Vec::new();
+                std::fs::File::open(path)
+                    .and_then(|f| f.take(limit + 1).read_to_end(&mut buf))
+                    .ok()
+                    .map(|_| content_hash(&buf))
+            })
+            .collect();
+        let mut unreadable = std::collections::BTreeSet::new();
+        for ((idx, _, _, stat), hash) in pending.iter().zip(hashed) {
+            match hash {
+                Some(h) => {
+                    out.hashed += 1;
+                    out.files[*idx].content_hash = h;
+                    out.files[*idx].stat = Some(*stat);
+                }
+                None => {
+                    unreadable.insert(*idx);
+                }
+            }
+        }
+        if !unreadable.is_empty() {
+            let mut files = Vec::with_capacity(out.files.len());
+            for (i, f) in std::mem::take(&mut out.files).into_iter().enumerate() {
+                if unreadable.contains(&i) {
+                    out.skipped.push((f.relative_path, "cannot read".into()));
+                } else {
+                    files.push(f);
+                }
+            }
+            out.files = files;
+        }
     }
     Ok(out)
 }

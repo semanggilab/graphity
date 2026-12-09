@@ -16,7 +16,7 @@ use rusqlite::{params, types::ValueRef, OptionalExtension};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::{scoped::validate_scope, Store, StoreError, StoreResult, WriterLock};
+use crate::{scoped::validate_scope, Store, StoreError, StoreResult};
 
 /// Per-file blob size cap: a larger contribution fails closed.
 pub const MAX_BLOB_BYTES: usize = 16 * 1024 * 1024;
@@ -362,7 +362,7 @@ impl Store {
         if revision.is_some_and(|r| r.len() > 128 || r.chars().any(char::is_control)) {
             return Err(bad("invalid revision"));
         }
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         let id = self.atomic(|s| {
             let exists: bool = s
                 .conn
@@ -460,7 +460,7 @@ impl Store {
 
     /// Pin (retain through GC) or unpin a snapshot.
     pub fn snapshot_pin(&mut self, key: &str, pinned: bool) -> StoreResult<SnapshotInfo> {
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         let info = self.snapshot_get(key)?;
         self.conn
             .execute(
@@ -474,7 +474,7 @@ impl Store {
     /// Delete one snapshot; pinned snapshots must be unpinned first. Blobs it
     /// alone referenced are reclaimed by [`Store::snapshot_gc`].
     pub fn snapshot_delete(&mut self, key: &str) -> StoreResult<()> {
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         let info = self.snapshot_get(key)?;
         if info.pinned {
             return Err(bad("snapshot is pinned; unpin it first"));
@@ -489,7 +489,7 @@ impl Store {
     /// newest `keep_last` others, delete the rest, then delete only blobs that
     /// no remaining snapshot references.
     pub fn snapshot_gc(&mut self, keep_last: usize) -> StoreResult<GcReport> {
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.atomic(|s| {
             let doomed: Vec<String> = {
                 let mut st = s

@@ -36,6 +36,7 @@ pub struct IngestRunArgs {
     pub media_consent: bool,
     pub media_external: bool,
     pub max_media_calls: usize,
+    pub jobs: usize,
     pub json: bool,
     /// T3.02.A: allow configured workers to open network connections (the OS
     /// sandbox denies socket creation by default).
@@ -71,7 +72,10 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
     let mut store =
         Store::open(registry.workspace_db_path_checked(&ws)?).context("opening workspace graph")?;
     store.migrate()?;
-    let mut opts = IngestOptions::default();
+    let mut opts = IngestOptions {
+        jobs: args.jobs,
+        ..IngestOptions::default()
+    };
     opts.scan.exclude_dirs =
         graphity_engine::ingest::nested_exclusions(&registry, &ws.id, &source)?;
     if let Some(program) = &args.ocr_worker {

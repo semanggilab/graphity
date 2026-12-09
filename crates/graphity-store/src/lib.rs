@@ -17,7 +17,7 @@ mod scoped;
 mod snapshot;
 pub use incremental::{Delta, FileStat, IndexReport, ScannedFile, StatHint};
 pub use resolution::{RefRow, Resolution, RESOLVER_INDEXER};
-pub use scoped::{SourceBatch, WriterLock};
+pub use scoped::{SourceBatch, SourceLock, WriterLock};
 pub use snapshot::{GcReport, SnapshotDiff, SnapshotInfo, MAX_BLOB_BYTES, MAX_SNAPSHOT_FILES};
 mod repositories;
 
@@ -79,6 +79,10 @@ pub enum StoreError {
     /// Another process holds this workspace's single-writer lock (T1.03).
     #[error("workspace graph is locked by another writer: {0:?}")]
     WriterBusy(PathBuf),
+
+    /// Another run is already indexing this same source of the workspace.
+    #[error("this source is already being indexed by another run: {0:?}")]
+    SourceBusy(PathBuf),
 
     /// A source-scoped write used an invalid source id or relative path.
     #[error("invalid source scope: {0}")]
@@ -162,7 +166,10 @@ impl StoreError {
     pub fn is_retryable(&self) -> bool {
         matches!(
             self,
-            Self::Busy(_) | Self::WriterBusy(_) | Self::ResolutionGenerationChanged { .. }
+            Self::Busy(_)
+                | Self::WriterBusy(_)
+                | Self::SourceBusy(_)
+                | Self::ResolutionGenerationChanged { .. }
         )
     }
 }
@@ -191,6 +198,9 @@ pub type StoreResult<T> = Result<T, StoreError>;
 pub struct Store {
     pub(crate) conn: Connection,
     path: PathBuf,
+    /// How long a write waits for the workspace writer lock before failing
+    /// with the retryable [`StoreError::WriterBusy`].
+    writer_wait: std::time::Duration,
 }
 
 // #169: lock the documented threading contract in at compile time. `Store` must
@@ -211,7 +221,11 @@ impl Store {
             .map_err(StoreError::sqlite)?;
         conn.busy_timeout(std::time::Duration::from_secs(5))
             .map_err(StoreError::sqlite)?;
-        Ok(Self { conn, path })
+        Ok(Self {
+            conn,
+            path,
+            writer_wait: scoped::default_writer_wait(),
+        })
     }
 
     /// Open (or create) the SQLite database at `path`.
@@ -275,7 +289,11 @@ impl Store {
         // strings, so re-parsing them per call (autocommit ingest does 10^5+
         // calls) is pure overhead.
         conn.set_prepared_statement_cache_capacity(64);
-        let store = Self { conn, path };
+        let store = Self {
+            conn,
+            path,
+            writer_wait: scoped::default_writer_wait(),
+        };
         // Read-only commands open the store but never run `migrate()`. After a
         // binary upgrade adds adjacency indexes, those commands would scan
         // unindexed tables until the next `index`. Restore the perf indexes on

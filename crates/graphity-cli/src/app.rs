@@ -458,6 +458,9 @@ struct IngestArgs {
     /// Max media files sent to the media worker in one run (rest stay stale).
     #[arg(long, default_value_t = 20)]
     max_media_calls: usize,
+    /// Extraction threads (default: GRAPHITY_JOBS or the number of CPUs).
+    #[arg(long, default_value_t = 0)]
+    jobs: usize,
     /// Declare that the worker sends content off-machine.
     #[arg(long)]
     worker_external: bool,
@@ -1999,6 +2002,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
             media_consent: args.media_consent,
             media_external: args.media_external,
             max_media_calls: args.max_media_calls,
+            jobs: args.jobs,
             json: args.json,
             worker_network: args.worker_network,
             worker_write_roots: args.worker_write_roots.clone(),

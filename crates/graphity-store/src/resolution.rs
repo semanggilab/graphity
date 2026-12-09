@@ -8,7 +8,6 @@ use graphity_core::EdgeAssertion;
 use rusqlite::params;
 use std::collections::BTreeSet;
 
-use crate::scoped::WriterLock;
 use crate::{Store, StoreError, StoreResult};
 
 /// Indexer tag of every edge written by the resolver.
@@ -149,7 +148,7 @@ impl Store {
         scope: &str,
     ) -> StoreResult<()> {
         validate_resolution(res)?;
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.atomic(|s| {
             let actual = s.current_generation()?;
             if actual != generation {

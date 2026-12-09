@@ -90,6 +90,9 @@ pub struct IndexReport {
     pub failed: Vec<(String, String)>,
 }
 
+/// One file's extraction outcome (a per-file error never fails the run).
+pub type ExtractResult = Result<SourceBatch, String>;
+
 impl Store {
     /// Current published graph generation.
     pub fn current_generation(&self) -> StoreResult<i64> {
@@ -109,7 +112,7 @@ impl Store {
         inputs: &[(String, String)],
     ) -> StoreResult<()> {
         crate::scoped::validate_scope(source_id, dependent_path)?;
-        let _lock = crate::scoped::WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.atomic(|s| {
             s.conn
                 .execute(
@@ -191,7 +194,7 @@ impl Store {
     }
 
     pub fn cache_put(&mut self, key: &str, payload: &str) -> StoreResult<()> {
-        let _lock = crate::scoped::WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         let generation = self.current_generation()?;
         self.conn
             .execute(
@@ -333,10 +336,8 @@ impl Store {
     }
 
     /// Bring one source up to date with `scanned`, calling `extract` only for
-    /// files that need it. Extraction happens before the write transaction; the
-    /// results are then applied all-or-nothing and the generation published
-    /// once. A failing extraction keeps that file's previous data (stale) and
-    /// records it in the dirty journal.
+    /// files that need it (serially, in path order). See
+    /// [`Self::index_incremental_with`].
     pub fn index_incremental(
         &mut self,
         source_id: &str,
@@ -344,14 +345,35 @@ impl Store {
         fingerprint: &str,
         extract: &mut dyn FnMut(&str) -> Result<SourceBatch, String>,
     ) -> StoreResult<IndexReport> {
-        // One writer per workspace graph: held for the whole run so a second
-        // indexer fails fast (retryable) instead of interleaving.
-        let _lock = crate::scoped::WriterLock::try_acquire(&self.path)?;
+        self.index_incremental_with(source_id, scanned, fingerprint, &mut |paths| {
+            paths.iter().map(|p| extract(p)).collect()
+        })
+    }
+
+    /// Like [`Self::index_incremental`] but extraction of the whole change set
+    /// is delegated to `extract_all`, which receives the sorted paths and must
+    /// return one result per path **in the same order** (it may run them in
+    /// parallel).
+    ///
+    /// Locking: the per-source lock is held for the whole run (two runs of one
+    /// source would race), but the workspace writer lock only covers the short
+    /// apply transaction. Extraction, the slow part, therefore never blocks
+    /// other sources or other processes, and a no-change run takes no writer
+    /// lock at all. A failing extraction keeps that file's previous data
+    /// (stale) and records it in the dirty journal; results are applied
+    /// all-or-nothing and the generation is published once.
+    pub fn index_incremental_with(
+        &mut self,
+        source_id: &str,
+        scanned: &[ScannedFile],
+        fingerprint: &str,
+        extract_all: &mut dyn FnMut(&[String]) -> Vec<ExtractResult>,
+    ) -> StoreResult<IndexReport> {
+        let _source = crate::scoped::SourceLock::acquire(&self.path, source_id)?;
         let delta = self.plan_delta(source_id, scanned, fingerprint)?;
-        let generation = self.current_generation()?;
         if delta.is_noop() {
             return Ok(IndexReport {
-                generation,
+                generation: self.current_generation()?,
                 unchanged: delta.unchanged.len(),
                 ..Default::default()
             });
@@ -369,18 +391,30 @@ impl Store {
         to_extract.extend(delta.modified.iter());
         to_extract.extend(delta.renamed.iter().map(|r| &r.1));
         to_extract.extend(delta.invalidated.iter());
-        // Phase 1: extract outside any write transaction.
-        let mut results: Vec<(String, Result<SourceBatch, String>)> = Vec::new();
-        for path in to_extract {
-            let r = extract(path).and_then(|b| {
-                if b.source_id == source_id && b.relative_path == *path {
-                    Ok(b)
-                } else {
-                    Err("extractor returned a batch for a different source/path".to_string())
-                }
-            });
-            results.push((path.clone(), r));
+        // Phase 1: extract outside any lock and any write transaction.
+        let paths: Vec<String> = to_extract.into_iter().cloned().collect();
+        let mut outputs = extract_all(&paths);
+        if outputs.len() != paths.len() {
+            outputs.resize_with(paths.len(), || Err("extractor returned no result".into()));
         }
+        let results: Vec<(String, Result<SourceBatch, String>)> = paths
+            .into_iter()
+            .zip(outputs)
+            .map(|(path, r)| {
+                let r = r.and_then(|b| {
+                    if b.source_id == source_id && b.relative_path == path {
+                        Ok(b)
+                    } else {
+                        Err("extractor returned a batch for a different source/path".to_string())
+                    }
+                });
+                (path, r)
+            })
+            .collect();
+        // Phase 2: take turns with other writers; the generation is read under
+        // the lock so concurrent commits each publish a distinct one.
+        let _lock = self.writer_lock()?;
+        let generation = self.current_generation()?;
         let removed: Vec<String> = delta
             .deleted
             .iter()
@@ -805,6 +839,7 @@ mod tests {
     fn writers_are_excluded_by_the_workspace_lock() {
         let (dir, mut s) = store();
         let f = files(&[("a.md", "alpha")]);
+        s.set_writer_wait(std::time::Duration::from_millis(100));
         let held = crate::scoped::WriterLock::try_acquire(&dir.path().join("g.sqlite")).unwrap();
         let scanned = scan(&f);
         let err = s
@@ -898,5 +933,77 @@ mod tests {
         s.remove_source_file(A, "a.md").unwrap();
         assert_eq!(count(&s, "manifest"), 0);
         assert_eq!(s.current_generation().unwrap(), g + 1);
+    }
+
+    #[test]
+    fn extraction_of_different_sources_overlaps_and_only_commits_serialise() {
+        use std::sync::{Arc, Barrier};
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("g.sqlite");
+        {
+            let mut s = Store::open(&db).unwrap();
+            s.migrate().unwrap();
+        }
+        // Both extractors must be inside phase 1 at the same time: if the
+        // writer lock covered extraction the barrier would never release.
+        let barrier = Arc::new(Barrier::new(2));
+        let handles: Vec<_> = [A, B]
+            .into_iter()
+            .map(|sid| {
+                let (db, barrier) = (db.clone(), barrier.clone());
+                std::thread::spawn(move || {
+                    let mut s = Store::open(&db).unwrap();
+                    let f = files(&[("a.md", "alpha")]);
+                    let scanned = scan(&f);
+                    s.index_incremental(sid, &scanned, FP, &mut |p| {
+                        barrier.wait();
+                        let mut b = extract_from(&f, p)?;
+                        b.source_id = sid.to_string();
+                        Ok(b)
+                    })
+                })
+            })
+            .collect();
+        for h in handles {
+            let rep = h.join().unwrap().unwrap();
+            assert_eq!(rep.extracted, vec!["a.md".to_string()]);
+        }
+        let s = Store::open(&db).unwrap();
+        assert_eq!(
+            s.current_generation().unwrap(),
+            2,
+            "one generation per commit"
+        );
+    }
+
+    #[test]
+    fn a_writer_queues_for_the_lock_instead_of_failing() {
+        let (dir, mut s) = store();
+        let f = files(&[("a.md", "alpha")]);
+        let scanned = scan(&f);
+        let db = dir.path().join("g.sqlite");
+        let held = crate::scoped::WriterLock::try_acquire(&db).unwrap();
+        let releaser = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            drop(held);
+        });
+        s.set_writer_wait(std::time::Duration::from_secs(10));
+        s.index_incremental(A, &scanned, FP, &mut |p| extract_from(&f, p))
+            .unwrap();
+        releaser.join().unwrap();
+        assert_eq!(s.current_generation().unwrap(), 1);
+    }
+
+    #[test]
+    fn the_same_source_cannot_be_indexed_twice_at_once() {
+        let (dir, mut s) = store();
+        let f = files(&[("a.md", "alpha")]);
+        let scanned = scan(&f);
+        let _running = crate::scoped::SourceLock::acquire(&dir.path().join("g.sqlite"), A).unwrap();
+        let err = s
+            .index_incremental(A, &scanned, FP, &mut |p| extract_from(&f, p))
+            .unwrap_err();
+        assert!(matches!(err, StoreError::SourceBusy(_)), "{err:?}");
+        assert!(err.is_retryable());
     }
 }

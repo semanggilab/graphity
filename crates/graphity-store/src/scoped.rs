@@ -36,61 +36,124 @@ pub struct WriterLock {
     path: PathBuf,
 }
 
-impl WriterLock {
-    /// Try to take the lock for the graph database at `db_path`
-    /// (`<db_path>.writer.lock`). Contention is retried for a short bounded
-    /// time (2 s) because a child process forked by another thread briefly
-    /// holds an inherited copy of the descriptor until it execs; a genuinely
-    /// busy writer still fails with [`StoreError::WriterBusy`].
-    pub fn try_acquire(db_path: &Path) -> StoreResult<Self> {
-        let mut name = db_path
-            .file_name()
-            .map(|n| n.to_os_string())
-            .unwrap_or_default();
-        name.push(".writer.lock");
-        let path = db_path.with_file_name(name);
-        if let Some(parent) = path.parent() {
-            if !parent.as_os_str().is_empty() {
-                crate::private_fs::create_dir_all_private(parent).map_err(|source| {
-                    StoreError::CreateDir {
-                        path: parent.to_path_buf(),
-                        source,
-                    }
-                })?;
-            }
+/// Default time a write waits for the workspace writer lock. Commits are short
+/// (extraction runs outside the lock), so queueing behind another writer is
+/// normal; override with `GRAPHITY_WRITER_WAIT_MS`.
+pub(crate) fn default_writer_wait() -> std::time::Duration {
+    let ms = std::env::var("GRAPHITY_WRITER_WAIT_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(120_000);
+    std::time::Duration::from_millis(ms)
+}
+
+fn lock_path(db_path: &Path, suffix: &str) -> PathBuf {
+    let mut name = db_path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_default();
+    name.push(suffix);
+    db_path.with_file_name(name)
+}
+
+fn lock_file(path: &Path, wait: std::time::Duration) -> StoreResult<File> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            crate::private_fs::create_dir_all_private(parent).map_err(|source| {
+                StoreError::CreateDir {
+                    path: parent.to_path_buf(),
+                    source,
+                }
+            })?;
         }
-        crate::private_fs::ensure_private_file(&path).map_err(|source| StoreError::CreateDir {
-            path: path.clone(),
+    }
+    crate::private_fs::ensure_private_file(path).map_err(|source| StoreError::CreateDir {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)
+        .map_err(|source| StoreError::CreateDir {
+            path: path.to_path_buf(),
             source,
         })?;
-        let file = std::fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&path)
-            .map_err(|source| StoreError::CreateDir {
-                path: path.clone(),
-                source,
-            })?;
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        loop {
-            match file.try_lock() {
-                Ok(()) => return Ok(Self { _file: file, path }),
-                Err(std::fs::TryLockError::WouldBlock) => {
-                    if std::time::Instant::now() >= deadline {
-                        return Err(StoreError::WriterBusy(path));
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(5));
+    let deadline = std::time::Instant::now() + wait;
+    let mut pause = std::time::Duration::from_millis(2);
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(std::fs::TryLockError::WouldBlock) => {
+                if std::time::Instant::now() >= deadline {
+                    return Err(StoreError::WriterBusy(path.to_path_buf()));
                 }
-                Err(std::fs::TryLockError::Error(source)) => {
-                    return Err(StoreError::CreateDir { path, source })
-                }
+                std::thread::sleep(pause);
+                pause = (pause * 2).min(std::time::Duration::from_millis(50));
+            }
+            Err(std::fs::TryLockError::Error(source)) => {
+                return Err(StoreError::CreateDir {
+                    path: path.to_path_buf(),
+                    source,
+                })
             }
         }
+    }
+}
+
+impl WriterLock {
+    /// Take the lock for the graph database at `db_path`
+    /// (`<db_path>.writer.lock`), waiting up to 2 s. A child process forked by
+    /// another thread briefly holds an inherited copy of the descriptor until
+    /// it execs, hence the short grace period; a genuinely busy writer still
+    /// fails with [`StoreError::WriterBusy`].
+    pub fn try_acquire(db_path: &Path) -> StoreResult<Self> {
+        Self::acquire(db_path, std::time::Duration::from_secs(2))
+    }
+
+    /// Like [`Self::try_acquire`] but queues for up to `wait`, so several
+    /// indexers can share one workspace and take turns committing.
+    pub fn acquire(db_path: &Path, wait: std::time::Duration) -> StoreResult<Self> {
+        let path = lock_path(db_path, ".writer.lock");
+        let file = lock_file(&path, wait)?;
+        Ok(Self { _file: file, path })
     }
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+}
+
+/// Exclusive lock for one source of one workspace graph, held for a whole
+/// indexing run. It stops two runs of the *same* source from racing (a slower
+/// run could otherwise overwrite newer contributions) while runs of different
+/// sources proceed in parallel and only serialise on the short commit.
+#[derive(Debug)]
+pub struct SourceLock {
+    _file: File,
+}
+
+impl SourceLock {
+    pub fn acquire(db_path: &Path, source_id: &str) -> StoreResult<Self> {
+        let safe: String = source_id
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .take(80)
+            .collect();
+        let path = lock_path(db_path, &format!(".source-{safe}.lock"));
+        // Never queue: a second run of the same source is redundant work.
+        match lock_file(&path, std::time::Duration::from_millis(0)) {
+            Ok(file) => Ok(Self { _file: file }),
+            Err(StoreError::WriterBusy(p)) => Err(StoreError::SourceBusy(p)),
+            Err(e) => Err(e),
+        }
     }
 }
 
@@ -124,6 +187,15 @@ fn table_for(kind: &str) -> &'static str {
 type Target = (String, String); // (target_kind, target_id)
 
 impl Store {
+    /// Override how long writes queue for the workspace writer lock.
+    pub fn set_writer_wait(&mut self, wait: std::time::Duration) {
+        self.writer_wait = wait;
+    }
+
+    pub(crate) fn writer_lock(&self) -> StoreResult<WriterLock> {
+        WriterLock::acquire(&self.path, self.writer_wait)
+    }
+
     /// Record a source revision only after ingest observed a stable identity.
     /// An absent identity removes the previous observation. Any change bumps
     /// generation so pagination cannot reuse an older snapshot.
@@ -138,7 +210,7 @@ impl Store {
         }) {
             return Err(StoreError::InvalidScope("invalid source revision".into()));
         }
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.atomic(|s| {
             let changed = match identity {
                 Some(value) => s.conn.execute("INSERT INTO source_revision(source_id,identity_json) VALUES(?1,?2) ON CONFLICT(source_id) DO UPDATE SET identity_json=excluded.identity_json WHERE identity_json<>excluded.identity_json", params![source_id, value]),
@@ -243,7 +315,7 @@ impl Store {
     /// version of this file are removed, rows still owned by another file are
     /// kept. All-or-nothing.
     pub fn apply_source_batch(&mut self, batch: &SourceBatch) -> StoreResult<()> {
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.atomic(|s| {
             s.apply_source_batch_unlocked(batch)?;
             if !batch.claims.is_empty() {
@@ -351,7 +423,7 @@ impl Store {
         source_id: &str,
         relative_path: &str,
     ) -> StoreResult<usize> {
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         validate_scope(source_id, relative_path)?;
         self.atomic(|s| {
             let n = s.remove_source_file_unlocked(source_id, relative_path)?;
@@ -402,7 +474,7 @@ impl Store {
 
     /// Remove every contribution of a source (unregister). Destructive.
     pub fn remove_source(&mut self, source_id: &str) -> StoreResult<usize> {
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         validate_scope(source_id, "x")?;
         self.atomic(|s| {
             let old = s.take_contributions(source_id, None)?;

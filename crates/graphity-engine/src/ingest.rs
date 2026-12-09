@@ -35,6 +35,22 @@ pub struct IngestOptions {
     pub media_policy: crate::media_extract::MediaPolicy,
     /// Max media files sent to the worker per run; the rest stay stale.
     pub max_media_calls: usize,
+    /// Worker threads for extraction (0 = automatic: `GRAPHITY_JOBS` or the
+    /// number of CPUs).
+    pub jobs: usize,
+}
+
+/// Resolve the effective extraction thread count (always >= 1).
+pub fn effective_jobs(requested: usize) -> usize {
+    if requested > 0 {
+        return requested;
+    }
+    std::env::var("GRAPHITY_JOBS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .or_else(|| std::thread::available_parallelism().ok().map(|n| n.get()))
+        .unwrap_or(1)
 }
 
 impl Default for IngestOptions {
@@ -47,6 +63,7 @@ impl Default for IngestOptions {
             media: crate::media_extract::MediaLimits::default(),
             media_policy: crate::media_extract::MediaPolicy::default(),
             max_media_calls: 20,
+            jobs: 0,
         }
     }
 }
@@ -75,6 +92,10 @@ pub struct IngestReport {
 /// Turns one file's bytes into a batch (errors are per-file, never fatal).
 type Builder<'a> = dyn FnMut(&str, &[u8]) -> Result<SourceBatch, String> + 'a;
 
+/// Thread-safe builder run on the extraction pool. Returns `None` for a file
+/// that needs the stateful serial builder (e.g. a section sent to a model).
+type ParBuilder<'a> = dyn Fn(&str, &[u8]) -> Option<Result<SourceBatch, String>> + Sync + 'a;
+
 fn read_checked(root: &Path, rel: &str, max: u64, expected_hash: &str) -> Result<Vec<u8>, String> {
     if rel.split('/').any(|c| c == ".." || c.is_empty()) {
         return Err("unsafe relative path".into());
@@ -100,7 +121,8 @@ fn run(
     root: &Path,
     opts: &IngestOptions,
     fingerprint: &str,
-    build: &mut Builder<'_>,
+    par: &ParBuilder<'_>,
+    serial: &mut Builder<'_>,
 ) -> Result<IngestReport> {
     let revision_before = crate::source_revision::observe(root);
     let hints = store.stat_hints(source_id)?;
@@ -113,11 +135,39 @@ fn run(
         .map(|f| (f.relative_path.clone(), f.content_hash.clone()))
         .collect();
     let scan_opts = &opts.scan;
-    let mut index = store.index_incremental(source_id, &scan.files, fingerprint, &mut |p| {
+    let read = |p: &str| -> Result<Vec<u8>, String> {
         let expected = hashes.get(p).ok_or("path not in scan")?;
-        let bytes = read_checked(&canon, p, scan_opts.limit_for(p), expected)?;
-        build(p, &bytes)
-    })?;
+        read_checked(&canon, p, scan_opts.limit_for(p), expected)
+    };
+    let jobs = effective_jobs(opts.jobs);
+    let mut index =
+        store.index_incremental_with(source_id, &scan.files, fingerprint, &mut |paths| {
+            use rayon::prelude::*;
+            let work = |p: &String| -> Option<Result<SourceBatch, String>> {
+                let bytes = match read(p) {
+                    Ok(b) => b,
+                    Err(e) => return Some(Err(e)),
+                };
+                // A panicking extractor fails that file only, never the whole run.
+                let caught =
+                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| par(p, &bytes)));
+                caught.unwrap_or_else(|_| Some(Err("extractor panicked on this file".into())))
+            };
+            let mut out: Vec<Option<Result<SourceBatch, String>>> =
+                match rayon::ThreadPoolBuilder::new().num_threads(jobs).build() {
+                    Ok(pool) if jobs > 1 => pool.install(|| paths.par_iter().map(work).collect()),
+                    _ => paths.iter().map(work).collect(),
+                };
+            // Files that need the stateful builder run here, in path order.
+            for (p, slot) in paths.iter().zip(out.iter_mut()) {
+                if slot.is_none() {
+                    *slot = Some(read(p).and_then(|bytes| serial(p, &bytes)));
+                }
+            }
+            out.into_iter()
+                .map(|o| o.unwrap_or_else(|| Err("no result".into())))
+                .collect()
+        })?;
     let revision_after = crate::source_revision::observe(root);
     let stable_revision = if revision_before == revision_after && index.failed.is_empty() {
         revision_after
@@ -151,7 +201,7 @@ fn media_batch(
     p: &str,
     bytes: &[u8],
     opts: &IngestOptions,
-    calls: &mut usize,
+    calls: &std::sync::atomic::AtomicUsize,
     allow_worker: bool,
 ) -> Result<SourceBatch, String> {
     // Structural ingest never calls a model/worker, whatever the options carry.
@@ -162,14 +212,13 @@ fn media_batch(
         &none
     };
     let analysing = policy.worker.is_some() && policy.consent;
-    if analysing {
-        if *calls >= opts.max_media_calls {
-            return Err(format!(
-                "partial: media-call budget ({}) exhausted; file stays stale",
-                opts.max_media_calls
-            ));
-        }
-        *calls += 1;
+    if analysing && calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= opts.max_media_calls
+    {
+        calls.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+        return Err(format!(
+            "partial: media-call budget ({}) exhausted; file stays stale",
+            opts.max_media_calls
+        ));
     }
     crate::media_extract::extract(source_id, p, bytes, &opts.limits, &opts.media, policy)
         .map_err(|e| e.to_string())
@@ -222,20 +271,36 @@ fn structural_impl(
     );
     let limits = opts.limits;
     let (office, ocr) = (opts.office, opts.ocr.clone());
-    let mut media_calls = 0usize;
-    let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
-        if crate::media_extract::supports(p) {
-            media_batch(source_id, p, bytes, opts, &mut media_calls, allow_worker)
-        } else if crate::office_extract::supports(p) {
-            crate::office_extract::extract(source_id, p, bytes, &limits, &office, ocr.0.as_deref())
+    let media_calls = std::sync::atomic::AtomicUsize::new(0);
+    let mut report = run(
+        store,
+        source_id,
+        root,
+        opts,
+        &fp,
+        &|p, bytes| {
+            Some(if crate::media_extract::supports(p) {
+                media_batch(source_id, p, bytes, opts, &media_calls, allow_worker)
+            } else if crate::office_extract::supports(p) {
+                crate::office_extract::extract(
+                    source_id,
+                    p,
+                    bytes,
+                    &limits,
+                    &office,
+                    ocr.0.as_deref(),
+                )
                 .map_err(|e| e.to_string())
-        } else if crate::code_extract::supports(p) {
-            crate::code_extract::extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
-        } else {
-            extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
-        }
-    })?;
-    report.media_calls = media_calls;
+            } else if crate::code_extract::supports(p) {
+                crate::code_extract::extract(source_id, p, bytes, &limits)
+                    .map_err(|e| e.to_string())
+            } else {
+                extract(source_id, p, bytes, &limits).map_err(|e| e.to_string())
+            })
+        },
+        &mut |_, _| Err("structural ingest has no serial builder".into()),
+    )?;
+    report.media_calls = media_calls.load(std::sync::atomic::Ordering::SeqCst);
     Ok(report)
 }
 
@@ -266,56 +331,73 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     );
     let limits = opts.limits;
     let (office, ocr) = (opts.office, opts.ocr.clone());
-    let mut media_calls = 0usize;
+    let media_calls = std::sync::atomic::AtomicUsize::new(0);
     let before = adapter.calls();
     let mut rejected = 0usize;
     let mut skipped = 0usize;
     let mut analyzed = 0usize;
     let mut deferred = 0usize;
-    let mut report = run(store, source_id, root, opts, &fp, &mut |p, bytes| {
-        if crate::media_extract::supports(p) {
-            return media_batch(source_id, p, bytes, opts, &mut media_calls, true);
-        }
-        if crate::office_extract::supports(p) {
-            // PDF/Office containers are structural-only: no section text is sent
-            // to a model in this release (see docs/graphity-office-media.md).
-            return crate::office_extract::extract(
-                source_id,
-                p,
-                bytes,
-                &limits,
-                &office,
-                ocr.0.as_deref(),
-            )
-            .map_err(|e| e.to_string());
-        }
-        if crate::code_extract::supports(p) {
-            return crate::code_extract::extract(source_id, p, bytes, &limits)
-                .map_err(|e| e.to_string());
-        }
-        let (batch, r) = sections
-            .update(adapter, source_id, p, bytes, context, &limits)
-            .map_err(|e| e.to_string())?;
-        rejected += r.rejected;
-        skipped += r.skipped.len();
-        analyzed += r.reextracted.len();
-        if !r.deferred.is_empty() {
-            deferred += r.deferred.len();
-            return Err(format!(
-                "partial: {} section(s) deferred, budget exhausted ({})",
-                r.deferred.len(),
-                r.deferred.join(", ")
-            ));
-        }
-        if let Some((sec, why)) = r.failed.first() {
-            // Keep the file dirty so the failed section is retried, but the
-            // batch (with stale concepts) is not committed this round.
-            return Err(format!(
-                "semantic extraction failed for section {sec}: {why}"
-            ));
-        }
-        Ok(batch)
-    })?;
+    let mut report = run(
+        store,
+        source_id,
+        root,
+        opts,
+        &fp,
+        // Media, Office and code files never reach the adapter: extract them
+        // in parallel. Text sections (model calls, shared adapter/section
+        // state) go through the serial builder below.
+        &|p, bytes| {
+            if crate::media_extract::supports(p) {
+                return Some(media_batch(source_id, p, bytes, opts, &media_calls, true));
+            }
+            if crate::office_extract::supports(p) {
+                // PDF/Office containers are structural-only: no section text is sent
+                // to a model in this release (see docs/graphity-office-media.md).
+                return Some(
+                    crate::office_extract::extract(
+                        source_id,
+                        p,
+                        bytes,
+                        &limits,
+                        &office,
+                        ocr.0.as_deref(),
+                    )
+                    .map_err(|e| e.to_string()),
+                );
+            }
+            if crate::code_extract::supports(p) {
+                return Some(
+                    crate::code_extract::extract(source_id, p, bytes, &limits)
+                        .map_err(|e| e.to_string()),
+                );
+            }
+            None
+        },
+        &mut |p, bytes| {
+            let (batch, r) = sections
+                .update(adapter, source_id, p, bytes, context, &limits)
+                .map_err(|e| e.to_string())?;
+            rejected += r.rejected;
+            skipped += r.skipped.len();
+            analyzed += r.reextracted.len();
+            if !r.deferred.is_empty() {
+                deferred += r.deferred.len();
+                return Err(format!(
+                    "partial: {} section(s) deferred, budget exhausted ({})",
+                    r.deferred.len(),
+                    r.deferred.join(", ")
+                ));
+            }
+            if let Some((sec, why)) = r.failed.first() {
+                // Keep the file dirty so the failed section is retried, but the
+                // batch (with stale concepts) is not committed this round.
+                return Err(format!(
+                    "semantic extraction failed for section {sec}: {why}"
+                ));
+            }
+            Ok(batch)
+        },
+    )?;
     for p in &report.index.removed {
         sections.forget(source_id, p);
     }
@@ -323,7 +405,7 @@ pub fn ingest_semantic<A: SectionAnalyzer>(
     for (k, v) in adapter.take_new_cache_entries() {
         store.cache_put(&k, &v)?;
     }
-    report.media_calls = media_calls;
+    report.media_calls = media_calls.load(std::sync::atomic::Ordering::SeqCst);
     report.model_calls = adapter.calls() - before;
     report.rejected = rejected;
     report.skipped_sections = skipped;
@@ -493,6 +575,7 @@ mod tests {
         let (d, r) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         write(r.path(), "a.md", "# A\nalpha\n");
         let mut s = store(d.path());
+        s.set_writer_wait(Duration::from_millis(100));
         let _held = graphity_store::WriterLock::try_acquire(&d.path().join("g.sqlite")).unwrap();
         let err = ingest_structural(&mut s, S, r.path(), &IngestOptions::default()).unwrap_err();
         assert!(
@@ -500,6 +583,36 @@ mod tests {
             "{err:#}"
         );
         assert_eq!(count(&s, "nodes"), 0);
+    }
+
+    #[test]
+    fn parallel_extraction_gives_the_same_graph_as_serial() {
+        let r = tempfile::tempdir().unwrap();
+        for i in 0..40 {
+            write(
+                r.path(),
+                &format!("d{}/n{i}.md", i % 5),
+                &format!("# T{i}\nbody {i}\n## S\nmore {i}\n"),
+            );
+        }
+        let run_with = |jobs: usize| {
+            let d = tempfile::tempdir().unwrap();
+            let mut s = store(d.path());
+            let o = IngestOptions {
+                jobs,
+                ..IngestOptions::default()
+            };
+            let rep = ingest_structural(&mut s, S, r.path(), &o).unwrap();
+            assert!(rep.index.failed.is_empty(), "{:?}", rep.index.failed);
+            (
+                count(&s, "nodes"),
+                count(&s, "edge_assertions"),
+                rep.index.extracted.len(),
+            )
+        };
+        let serial = run_with(1);
+        assert!(serial.0 > 40);
+        assert_eq!(serial, run_with(4));
     }
 
     struct Echo;

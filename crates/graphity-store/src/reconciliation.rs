@@ -5,7 +5,7 @@ use rusqlite::{params, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
-use crate::scoped::{validate_scope, WriterLock};
+use crate::scoped::validate_scope;
 use crate::{Store, StoreError, StoreResult};
 
 const MAX_RECONCILIATION_RESULTS: usize = 1000;
@@ -148,7 +148,7 @@ impl Store {
         if !valid_text(reviewer, 256) {
             return Err(StoreError::InvalidClaim("reviewer is required".into()));
         }
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.atomic(|s| {
             let changed = s.conn.execute(
                 "INSERT INTO claim_review(subject_id,edge_id,predicate,value_json,scope,unit,revision,method,state,reviewer) SELECT subject_id,edge_id,predicate,value_json,scope,unit,revision,method,?9,?10 FROM graph_claim WHERE subject_id=?1 AND edge_id IS ?2 AND predicate=?3 AND value_json=json(?4) AND scope=?5 AND unit IS ?6 AND revision IS ?7 AND method=?8",
@@ -222,7 +222,7 @@ impl Store {
                 "resolver provenance is reserved".into(),
             ));
         }
-        let _lock = WriterLock::try_acquire(&self.path)?;
+        let _lock = self.writer_lock()?;
         self.record_claim_unlocked(claim, evidence, true)
     }
 
