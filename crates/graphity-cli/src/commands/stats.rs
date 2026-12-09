@@ -4,7 +4,7 @@
 //! Every CLI invocation appends one record (command, duration, ok, metrics).
 //! This command aggregates them into per-command call counts, total/avg/max
 //! duration, error counts, and summed metrics (nodes queried / results returned
-//! / coverage …) — answering "每个命令调用了多少，返回了多少".
+//! / coverage …) — answering "how often each command ran and what it returned".
 
 use std::path::PathBuf;
 
@@ -43,9 +43,9 @@ pub fn run(args: StatsRunArgs) -> Result<()> {
                 }))?
             );
         } else if existed {
-            println!("已清空命令统计：{}", path.display());
+            println!("command statistics cleared: {}", path.display());
         } else {
-            println!("命令统计账本不存在，无需清空：{}", path.display());
+            println!("no statistics ledger exists; nothing to clear: {}", path.display());
         }
         return Ok(());
     }
@@ -62,20 +62,20 @@ pub fn run(args: StatsRunArgs) -> Result<()> {
 }
 
 fn print_human(summary: &StatsSummary, path: &str) {
-    println!("Graphity 命令统计");
-    println!("账本: {path}");
+    println!("Graphity command statistics");
+    println!("ledger: {path}");
     if summary.total_calls == 0 {
-        println!("（暂无记录：运行任意命令后会自动累积）");
+        println!("(no records yet: they accumulate automatically as you run commands)");
         return;
     }
     println!(
-        "总计: {} 次调用，{} 次失败",
+        "total: {} calls, {} failures",
         summary.total_calls, summary.total_errors
     );
     println!();
     println!(
-        "{:<18} {:>6} {:>6} {:>9} {:>8} {:>8}  指标(累计)",
-        "命令", "调用", "失败", "总耗时ms", "平均ms", "最大ms"
+        "{:<18} {:>6} {:>6} {:>9} {:>8} {:>8}  metrics (accumulated)",
+        "command", "calls", "fails", "total ms", "avg ms", "max ms"
     );
     println!("{}", "-".repeat(78));
     for c in &summary.commands {

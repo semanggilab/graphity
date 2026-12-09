@@ -32,11 +32,11 @@ pub fn run(args: SuggestTestsRunArgs) -> Result<()> {
         min_priority: args.min_priority,
         max_symbols: args.max,
     })
-    .context("生成测试建议")?;
+    .context("generating test suggestions")?;
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化测试建议")?
+            serde_json::to_string_pretty(&report).context("serializing test suggestions")?
         );
     } else {
         print_human(&report);
@@ -45,22 +45,22 @@ pub fn run(args: SuggestTestsRunArgs) -> Result<()> {
 }
 
 fn print_human(report: &TestSuggestionsReport) {
-    println!("Graphity 测试建议 (schema v{})", report.schema_version);
+    println!("Graphity test suggestions (schema v{})", report.schema_version);
     println!(
-        "分析 {} · 有建议 {} · 建议总数 {} · 输出 {}{}",
+        "analyzed {} · with suggestions {} · total suggestions {} · printed {}{}",
         report.stats.analyzed,
         report.stats.with_suggestions,
         report.stats.total_suggestions,
         report.stats.returned,
         if report.stats.truncated {
-            "（已截断）"
+            "(truncated)"
         } else {
             ""
         },
     );
     println!();
     if report.items.is_empty() {
-        println!("(没有达到优先级阈值的符号)");
+        println!("(no symbols reach the priority threshold)");
         return;
     }
     for item in &report.items {
@@ -71,11 +71,11 @@ fn print_human(report: &TestSuggestionsReport) {
         };
         let name = item.name.clone().unwrap_or_else(|| item.id.clone());
         println!(
-            "- {name}  ({})  [{}]  优先级 {}",
+            "- {name}  ({})  [{}]  priority {}",
             item.kind, item.purity, item.priority
         );
         if !loc.is_empty() {
-            println!("    路径: {loc}");
+            println!("    path: {loc}");
         }
         for s in &item.suggestions {
             println!("    [{}] {}", s.kind.as_str(), s.message);

@@ -37,9 +37,9 @@ pub fn run(args: FeaturesRunArgs) -> Result<()> {
 }
 
 fn print_text(report: &FeatureMap) {
-    println!("Graphity features (P19 · 功能区聚类)");
+    println!("Graphity features (P19 · feature clustering)");
     println!(
-        "种子 {} 个 · 输出簇 {} · 已归属节点 {} · 未归属代码节点 {}",
+        "seeds {} · clusters printed {} · assigned nodes {} · unassigned code nodes {}",
         report.stats.seeds_considered,
         report.stats.clusters_reported,
         report.stats.nodes_assigned,
@@ -47,7 +47,7 @@ fn print_text(report: &FeatureMap) {
     );
     println!();
     if report.clusters.is_empty() {
-        println!("(代码图太稀疏 — 提高索引完整度后再试，或调小 --min-cluster-size)");
+        println!("(code graph too sparse - improve index completeness or lower --min-cluster-size and retry)");
         return;
     }
     for (i, cluster) in report.clusters.iter().enumerate() {
@@ -55,7 +55,7 @@ fn print_text(report: &FeatureMap) {
     }
     println!();
     println!(
-        "提示: 这个聚类是『启发式』结果 — 不要把它当作权威功能划分。新增 LSP / 框架事实后聚类质量会显著提升。"
+        "note: this clustering is a heuristic result - do not treat it as an authoritative feature partition. Clustering quality improves markedly once LSP / framework facts are indexed."
     );
 }
 
@@ -66,7 +66,7 @@ fn print_cluster(i: usize, c: &FeatureCluster) {
         c.roles.join(", ")
     };
     println!(
-        "== 簇 #{} · {} · {} 个节点 · 种子分 {} · roles: {} ==",
+        "== cluster #{} · {} · {} nodes · seed score {} · roles: {} ==",
         i + 1,
         c.name,
         c.node_count,
@@ -78,7 +78,7 @@ fn print_cluster(i: usize, c: &FeatureCluster) {
     if c.representative_symbols.is_empty() {
         println!("    (no representative symbols)");
     } else {
-        println!("    成员（按距种子距离排序）:");
+        println!("    members (ordered by distance from seed):");
         for m in &c.representative_symbols {
             println!(
                 "      d={d}  {kind:18} {label}\n        path: {path}",

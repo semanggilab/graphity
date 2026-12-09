@@ -31,14 +31,14 @@ pub fn run(args: QuestionsRunArgs) -> Result<()> {
 }
 
 fn print_text(r: &QuestionsReport) {
-    println!("Graphity questions (P19 · AI 澄清问题包)");
-    println!("总计 {} 条问题", r.stats.total_questions);
+    println!("Graphity questions (P19 · AI clarification pack)");
+    println!("total: {} questions", r.stats.total_questions);
     for (cat, n) in &r.stats.by_category {
         println!("  · {cat}: {n}");
     }
     println!();
     if r.questions.is_empty() {
-        println!("(代码图已经足够完整 — 没有需要澄清的事实)");
+        println!("(the code graph is already complete enough - no facts need clarification)");
         return;
     }
     let mut last_category: Option<&str> = None;
@@ -58,6 +58,6 @@ fn print_text(r: &QuestionsReport) {
     }
     println!();
     println!(
-        "提示: 这份列表是给 AI 助手或评审者读的 — 它不会自动决定 accept / reject。每条问题都附带 artifact id，可以用 `graphity graph --focus <id>` 查看上下文。"
+        "note: this list is for an AI assistant or reviewer - it does not decide accept / reject automatically. Every question carries an artifact id; use `graphity graph --focus <id>` to inspect the context."
     );
 }

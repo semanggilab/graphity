@@ -54,14 +54,14 @@ pub fn run(args: SelectTestsRunArgs) -> Result<()> {
 fn print_text(report: &TestSelection) {
     println!("Graphity select-tests · {} → {}", report.base, report.head);
     println!(
-        "改动文件 {} · 改动符号 {} · 推荐测试 {}",
+        "changed files {} · changed symbols {} · suggested tests {}",
         report.stats.changed_files, report.stats.changed_symbols, report.stats.tests_selected,
     );
     println!();
     if report.tests.is_empty() {
-        println!("(没有需要执行的测试 — 改动可能没有命中任何被代码图覆盖的符号)");
+        println!("(no tests need to run - the changes may not touch any graph-covered symbols)");
         println!(
-            "提示: 这不意味着完全无风险。请先用 `graphity impact --base {base}` 查看业务侧影响，再决定是否手动补跑端到端测试。",
+            "note: this does not mean zero risk. Check the business-side impact with `graphity impact --base {base}` first, then decide whether to run e2e tests manually.",
             base = report.base
         );
         return;
@@ -70,14 +70,14 @@ fn print_text(report: &TestSelection) {
     for test in &report.tests {
         if Some(test.confidence.as_str()) != last_confidence {
             println!();
-            println!("== 置信度: {} ==", confidence_label(&test.confidence));
+            println!("== confidence: {} ==", confidence_label(&test.confidence));
             last_confidence = Some(test.confidence.as_str());
         }
         print_test(test);
     }
     println!();
     println!(
-        "提示: 该报告不会自动执行任何测试 — 把上面的列表传给你的测试运行器（pytest/dart test/go test 等）即可。"
+        "note: this report never executes tests - pass the list above to your test runner (pytest/dart test/go test etc.)."
     );
 }
 
@@ -92,8 +92,8 @@ fn print_test(test: &SelectedTest) {
         kind = test.kind
     );
     println!("      id:   {}", test.id);
-    println!("      路径: {}{range}", test.path);
-    println!("      原因:");
+    println!("      path: {}{range}", test.path);
+    println!("      reasons:");
     for r in &test.reasons {
         println!("        - {r}");
     }
@@ -101,9 +101,9 @@ fn print_test(test: &SelectedTest) {
 
 fn confidence_label(c: &str) -> &'static str {
     match c {
-        "high" => "high — 强相关，必须跑",
-        "medium" => "medium — 间接相关，建议跑",
-        _ => "low — 弱相关，仅在 --include-deps 模式下出现",
+        "high" => "high — strongly related, must run",
+        "medium" => "medium — indirectly related, recommended",
+        _ => "low — weakly related, appears only in --include-deps mode",
     }
 }
 

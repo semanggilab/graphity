@@ -65,9 +65,9 @@ pub fn run(args: SimilarRunArgs) -> Result<()> {
 }
 
 fn print_text(report: &SimilarityReport) {
-    println!("Graphity similar (tier 1 结构指纹 + tier 2 SimHash 近似)");
+    println!("Graphity similar (tier 1 structural fingerprint + tier 2 SimHash near-duplicates)");
     println!(
-        "扫描函数 {} · 跳过 {} · 输出簇 {} (exact {} · near {})",
+        "functions scanned {} · skipped {} · clusters printed {} (exact {} · near {})",
         report.stats.symbols_scanned,
         report.stats.symbols_skipped,
         report.stats.clusters_reported,
@@ -76,14 +76,14 @@ fn print_text(report: &SimilarityReport) {
     );
     if report.stats.near_pairwise_skipped {
         println!(
-            "⚠ near tier 已跳过 (uncovered 符号超过 --max-pairwise 上限)。请缩小 code-roots 或显式提高上限后重试。"
+            "⚠ near tier skipped (uncovered symbols exceed the --max-pairwise cap). Narrow the code roots or raise the cap explicitly and retry."
         );
     }
     println!();
     if report.clusters.is_empty() {
-        println!("(没有发现满足阈值的相似代码簇)");
+        println!("(no similar-code clusters meet the thresholds)");
         println!(
-            "提示: tier 3 业务重复 (graph 邻域) 仍在后续迭代；先用 `graphity search` 与 `graphity graph --focus <id>` 复核单点上下文。"
+            "note: tier 3 business duplication (graph neighbourhood) ships in a later iteration; use `graphity search` and `graphity graph --focus <id>` to review single-symbol context first."
         );
         return;
     }
@@ -92,17 +92,17 @@ fn print_text(report: &SimilarityReport) {
     }
     println!();
     println!(
-        "提示: 报告仅作为候选列表 — 请用 `graphity graph --focus <id>` 或 `graphity search` 查看上下文后再决定是否合并 / 删除。"
+        "note: this report is a candidate list only - inspect context with `graphity graph --focus <id>` or `graphity search` before merging / deleting anything."
     );
 }
 
 fn print_cluster(index: usize, cluster: &SimilarityCluster) {
     let score_suffix = match cluster.similarity_score {
-        Some(s) => format!(" · 相似度 {:.2}", s),
+        Some(s) => format!(" · similarity {:.2}", s),
         None => String::new(),
     };
     println!(
-        "== 簇 #{} · {} · {} 个成员 · {} tokens · 指纹 {}{} ==",
+        "== cluster #{} · {} · {} members · {} tokens · fingerprint {}{} ==",
         index + 1,
         cluster.duplicate_type,
         cluster.members.len(),
@@ -110,14 +110,14 @@ fn print_cluster(index: usize, cluster: &SimilarityCluster) {
         cluster.fingerprint,
         score_suffix,
     );
-    println!("建议: {}", cluster.recommendation);
+    println!("suggestion: {}", cluster.recommendation);
     for member in &cluster.members {
         let range = member
             .line_range
             .map(|(s, e)| format!(":{s}-{e}"))
             .unwrap_or_default();
         println!(
-            "  - {label}  ({kind})\n      id:   {id}\n      路径: {path}{range}",
+            "  - {label}  ({kind})\n      id:   {id}\n      path: {path}{range}",
             label = member.label,
             kind = member.kind,
             id = member.id,

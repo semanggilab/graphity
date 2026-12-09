@@ -38,11 +38,11 @@ pub fn run(args: RouteCoverageRunArgs) -> Result<()> {
         exclude: args.exclude,
         max_items: args.max,
     })
-    .context("计算路由移植覆盖率")?;
+    .context("computing route port coverage")?;
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化路由覆盖率账本")?
+            serde_json::to_string_pretty(&report).context("serializing the route coverage ledger")?
         );
     } else {
         print_human(&report);
@@ -53,15 +53,15 @@ pub fn run(args: RouteCoverageRunArgs) -> Result<()> {
 fn print_human(report: &RouteCoverageReport) {
     let s = &report.stats;
     println!(
-        "Graphity 路由移植覆盖率账本 (schema v{} · 匹配键=末 {} 段)",
+        "Graphity route port coverage ledger (schema v{} · match key = last {} segments)",
         report.schema_version, report.suffix_segments,
     );
     println!(
-        "消费路由 {} (去重端点 {}) · 服务端路由 {} (去重端点 {})",
+        "consumer routes {} (deduped endpoints {}) · server routes {} (deduped endpoints {})",
         s.source_routes, s.source_distinct_keys, s.target_routes, s.target_distinct_keys,
     );
     println!(
-        "已服务 {} · 缺失 {} · 服务端独有 {} · 覆盖率 {:.1}%",
+        "served {} · missing {} · server-only {} · coverage {:.1}%",
         s.ported_keys,
         s.missing_keys,
         s.extra_keys,
@@ -70,7 +70,7 @@ fn print_human(report: &RouteCoverageReport) {
 
     if !report.by_service.is_empty() {
         println!();
-        println!("== 按服务覆盖率（覆盖低者在前）==");
+        println!("== coverage by service (lowest coverage first) ==");
         for svc in &report.by_service {
             println!(
                 "{:>5.1}%  {}/{}  {}",
@@ -78,7 +78,7 @@ fn print_human(report: &RouteCoverageReport) {
                 svc.ported,
                 svc.total,
                 if svc.service.is_empty() {
-                    "(无前缀)"
+                    "(no prefix)"
                 } else {
                     &svc.service
                 },
@@ -88,7 +88,7 @@ fn print_human(report: &RouteCoverageReport) {
 
     if !report.missing.is_empty() {
         println!();
-        println!("== 仍缺失的消费路由（移植待办）==");
+        println!("== still-missing consumer routes (porting backlog) ==");
         for m in &report.missing {
             println!("- {}", m.path);
         }
@@ -96,7 +96,7 @@ fn print_human(report: &RouteCoverageReport) {
 
     if !report.extra.is_empty() {
         println!();
-        println!("== 服务端独有路由（无消费方）==");
+        println!("== server-only routes (no consumer) ==");
         for e in &report.extra {
             println!("+ {}", e.path);
         }

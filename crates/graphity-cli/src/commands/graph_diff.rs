@@ -41,19 +41,19 @@ pub fn run(args: GraphDiffRunArgs) -> Result<()> {
 fn print_text(r: &GraphDiff) {
     println!("Graphity graph-diff");
     println!(
-        "base: {} 节点 / {} 边 → head: {} 节点 / {} 边",
+        "base: {} nodes / {} edges -> head: {} nodes / {} edges",
         r.stats.base_nodes, r.stats.base_edges, r.stats.head_nodes, r.stats.head_edges
     );
     println!(
-        "  + 节点 {} · - 节点 {} · 类型变更 {}",
+        "  + nodes {} · - nodes {} · kind changes {}",
         r.stats.nodes_added, r.stats.nodes_removed, r.stats.nodes_kind_changed
     );
     println!(
-        "  + 边 {} · - 边 {} · 状态变更 {}",
+        "  + edges {} · - edges {} · state changes {}",
         r.stats.edges_added, r.stats.edges_removed, r.stats.edges_status_changed
     );
     if !r.nodes_added.is_empty() {
-        println!("\n新增节点:");
+        println!("\nadded nodes:");
         for n in &r.nodes_added {
             println!(
                 "  + {:18} {}  {}",
@@ -64,7 +64,7 @@ fn print_text(r: &GraphDiff) {
         }
     }
     if !r.nodes_removed.is_empty() {
-        println!("\n删除节点:");
+        println!("\nremoved nodes:");
         for n in &r.nodes_removed {
             println!(
                 "  - {:18} {}  {}",
@@ -75,13 +75,13 @@ fn print_text(r: &GraphDiff) {
         }
     }
     if !r.nodes_kind_changed.is_empty() {
-        println!("\n节点类型变化:");
+        println!("\nnode kind changes:");
         for c in &r.nodes_kind_changed {
             println!("  ! {}  {} → {}", c.id, c.from_kind, c.to_kind);
         }
     }
     if !r.edges_status_changed.is_empty() {
-        println!("\n边状态变化:");
+        println!("\nedge state changes:");
         for c in &r.edges_status_changed {
             println!(
                 "  ! {kind:18} {id}  {from} → {to}",
@@ -98,7 +98,7 @@ fn print_text(r: &GraphDiff) {
         || !r.candidates_status_changed.is_empty()
     {
         println!(
-            "\n业务候选 (.groundgraph/candidates/business_logic.yaml): base {} → head {} (+{} / -{} / 状态 {})",
+            "\nbusiness candidates (.groundgraph/candidates/business_logic.yaml): base {} -> head {} (+{} / -{} / state {})",
             r.stats.base_candidates,
             r.stats.head_candidates,
             r.stats.candidates_added,
@@ -119,5 +119,5 @@ fn print_text(r: &GraphDiff) {
         }
     }
     println!();
-    println!("提示: 把这份报告附在 PR 描述里 — 评审者可以一眼看到 confirmed graph 的真实增量。");
+    println!("note: attach this report to the PR description - reviewers can see the true delta of the confirmed graph at a glance.");
 }

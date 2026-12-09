@@ -40,7 +40,7 @@ pub fn run(
                 Some(path) => {
                     super::output::write_atomic(&path, &mermaid)
                         .with_context(|| format!("writing impact mermaid to {}", path.display()))?;
-                    eprintln!("已写入: {}", path.display());
+                    eprintln!("written to: {}", path.display());
                 }
                 None => print!("{mermaid}"),
             }
@@ -343,7 +343,7 @@ fn render_human(report: &ImpactReport) -> String {
     }
     if !report.affected_confirmed_candidates.is_empty() {
         let _ = writeln!(out);
-        let _ = writeln!(out, "受影响的已确认业务候选 (需重新审阅):");
+        let _ = writeln!(out, "affected confirmed business candidates (re-review required):");
         for c in &report.affected_confirmed_candidates {
             let _ = writeln!(out, "- {} {}", c.id, c.name.clone().unwrap_or_default());
         }

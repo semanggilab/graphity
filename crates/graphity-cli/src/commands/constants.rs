@@ -35,7 +35,7 @@ pub fn parse_kind(s: &str) -> Result<LiteralKind> {
         "bool" => Ok(LiteralKind::Bool),
         "char" => Ok(LiteralKind::Char),
         // exit 2: user input — unknown literal kind.
-        other => bail_user!("未知字面量类型 `{other}`（可选 int / float / str / bool / char）"),
+        other => bail_user!("unknown literal kind `{other}` (expected int / float / str / bool / char)"),
     }
 }
 
@@ -49,11 +49,11 @@ pub fn run(args: ConstantsRunArgs) -> Result<()> {
         max_entries: args.max,
         max_sites_per_entry: 25,
     })
-    .context("抽取常量 / 字面量目录")?;
+    .context("extracting the constants / literals catalogue")?;
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化常量目录")?
+            serde_json::to_string_pretty(&report).context("serializing the constants catalogue")?
         );
     } else {
         print_human(&report);
@@ -63,25 +63,25 @@ pub fn run(args: ConstantsRunArgs) -> Result<()> {
 
 fn print_human(report: &ConstantsReport) {
     println!(
-        "Graphity 常量 / 字面量目录 (schema v{})",
+        "Graphity constants / literals catalogue (schema v{})",
         report.schema_version
     );
     println!(
-        "分析 {} · 有源码 {} · 字面量 {} · 去重值 {} · 输出 {}{}",
+        "analyzed {} · with source {} · literals {} · deduped values {} · printed {}{}",
         report.stats.analyzed,
         report.stats.with_source,
         report.stats.total_literals,
         report.stats.distinct_values,
         report.stats.returned,
         if report.stats.truncated {
-            "（已截断）"
+            "(truncated)"
         } else {
             ""
         },
     );
     println!();
     if report.entries.is_empty() {
-        println!("(没有符合条件的字面量)");
+        println!("(no literals match the filters)");
         return;
     }
     for e in &report.entries {
@@ -95,7 +95,7 @@ fn print_human(report: &ConstantsReport) {
             println!("    {loc}  {name}");
         }
         if e.sites.len() > 5 {
-            println!("    ... 还有 {} 处", e.sites.len() - 5);
+            println!("    ... {} more sites", e.sites.len() - 5);
         }
         println!();
     }

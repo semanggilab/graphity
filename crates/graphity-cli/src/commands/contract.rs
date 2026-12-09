@@ -29,11 +29,11 @@ pub fn run(args: ContractRunArgs) -> Result<()> {
         keys_only: args.keys_only,
         max_sites_per_key: 25,
     })
-    .context("抽取数据契约")?;
+    .context("extracting the data contract")?;
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化数据契约")?
+            serde_json::to_string_pretty(&report).context("serializing the data contract")?
         );
     } else {
         print_human(&report);
@@ -42,9 +42,9 @@ pub fn run(args: ContractRunArgs) -> Result<()> {
 }
 
 fn print_human(report: &DataContractReport) {
-    println!("Graphity 数据契约 (schema v{})", report.schema_version);
+    println!("Graphity data contract (schema v{})", report.schema_version);
     println!(
-        "扫描文件 {} · 表 {} · JSON 键(去重) {} · 键引用 {}",
+        "files scanned {} · tables {} · JSON keys (deduped) {} · key references {}",
         report.stats.files_scanned,
         report.stats.tables,
         report.stats.json_keys_distinct,
@@ -53,9 +53,9 @@ fn print_human(report: &DataContractReport) {
 
     if !report.tables.is_empty() {
         println!();
-        println!("== 持久化 schema (CREATE TABLE) ==");
+        println!("== persisted schema (CREATE TABLE) ==");
         for t in &report.tables {
-            println!("表 {}  ({}:{})", t.name, t.path, t.line);
+            println!("table {}  ({}:{})", t.name, t.path, t.line);
             for c in &t.columns {
                 if c.definition.is_empty() {
                     println!("    - {}", c.name);
@@ -68,25 +68,25 @@ fn print_human(report: &DataContractReport) {
 
     if !report.json_keys.is_empty() {
         println!();
-        println!("== 序列化键 (obj['key'] / ?? default) ==");
+        println!("== serialization keys (obj['key'] / ?? default) ==");
         for k in &report.json_keys {
             let def = if k.defaults.is_empty() {
                 String::new()
             } else {
-                format!("  默认: {}", k.defaults.join(" | "))
+                format!("  defaults: {}", k.defaults.join(" | "))
             };
             println!("{}  ×{}{}", k.key, k.occurrences, def);
             for s in k.sites.iter().take(3) {
                 println!("    {}:{}", s.path, s.line);
             }
             if k.sites.len() > 3 {
-                println!("    ... 还有 {} 处", k.sites.len() - 3);
+                println!("    ... {} more sites", k.sites.len() - 3);
             }
         }
     }
 
     if report.tables.is_empty() && report.json_keys.is_empty() {
         println!();
-        println!("(未发现 CREATE TABLE 或 obj['key'] 形式的契约)");
+        println!("(no CREATE TABLE or obj['key']-style contracts found)");
     }
 }

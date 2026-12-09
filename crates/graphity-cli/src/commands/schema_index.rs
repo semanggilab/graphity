@@ -20,7 +20,7 @@ pub struct SchemaIndexRunArgs {
 
 pub fn run(args: SchemaIndexRunArgs) -> Result<()> {
     let stats: SchemaIndexStats =
-        index_schema(&args.repo_root).context("索引数据库表结构 (schema-index)")?;
+        index_schema(&args.repo_root).context("indexing database table structure (schema-index)")?;
     graphity_engine::stats::set_metric("tables", (stats.sql_tables + stats.orm_tables) as i64);
     graphity_engine::stats::set_metric("implicit_orm_tables", stats.implicit_orm_tables as i64);
     graphity_engine::stats::set_metric("external_tables", stats.external_tables as i64);
@@ -42,9 +42,9 @@ pub fn run(args: SchemaIndexRunArgs) -> Result<()> {
     if args.json {
         println!("{}", serde_json::to_string_pretty(&stats)?);
     } else {
-        println!("Graphity 表结构索引完成 (DbTable / SqlMapperStmt 节点)");
+        println!("Graphity schema index complete (DbTable / SqlMapperStmt nodes)");
         println!(
-            "扫描文件 {} · SQL 表 {} · ORM 表 {} (含类名约定推断 {}) · 外部表(无 schema) {} · 列合计 {} · Mapper 语句 {}",
+            "files scanned {} · SQL tables {} · ORM tables {} (incl. {} inferred from class-name conventions) · external tables (schema-less) {} · columns total {} · mapper statements {}",
             stats.files_scanned,
             stats.sql_tables,
             stats.orm_tables,
@@ -54,18 +54,18 @@ pub fn run(args: SchemaIndexRunArgs) -> Result<()> {
             stats.mapper_stmts,
         );
         println!(
-            "数据层链路: method→SQL {} 条 · SQL→table {} 条 · interface→impl {} 条 · 内联SQL→table {} 条 (接口可直达表)",
+            "data-layer chain: method->SQL {} · SQL->table {} · interface->impl {} · inline SQL->table {} (endpoints reach tables directly)",
             stats.stmt_method_edges,
             stats.stmt_table_edges,
             stats.iface_impl_edges,
             stats.inline_sql_table_edges,
         );
         println!(
-            "HTTP 路由: {} 个 · 路由→方法 {} 条 (按 URL 路径反查 Spring 处理方法)",
+            "HTTP routes: {} · route->method {} (Spring handlers resolved by URL path)",
             stats.http_routes, stats.route_method_edges,
         );
         println!(
-            "客户端消费路由: {} 个 · 调用方→路由 {} 条 (按 URL 路径反查 Dart 调用方,与服务端对齐)",
+            "client-consumed routes: {} · caller->route {} (Dart callers resolved by URL path, aligned with the server side)",
             stats.consumed_routes, stats.route_consumer_edges,
         );
     }

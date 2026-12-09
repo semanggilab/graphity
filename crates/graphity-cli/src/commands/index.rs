@@ -35,13 +35,13 @@ pub fn run(repo_root: &Path, docs_only: bool, fail_on_partial: bool) -> Result<(
                 // `.groundgraph.yaml` — so the actionable fix is editing the
                 // `languages:` list, not re-running `init` (which would no-op).
                 tracing::warn!(
-                    "{} 门语言有源文件但未被索引: {} — 在 .groundgraph.yaml 的 `languages:` 列表中加入它们后重新 `graphity index`（init 仅在首次创建配置时自动检测一次，不会覆盖已有配置）",
+                    "{} languages have source files but are not indexed: {} - add them to the `languages:` list in .groundgraph.yaml and re-run `graphity index` (init auto-detects only when it first creates the config; it never overwrites an existing one)",
                     langs.len(),
                     langs.join(", ")
                 );
             }
             Ok(_) => {}
-            Err(e) => tracing::warn!("语言覆盖自检跳过：{e:#}"),
+            Err(e) => tracing::warn!("language coverage self-check skipped: {e:#}"),
         }
     }
     if let Some(s) = &result.schema {
@@ -239,7 +239,7 @@ pub(crate) fn format_result(result: &IndexResult) -> String {
             writeln!(out, "  Sidecar skipped: {}", code.sidecar_skip_reason).ok();
         }
     }
-    // P12 复核 [P2]: surface the Swift / Go adapter status. Operators
+    // P12 recheck [P2]: surface the Swift / Go adapter status. Operators
     // need to see whether the adapter actually ran, how many files /
     // symbols landed, and the skip reason when the LSP binary or cache
     // is missing — otherwise enabling `swift.enabled` looks like a no-op.
@@ -312,7 +312,7 @@ pub(crate) fn format_result(result: &IndexResult) -> String {
         if ts.parse_timeouts > 0 {
             writeln!(
                 out,
-                "  warn: {} 个文件解析超出预算被跳过（多为含故意语法错误的 fixture；可用 GROUNDGRAPH_PARSE_BUDGET_MS 调整）",
+                "  warn: {} files skipped because parsing exceeded the budget (mostly fixtures with deliberate syntax errors; tune GROUNDGRAPH_PARSE_BUDGET_MS)",
                 ts.parse_timeouts
             )
             .ok();
@@ -355,7 +355,7 @@ pub(crate) fn format_result(result: &IndexResult) -> String {
             if lang.parse_timeouts > 0 {
                 writeln!(
                     out,
-                    "  warn: {} 个 {} 文件解析超出预算被跳过（多为含故意语法错误的 fixture；可用 GROUNDGRAPH_PARSE_BUDGET_MS 调整）",
+                    "  warn: {} {} files skipped because parsing exceeded the budget (mostly fixtures with deliberate syntax errors; tune GROUNDGRAPH_PARSE_BUDGET_MS)",
                     lang.parse_timeouts, lang.language
                 )
                 .ok();
@@ -363,7 +363,7 @@ pub(crate) fn format_result(result: &IndexResult) -> String {
             if lang.skipped_oversized > 0 {
                 writeln!(
                     out,
-                    "  warn: {} 个 {} 文件超出大小上限（5 MiB）被跳过（多为生成代码 / vendored 产物 / 提交的二进制 blob）",
+                    "  warn: {} {} files skipped for exceeding the size cap (5 MiB) (mostly generated code / vendored artifacts / committed binary blobs)",
                     lang.skipped_oversized, lang.language
                 )
                 .ok();
@@ -527,7 +527,7 @@ mod tests {
                 imports: 0,
                 references: 0,
                 resolver_used: String::new(),
-                sidecar_skip_reason: "未在 PATH 中找到 `sourcekit-lsp`".into(),
+                sidecar_skip_reason: "`sourcekit-lsp` not found on PATH".into(),
             }),
             ..IndexResult::default()
         };
@@ -726,7 +726,7 @@ mod tests {
                 },
                 ScipRunOutcome {
                     language: "go".into(),
-                    status: ScipRunStatus::Skipped("未在 PATH 找到 `scip-go`".into()),
+                    status: ScipRunStatus::Skipped("`scip-go` not found on PATH".into()),
                     output: None,
                 },
             ],
