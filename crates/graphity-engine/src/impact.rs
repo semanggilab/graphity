@@ -571,7 +571,7 @@ fn propagate_via_calls_and_references(
     }
     if truncated {
         report.info.push(format!(
-            "impact: 调用 / 引用 传播达到上限 {max_total}，结果已截断"
+            "impact: call / reference propagation reached the limit {max_total}; result truncated"
         ));
     }
     Ok(())

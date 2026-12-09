@@ -268,13 +268,13 @@ fn resolve_scope(
                 }
             }
             if files.is_empty() {
-                anyhow::bail!("路径前缀 `{prefix}` 下没有可识别的代码符号");
+                anyhow::bail!("No recognisable code symbols under path prefix `{prefix}`");
             }
             Ok((format!("path:{prefix}"), files))
         }
         FeaturePackSelector::Requirement(req) => {
-            let slice =
-                slice_from_store(store, req).with_context(|| format!("解析需求 {req} 的切片"))?;
+            let slice = slice_from_store(store, req)
+                .with_context(|| format!("resolving the slice of requirement {req}"))?;
             let mut files = BTreeSet::new();
             for group in [
                 &slice.implementation,
@@ -288,7 +288,7 @@ fn resolve_scope(
                 }
             }
             if files.is_empty() {
-                anyhow::bail!("需求 {req} 没有关联到任何实现文件");
+                anyhow::bail!("Requirement {req} is not linked to any implementation file");
             }
             Ok((format!("requirement:{req}"), files))
         }

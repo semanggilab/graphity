@@ -45,7 +45,7 @@ fn sanitize_for_script(raw: &str) -> String {
 
 const DOCTYPE: &str = "<!doctype html>\n";
 
-const STATIC_TEMPLATE: &str = r#"<html lang="zh-CN">
+const STATIC_TEMPLATE: &str = r#"<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

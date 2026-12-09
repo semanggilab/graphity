@@ -214,7 +214,7 @@ fn graph_html_writes_self_contained_file_to_default_path() {
         body.contains("stroke-dasharray"),
         "evidence strength must be distinguishable"
     );
-    assert!(body.contains("原始断言"));
+    assert!(body.contains("Raw assertions"));
 }
 
 #[test]

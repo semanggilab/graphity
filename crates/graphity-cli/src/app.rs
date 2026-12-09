@@ -677,9 +677,18 @@ struct QuestionsArgs {
 
 #[derive(Debug, clap::Args)]
 struct DashboardArgs {
-    /// Output file path (default `.graphity/export/dashboard.html`).
+    /// Output file path (default `.graphity/export/dashboard.html`; required with `--workspace`).
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
+    /// Build the dashboard from a workspace graph (slug or id) instead of the repo index.
+    #[arg(long)]
+    workspace: Option<String>,
+    /// With `--workspace`: restrict to one registered source (slug or id).
+    #[arg(long, requires = "workspace")]
+    source: Option<String>,
+    /// Registry file (default: $GRAPHITY_HOME or ~/.graphity/registry.sqlite).
+    #[arg(long, value_name = "PATH")]
+    registry: Option<PathBuf>,
 }
 
 #[derive(Debug, clap::Args)]
@@ -1881,6 +1890,9 @@ fn dispatch(cli: Cli) -> Result<u8> {
             commands::dashboard::run(commands::dashboard::DashboardRunArgs {
                 repo_root: cli.repo_root.clone(),
                 out: args.out,
+                workspace: args.workspace,
+                source: args.source,
+                registry: args.registry,
             })
             .map(|()| exit_code::EXIT_SUCCESS)
         }

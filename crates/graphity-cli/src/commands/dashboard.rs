@@ -16,6 +16,7 @@ use graphity_engine::dead_code::{analyze_dead_code, DeadCodeOptions};
 use graphity_engine::feature_map::{analyze_feature_map, FeatureMapOptions};
 use graphity_engine::questions::{analyze_questions, QuestionsOptions};
 use graphity_engine::symbol_facts::{analyze_symbol_facts, Purity, SymbolFactsOptions};
+use graphity_core::{EdgeAssertion, Node, NodeKind};
 use graphity_store::Store;
 use serde_json::{json, Value};
 
@@ -23,11 +24,22 @@ use serde_json::{json, Value};
 pub struct DashboardRunArgs {
     pub repo_root: PathBuf,
     pub out: Option<PathBuf>,
+    /// Render a workspace graph (`~/.graphity/`) instead of the repo index.
+    pub workspace: Option<String>,
+    /// Restrict a workspace dashboard to one registered source.
+    pub source: Option<String>,
+    pub registry: Option<PathBuf>,
 }
 
 pub fn run(args: DashboardRunArgs) -> Result<()> {
     let repo_root = &args.repo_root;
-    let data = collect(repo_root);
+    let data = match &args.workspace {
+        Some(ws) => collect_workspace(ws, args.source.as_deref(), args.registry.as_deref())?,
+        None => collect(repo_root),
+    };
+    if args.workspace.is_some() && args.out.is_none() {
+        anyhow::bail!("--workspace needs an explicit --out FILE (workspace data never writes into a repository)");
+    }
     let html = render_dashboard_html(&serde_json::to_string(&data).context("serialising data")?);
     let target = match &args.out {
         Some(p) => p.clone(),
@@ -103,6 +115,7 @@ fn collect(repo_root: &Path) -> Value {
         .context("questions"),
     );
     let purity = section(repo_root, purity_summary(repo_root));
+    let documentation = section(repo_root, documentation_summary(repo_root));
 
     // Repo *name* only — dashboards travel (CI artifacts, pasted into
     // issues), and the absolute path would leak usernames and host
@@ -124,7 +137,186 @@ fn collect(repo_root: &Path) -> Value {
         "dead_code": dead_code,
         "questions": questions,
         "purity": purity,
+        "documentation": documentation,
     })
+}
+
+const UNSUPPORTED_IN_WORKSPACE: &str = "Not available for workspace graphs: this analysis reads a repository index (run `graphity index` in a repository). Documentation views are shown below.";
+
+/// Dashboard for a workspace graph. Code analyses need a repository index, so
+/// they report why they are unavailable; overview and documentation views are
+/// computed straight from the workspace store, optionally for one source.
+fn collect_workspace(
+    workspace: &str,
+    source: Option<&str>,
+    registry_path: Option<&Path>,
+) -> Result<Value> {
+    use graphity_store::registry::Registry;
+    let reg_path = match registry_path {
+        Some(p) => p.to_path_buf(),
+        None => super::ingest::default_registry()?,
+    };
+    let registry = Registry::open(&reg_path).context("opening registry")?;
+    let ws = registry.resolve_workspace(workspace)?;
+    let prefix = match source {
+        Some(s) => Some(format!("{}::", registry.resolve_source(&ws.id, s)?.id)),
+        None => None,
+    };
+    let store = Store::open_read_only(registry.workspace_db_path_checked(&ws)?)
+        .context("opening workspace graph")?;
+    let nodes: Vec<_> = store
+        .list_all_nodes()
+        .context("listing nodes")?
+        .into_iter()
+        .filter(|n| prefix.as_ref().is_none_or(|p| n.id.as_str().starts_with(p)))
+        .collect();
+    let edges: Vec<_> = store
+        .list_all_edges()
+        .context("listing edges")?
+        .into_iter()
+        .filter(|e| prefix.as_ref().is_none_or(|p| e.from_id.as_str().starts_with(p) && e.to_id.as_str().starts_with(p)))
+        .collect();
+    let names: std::collections::BTreeMap<String, String> = registry
+        .list_sources(&ws.id, None)?
+        .into_iter()
+        .map(|s| (s.id, s.slug))
+        .collect();
+    let unsupported = || json!({ "error": UNSUPPORTED_IN_WORKSPACE });
+    Ok(json!({
+        "meta": {
+            "repo": format!("workspace {}{}", ws.slug, source.map(|s| format!(" / {s}")).unwrap_or_default()),
+            "generated_at": chrono_lite_now(),
+            "tool": format!("graphity {}", env!("CARGO_PKG_VERSION")),
+        },
+        "overview": overview_of(&nodes, &edges),
+        "modules": unsupported(),
+        "features": unsupported(),
+        "checks": unsupported(),
+        "dead_code": unsupported(),
+        "questions": unsupported(),
+        "purity": unsupported(),
+        "documentation": documentation_of(&nodes, &edges, Some(&names)),
+    }))
+}
+
+fn is_doc_kind(kind: NodeKind) -> bool {
+    matches!(
+        kind,
+        NodeKind::DocSection
+            | NodeKind::Requirement
+            | NodeKind::AcceptanceCriterion
+            | NodeKind::Adr
+            | NodeKind::Concept
+    )
+}
+
+/// Documentation view of the graph, independent of any programming language:
+/// per-document inventory, modules (source + directory), unreferenced
+/// documentation and requirements/criteria with no implementation or test
+/// link. Missing links are reported as questions, never as proof of absence.
+fn documentation_of(
+    nodes: &[Node],
+    edges: &[EdgeAssertion],
+    source_names: Option<&std::collections::BTreeMap<String, String>>,
+) -> Value {
+    use std::collections::{BTreeMap, BTreeSet};
+    let doc_ids: BTreeSet<&str> = nodes
+        .iter()
+        .filter(|n| is_doc_kind(n.kind))
+        .map(|n| n.id.as_str())
+        .collect();
+    let mut inbound: BTreeSet<&str> = BTreeSet::new();
+    let mut linked_out: BTreeSet<&str> = BTreeSet::new();
+    let mut linked_any: BTreeMap<&str, usize> = BTreeMap::new();
+    for e in edges {
+        if e.kind.as_str() == "contains" {
+            continue;
+        }
+        inbound.insert(e.to_id.as_str());
+        let (f, t) = (e.from_id.as_str(), e.to_id.as_str());
+        if doc_ids.contains(f) && !doc_ids.contains(t) {
+            linked_out.insert(f);
+            *linked_any.entry(f).or_default() += 1;
+        }
+        if doc_ids.contains(t) && !doc_ids.contains(f) {
+            linked_out.insert(t);
+            *linked_any.entry(t).or_default() += 1;
+        }
+    }
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    #[derive(Default)]
+    struct Group {
+        sections: usize,
+        requirements: usize,
+        criteria: usize,
+        adrs: usize,
+        concepts: usize,
+        linked_code: usize,
+        unreferenced: usize,
+    }
+    let mut docs: BTreeMap<(String, String), Group> = BTreeMap::new();
+    let mut orphans = Vec::new();
+    let mut questions = Vec::new();
+    for n in nodes.iter().filter(|n| is_doc_kind(n.kind)) {
+        *counts.entry(n.kind.as_str()).or_default() += 1;
+        let id = n.id.as_str();
+        // Only workspace graphs namespace ids by source; repo ids start with
+        // a node-kind prefix that is not a source.
+        let source = source_names.map_or(String::new(), |names| {
+            let raw = id.split_once("::").map_or("", |(s, _)| s);
+            names.get(raw).cloned().unwrap_or_else(|| raw.to_string())
+        });
+        let path = n.path.clone().unwrap_or_default();
+        let g = docs.entry((source, path.clone())).or_default();
+        match n.kind {
+            NodeKind::DocSection => g.sections += 1,
+            NodeKind::Requirement => g.requirements += 1,
+            NodeKind::AcceptanceCriterion => g.criteria += 1,
+            NodeKind::Adr => g.adrs += 1,
+            _ => g.concepts += 1,
+        }
+        g.linked_code += linked_any.get(id).copied().unwrap_or(0);
+        if !inbound.contains(id) && n.kind != NodeKind::Concept {
+            g.unreferenced += 1;
+            if orphans.len() < 500 {
+                orphans.push(json!({"id": id, "kind": n.kind.as_str(), "name": n.name, "path": n.path}));
+            }
+        }
+        let needs_link = matches!(n.kind, NodeKind::Requirement | NodeKind::AcceptanceCriterion);
+        if needs_link && !linked_out.contains(id) && questions.len() < 500 {
+            let what = if n.kind == NodeKind::Requirement { "implementation or test" } else { "verification" };
+            questions.push(json!({
+                "category": "unlinked_requirement",
+                "prompt": format!("`{}` has no {what} link to code or tests. Is it implemented elsewhere, not yet built, or missing a declared link?", n.name.clone().unwrap_or_else(|| id.to_string())),
+                "artifact_id": id,
+                "path": n.path,
+            }));
+        }
+    }
+    let documents: Vec<Value> = docs
+        .iter()
+        .map(|((source, path), g)| json!({
+            "source": source, "path": path, "sections": g.sections, "requirements": g.requirements,
+            "criteria": g.criteria, "adrs": g.adrs, "concepts": g.concepts,
+            "linked_code": g.linked_code, "unreferenced": g.unreferenced,
+        }))
+        .collect();
+    json!({
+        "counts": counts,
+        "documents": documents,
+        "orphans": orphans,
+        "questions": questions,
+        "unlinked_requirements": questions.len(),
+    })
+}
+
+fn documentation_summary(repo_root: &Path) -> Result<Value> {
+    let db = storage_path_for_repo(repo_root)?;
+    let store =
+        Store::open(&db).with_context(|| format!("opening graph store at {}", db.display()))?;
+    let nodes = store.list_all_nodes().context("listing nodes")?;
+    let edges = store.list_all_edges().context("listing edges")?;
+    Ok(documentation_of(&nodes, &edges, None))
 }
 
 /// Node / edge counts by kind straight from the store.
@@ -134,20 +326,24 @@ fn overview(repo_root: &Path) -> Result<Value> {
         Store::open(&db).with_context(|| format!("opening graph store at {}", db.display()))?;
     let nodes = store.list_all_nodes().context("listing nodes")?;
     let edges = store.list_all_edges().context("listing edges")?;
+    Ok(overview_of(&nodes, &edges))
+}
+
+fn overview_of(nodes: &[Node], edges: &[EdgeAssertion]) -> Value {
     let mut node_kinds: std::collections::BTreeMap<String, usize> = Default::default();
-    for n in &nodes {
+    for n in nodes {
         *node_kinds.entry(n.kind.as_str().to_string()).or_default() += 1;
     }
     let mut edge_kinds: std::collections::BTreeMap<String, usize> = Default::default();
-    for e in &edges {
+    for e in edges {
         *edge_kinds.entry(e.kind.as_str().to_string()).or_default() += 1;
     }
-    Ok(json!({
+    json!({
         "nodes": nodes.len(),
         "edges": edges.len(),
         "node_kinds": node_kinds,
         "edge_kinds": edge_kinds,
-    }))
+    })
 }
 
 /// Purity counts plus a bounded sample of impure symbols (full facts would
@@ -201,7 +397,7 @@ fn render_dashboard_html(data_json: &str) -> String {
 }
 
 const DASHBOARD_TEMPLATE: &str = r##"<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -415,6 +611,39 @@ el('meta').innerHTML='repo: '+esc(meta.repo||'?')+'<br>'+esc(meta.tool||'')+'<br
   s.innerHTML='<h2>Purity</h2>'+cards+'<h2>Side-effect samples (first 100)</h2>'+table(['symbol','path','side-effect signals'],rows);
 })();
 
+// ---- documentation augmentation (kind: documentation) ----
+(function(){
+  var doc=D.documentation||{}; var counts=doc.counts||{};
+  var total=Object.keys(counts).reduce(function(a,k){return a+counts[k];},0);
+  if(!total) return;
+  function add(id,html){var s=el(id); if(s) s.insertAdjacentHTML('beforeend',html);}
+  var docs=doc.documents||[], orphans=doc.orphans||[], qs=doc.questions||[];
+  var nDocs=docs.length;
+  // overview
+  add('t-overview','<h2>Documentation</h2><div class="cards">'+card(nDocs,'documents')+card(counts.doc_section||0,'sections')+card(counts.requirement||0,'requirements')+card(counts.acceptance_criterion||0,'acceptance criteria')+card(counts.adr||0,'ADRs')+card(counts.concept||0,'concepts')+'</div>');
+  // business modules -> documentation modules (source + directory)
+  var mods={};
+  docs.forEach(function(d){
+    var dir=String(d.path||'').split('/').slice(0,-1).join('/')||'.';
+    var key=(d.source||'')+'|'+dir;
+    var m=mods[key]||(mods[key]={source:d.source||'',dir:dir,docs:0,sections:0,requirements:0,linked:0,unref:0});
+    m.docs++;m.sections+=d.sections;m.requirements+=d.requirements;m.linked+=d.linked_code;m.unref+=d.unreferenced;
+  });
+  var mrows=Object.keys(mods).sort().map(function(k){var m=mods[k];return [esc(m.source),esc(m.dir),String(m.docs),String(m.sections),String(m.requirements),String(m.linked),String(m.unref)];});
+  add('t-modules','<h2>Documentation modules ('+mrows.length+')</h2>'+table(['source','directory','documents','sections','requirements','links to code/tests','unreferenced'],mrows));
+  // checks: coverage summary
+  var linkedReq=(counts.requirement||0)-qs.filter(function(q){return q.prompt.indexOf('implementation')>=0;}).length;
+  add('t-checks','<h2>Documentation coverage</h2><div class="cards">'+card(counts.requirement||0,'requirements')+card(Math.max(linkedReq,0),'with implementation/test link')+card(doc.unlinked_requirements||0,'unlinked requirements/criteria')+card(orphans.length,'unreferenced doc nodes')+'</div><p class="hint">A missing link is a question, not proof that the implementation is absent.</p>');
+  // dead code -> unreferenced documentation
+  var orows=orphans.slice(0,500).map(function(x){return [esc(x.kind),esc(x.name||''),esc(x.path||'')];});
+  add('t-dead','<h2>Unreferenced documentation ('+orphans.length+')</h2>'+(orows.length?table(['kind','name','path'],orows):empty('every documentation node is referenced')));
+  // open questions
+  var qrows=qs.map(function(x){return ['<span class="tag warn">'+esc(x.category)+'</span>',esc(x.prompt),esc(x.artifact_id),esc(x.path||'')];});
+  add('t-questions','<h2>Documentation questions ('+qs.length+')</h2>'+(qrows.length?table(['category','question','artifact','path'],qrows):empty('no unlinked requirements')));
+  // purity
+  add('t-purity','<p class="hint">Purity applies to code symbols. Documentation nodes ('+total+') have no side effects to analyse, so nothing is reported for them.</p>');
+})();
+
 // ---- tabs ----
 var btns=document.querySelectorAll('nav button[data-t]');
 btns.forEach(function(b){
@@ -465,5 +694,48 @@ mod tests {
             !payload.contains(&host_prefix),
             "absolute host path must not appear in the dashboard payload"
         );
+    }
+
+    fn doc_node(id: &str, kind: NodeKind, path: &str) -> Node {
+        let mut n = Node::new(graphity_core::ArtifactId::new(id.to_string()), kind);
+        n.path = Some(path.to_string());
+        n.name = Some(id.to_string());
+        n
+    }
+
+    #[test]
+    fn documentation_view_groups_documents_and_flags_unlinked_requirements() {
+        let nodes = vec![
+            doc_node("S1::docsec::a.md#x", NodeKind::DocSection, "docs/a.md"),
+            doc_node("S1::req::R1", NodeKind::Requirement, "docs/a.md"),
+            doc_node("S1::req::R2", NodeKind::Requirement, "docs/a.md"),
+            doc_node("S1::fn::code", NodeKind::RustFunction, "src/lib.rs"),
+        ];
+        let link = graphity_core::EdgeAssertion::declared(
+            graphity_core::ArtifactId::new("S1::req::R1".to_string()),
+            graphity_core::ArtifactId::new("S1::fn::code".to_string()),
+            graphity_core::EdgeKind::DeclaresImplementation,
+            graphity_core::EdgeSource::Markdown,
+        );
+        let names = std::collections::BTreeMap::from([("S1".to_string(), "backend".to_string())]);
+        let v = documentation_of(&nodes, &[link], Some(&names));
+        assert_eq!(v["counts"]["requirement"], 2);
+        assert_eq!(v["documents"][0]["source"], "backend");
+        assert_eq!(v["documents"][0]["path"], "docs/a.md");
+        let q = v["questions"].as_array().unwrap();
+        assert_eq!(q.len(), 1, "only R2 lacks an implementation link: {q:?}");
+        assert_eq!(q[0]["artifact_id"], "S1::req::R2");
+        // R1 is linked outwards but nothing references it: still reported as unreferenced.
+        assert!(v["orphans"].as_array().unwrap().iter().any(|o| o["id"] == "S1::req::R2"));
+        assert!(documentation_of(&[], &[], None)["counts"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn template_exposes_every_menu_and_documentation_blocks() {
+        for tab in ["overview", "modules", "features", "checks", "dead", "questions", "purity"] {
+            assert!(DASHBOARD_TEMPLATE.contains(&format!("data-t=\"{tab}\"")), "{tab}");
+        }
+        assert!(DASHBOARD_TEMPLATE.contains("Documentation modules"));
+        assert!(DASHBOARD_TEMPLATE.contains("Unreferenced documentation"));
     }
 }

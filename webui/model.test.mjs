@@ -8,7 +8,7 @@ const fixture = {
   nodes: [
     { id: "entry", name: "Submit", kind: "method" },
     { id: "check", name: "Check", kind: "method" },
-    { id: "solo", name: "孤立", kind: "table" },
+    { id: "solo", name: "isolated", kind: "table" },
   ],
   links: [
     {
@@ -49,7 +49,7 @@ test("unresolved calls retain their source anchor in diagnostics", () => {
 test("projection retains evidence, recursion and isolated searchable nodes", () => {
   const m = normalize(fixture);
   assert.equal(m.edges[0].assertions.length, 2);
-  assert.equal(filteredNodes(m, "孤立", "").length, 1);
+  assert.equal(filteredNodes(m, "isolated", "").length, 1);
   assert.equal(
     neighborhood(m, "check", "out", 2, new Set(["calls"]), 20).edges.length,
     1,

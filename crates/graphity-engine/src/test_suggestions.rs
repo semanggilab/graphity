@@ -236,7 +236,9 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
     // Smoke — always.
     out.push(Suggestion {
         kind: SuggestionKind::Smoke,
-        message: format!("为 {name} 写一个 happy-path 基础用例，断言典型输入的返回值"),
+        message: format!(
+            "Write a happy-path base case for {name}, asserting the return value for typical input"
+        ),
         hints: Vec::new(),
     });
 
@@ -250,7 +252,10 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
             .collect();
         out.push(Suggestion {
             kind: SuggestionKind::Branch,
-            message: format!("覆盖 {} 个分支判定：为每条判定写正/反两类用例", c.branches),
+            message: format!(
+                "Cover {} branch decisions: write a positive and a negative case for each",
+                c.branches
+            ),
             hints,
         });
     }
@@ -259,14 +264,15 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
         let shown: Vec<String> = boundaries.iter().take(8).cloned().collect();
         out.push(Suggestion {
             kind: SuggestionKind::Boundary,
-            message: "在关键常量边界取值（值本身、值±1、越界）".to_string(),
+            message: "Test at key constant boundaries (the value itself, value ±1, out of range)"
+                .to_string(),
             hints: shown,
         });
     } else if c.comparisons > 0 {
         out.push(Suggestion {
             kind: SuggestionKind::Boundary,
             message: format!(
-                "存在 {} 处比较：在比较点两侧取值（小于 / 等于 / 大于）",
+                "There are {} comparisons: test on both sides of each (less than / equal / greater than)",
                 c.comparisons
             ),
             hints: Vec::new(),
@@ -277,7 +283,7 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
         out.push(Suggestion {
             kind: SuggestionKind::Null,
             message: format!(
-                "存在 {} 处空值 / 可选处理：分别传入 null/None 与非空输入",
+                "There are {} null / optional handlings: pass null/None and non-null input",
                 c.null_checks
             ),
             hints: Vec::new(),
@@ -288,7 +294,7 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
         out.push(Suggestion {
             kind: SuggestionKind::Error,
             message: format!(
-                "存在 {} 处抛出 / 强解包：构造触发错误的输入并断言报错",
+                "There are {} throws / force-unwraps: build inputs that trigger the error and assert it",
                 c.throws
             ),
             hints: Vec::new(),
@@ -298,7 +304,7 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
     if c.loops > 0 {
         out.push(Suggestion {
             kind: SuggestionKind::Loop,
-            message: "测试集合规模：空集合 / 单元素 / 多元素".to_string(),
+            message: "Test collection sizes: empty / single element / many elements".to_string(),
             hints: Vec::new(),
         });
     }
@@ -306,13 +312,13 @@ fn derive_suggestions(f: &SymbolFact, boundaries: &[String]) -> Vec<Suggestion> 
     match f.purity {
         Purity::Pure => out.push(Suggestion {
             kind: SuggestionKind::Purity,
-            message: "纯函数：可做确定性输入/输出断言，并考虑 property-based 测试".to_string(),
+            message: "Pure function: deterministic input/output assertions are possible; consider property-based tests".to_string(),
             hints: Vec::new(),
         }),
         Purity::Impure => out.push(Suggestion {
             kind: SuggestionKind::Dependency,
             message: format!(
-                "有副作用（{}）：抽出纯逻辑或注入 fake/mock 依赖后再断言",
+                "Has side effects ({}): extract the pure logic or inject fake/mock dependencies before asserting",
                 f.impurity_signals.join(", ")
             ),
             hints: Vec::new(),

@@ -288,7 +288,7 @@ fn orphan_requirements_get_implementation_hints_from_the_graph() {
     assert!(
         hints
             .iter()
-            .any(|m| m.contains("REQ-002") && (m.contains("未找到") || m.contains("疏漏"))),
+            .any(|m| m.contains("REQ-002") && (m.contains("no likely implementation"))),
         "REQ-002 must be called out as likely unimplemented, got {hints:?}"
     );
 }

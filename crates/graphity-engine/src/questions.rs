@@ -186,7 +186,7 @@ pub fn analyze_questions_with_store(
                 category: "orphan_symbol".into(),
                 severity: "info".into(),
                 prompt: format!(
-                    "符号 `{}` ({}) 没有任何 Calls/References/Imports 入边，也没有识别到框架装饰器。它是被外部框架或反射调用的吗？还是已经过时？",
+                    "Symbol `{}` ({}) has no incoming Calls/References/Imports edges and no framework decorator was recognised. Is it called by an external framework or via reflection, or is it obsolete?",
                     node.name.clone().unwrap_or_else(|| node.id.to_string()),
                     node.kind.as_str(),
                 ),
@@ -241,7 +241,7 @@ pub fn analyze_questions_with_store(
                     category: "pending_candidate".into(),
                     severity: "warn".into(),
                     prompt: format!(
-                        "业务候选 `{}` 还没有被确认进入 confirmed graph。请阅读它的证据后选择 accept / reject / 修订描述。",
+                        "Business candidate `{}` has not yet been confirmed into the confirmed graph. Read its evidence, then choose accept / reject / revise the description.",
                         c.name,
                     ),
                     artifact_id: Some(id),
@@ -282,7 +282,7 @@ pub fn analyze_questions_with_store(
                     category: "pending_candidate".into(),
                     severity: "warn".into(),
                     prompt: format!(
-                        "业务候选 `{}` 还没有被确认进入 confirmed graph。请阅读它的证据后选择 accept / reject / 修订描述。",
+                        "Business candidate `{}` has not yet been confirmed into the confirmed graph. Read its evidence, then choose accept / reject / revise the description.",
                         node.name.clone().unwrap_or_else(|| id_str.clone()),
                     ),
                     artifact_id: Some(id_str),
@@ -318,7 +318,7 @@ pub fn analyze_questions_with_store(
                 category: "test_without_references".into(),
                 severity: "info".into(),
                 prompt: format!(
-                    "测试 `{}` 没有任何到代码符号的 Calls/References 边。它是断言纯文本 / fixture / 外部 IO 吗？需要补哪一类语言适配器才能识别？",
+                    "Test `{}` has no Calls/References edges to code symbols. Does it assert plain text / a fixture / external IO? Which language adapter is needed to recognise it?",
                     node.name.clone().unwrap_or_else(|| node.id.to_string()),
                 ),
                 artifact_id: Some(node.id.to_string()),
@@ -366,7 +366,7 @@ pub fn analyze_questions_with_store(
                 category: "dangling_import".into(),
                 severity: "info".into(),
                 prompt: format!(
-                    "测试文件 `{src_path}` 导入了 `{}`，但代码图里没有这个模块。它是外部依赖 / 跨语言 / 还是被排除的目录？",
+                    "Test file `{src_path}` imports `{}`, but the code graph has no such module. Is it an external dependency, a cross-language reference or an excluded directory?",
                     edge.to_id,
                 ),
                 artifact_id: Some(edge.to_id.to_string()),

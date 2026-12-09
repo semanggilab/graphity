@@ -710,7 +710,7 @@ fn compute_doc_drift(
                         && !ignored.is_match(p.as_str())
                         && !is_repo_gitignored(&gitignore, repo_root, p))
                     .then(|| {
-                        format!("文档引用的路径 `{p}` 在仓库与图中都不存在（文档过期或实现缺失）")
+                        format!("Doc references path `{p}`, which exists neither in the repository nor in the graph (stale doc or missing implementation)")
                     })
                 }
                 CodeRef::BareFile(name) => {
@@ -724,7 +724,7 @@ fn compute_doc_drift(
                         && !is_repo_gitignored(&gitignore, repo_root, name))
                     .then(|| {
                         format!(
-                            "文档引用的文件 `{name}` 没有任何已索引路径与之匹配（文档过期或实现缺失）"
+                            "Doc references file `{name}`, which matches no indexed path (stale doc or missing implementation)"
                         )
                     })
                 }
@@ -750,12 +750,12 @@ fn compute_doc_drift(
                                 .unwrap_or(false);
                             (container_known && !member_known).then(|| {
                                 format!(
-                                    "文档引用 `{raw}`：容器 `{c}` 在图中存在，但成员 `{member}` 不存在（改名/删除/未实现）"
+                                    "Doc references `{raw}`: container `{c}` exists in the graph but member `{member}` does not (renamed, deleted or not implemented)"
                                 )
                             })
                         }
                         None => (!member_known).then(|| {
-                            format!("文档引用的函数 `{raw}` 在图中不存在（文档过期或实现缺失）")
+                            format!("Doc references function `{raw}`, which does not exist in the graph (stale doc or missing implementation)")
                         }),
                     }
                 }
@@ -836,14 +836,14 @@ fn compute_requirement_hints(
             .collect();
         let message = if candidates.is_empty() {
             format!(
-                "需求 {} 未声明实现，且图中未找到疑似实现（结构+全文均无匹配）——疑似实现疏漏",
+                "Requirement {} declares no implementation and no likely implementation was found in the graph (no structural or full-text match) - possibly a missing implementation",
                 req.id
             )
         } else {
             format!(
-                "需求 {} 未声明实现；图中疑似实现：{}（用 `graphity connect` 确认）",
+                "Requirement {} declares no implementation; likely implementation in the graph: {} (confirm with `graphity connect`)",
                 req.id,
-                candidates.join("、")
+                candidates.join(", ")
             )
         };
         push_configured_finding(

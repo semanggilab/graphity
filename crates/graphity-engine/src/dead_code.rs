@@ -407,10 +407,10 @@ pub fn analyze_dead_code_with_store(
     let mut warnings: Vec<String> = Vec::new();
     if total_code > 0 && entry_ids.is_empty() {
         warnings.push(
-            "未匹配到任何入口点：dead_code.entrypoints 未命中本仓库的任何文件，\
-             也没有发现语言内置入口（main / 测试 / 框架路由）。没有入口点时，\
-             所有符号都会被判为“可能死代码”，本报告不可用。\
-             请在 .graphity.yaml 的 dead_code.entrypoints 配置真实入口文件。"
+            "No entry points matched: dead_code.entrypoints hit no file in this repository, \
+             and no language built-in entry (main / tests / framework routes) was found. Without entry points, \
+             every symbol would be classified as “possibly dead code”, so this report is unusable. \
+             Configure real entry files under dead_code.entrypoints in .graphity.yaml."
                 .to_string(),
         );
     }
@@ -431,9 +431,9 @@ pub fn analyze_dead_code_with_store(
     });
     if total_code > 0 && !has_precision_edges {
         warnings.push(
-            "代码图中没有 calls/references 等精确层边（当前语言未启用 Tier-3 富化：\
-             LSP / analyzer / SCIP）。可达性仅能依赖结构边（contains/imports），\
-             会显著高估死代码。请将结果当作“候选”而非结论。"
+            "The code graph has no precise-tier edges such as calls/references (Tier-3 enrichment is not enabled for this language: \
+             LSP / analyzer / SCIP). Reachability can only rely on structural edges (contains/imports), \
+             which greatly overestimates dead code. Treat the results as candidates, not conclusions."
                 .to_string(),
         );
     }
@@ -1058,16 +1058,16 @@ fn classify(
     reasons.push(reason_unreached(node));
 
     if inbound_usage.is_empty() {
-        reasons.push("无任何 calls / references / declares_verification 入边".into());
+        reasons.push("no incoming calls / references / declares_verification edges".into());
     } else if live_inbound.is_empty() && !dead_island_inbound.is_empty() {
         reasons.push(format!(
-            "仅被 {} 个同样不可达的符号引用（dead island）",
+            "referenced only by {} equally unreachable symbols (dead island)",
             dead_island_inbound.len()
         ));
     } else {
         // Inbound from live nodes but still unreached — only happens
         // when forward edges are missing (e.g., reflective access).
-        reasons.push("入边存在但未被入口点覆盖".into());
+        reasons.push("incoming edges exist but are not covered by an entry point".into());
     }
 
     // v0.3.0-A: if every surviving inbound usage edge sits in the
@@ -1083,7 +1083,7 @@ fn classify(
         );
         if summary.is_only_low() {
             reasons.push(format!(
-                "仅有 {} 条 low-tier 入边（来自低置信 indexer / AST fallback / lightweight resolver），证据较弱",
+                "only {} low-tier incoming edges (from a low-confidence indexer / AST fallback / lightweight resolver); weak evidence",
                 summary.low,
             ));
         }
@@ -1109,28 +1109,32 @@ fn classify(
 fn reason_unreached(node: &graphity_core::Node) -> String {
     match node.kind {
         NodeKind::DartMethod | NodeKind::DartFunction | NodeKind::DartConstructor => {
-            "未被 main / 路由 / Provider / 测试 / lifecycle 任一入口点可达".into()
+            "not reachable from any main / route / Provider / test / lifecycle entry point".into()
         }
-        NodeKind::DartClass => "类未被任何入口点引用".into(),
-        NodeKind::TestCase | NodeKind::TestGroup => "测试未被 test runner / 父级 group 关联".into(),
+        NodeKind::DartClass => "class is not referenced by any entry point".into(),
+        NodeKind::TestCase | NodeKind::TestGroup => {
+            "test is not linked to a test runner / parent group".into()
+        }
         NodeKind::SwiftMethod | NodeKind::SwiftFunction | NodeKind::SwiftInitializer => {
-            "未被 Swift 入口（@main / 公开 API / 测试）任一入口点可达".into()
+            "not reachable from any Swift entry (@main / public API / tests)".into()
         }
         NodeKind::SwiftClass
         | NodeKind::SwiftStruct
         | NodeKind::SwiftEnum
-        | NodeKind::SwiftProtocol => "类型未被任何 Swift 入口点引用".into(),
+        | NodeKind::SwiftProtocol => "type is not referenced by any Swift entry point".into(),
         NodeKind::GoMethod | NodeKind::GoFunction => {
-            "未被 Go 入口（main / init / 公开 API / 测试）任一入口点可达".into()
+            "not reachable from any Go entry (main / init / public API / tests)".into()
         }
-        NodeKind::GoStruct | NodeKind::GoInterface => "类型未被任何 Go 入口点引用".into(),
+        NodeKind::GoStruct | NodeKind::GoInterface => {
+            "type is not referenced by any Go entry point".into()
+        }
         NodeKind::PythonMethod | NodeKind::PythonFunction => {
-            "未被 Python 入口（main / app / pytest / dunder / 公开 API）任一入口点可达".into()
+            "not reachable from any Python entry (main / app / pytest / dunder / public API)".into()
         }
         NodeKind::PythonClass | NodeKind::PythonModule => {
-            "类型 / 模块未被任何 Python 入口点引用".into()
+            "type / module is not referenced by any Python entry point".into()
         }
-        _ => "未被任何入口点可达".into(),
+        _ => "not reachable from any entry point".into(),
     }
 }
 
@@ -1162,21 +1166,21 @@ fn collect_mitigating_factors(node: &graphity_core::Node, public_set: &GlobSet) 
     if let Some(p) = node.path.as_deref() {
         if matches_set(public_set, p) {
             out.push(format!(
-                "位于 public_api_roots（{p}），可能被仓库外消费者使用"
+                "located under public_api_roots ({p}); may be used by consumers outside the repository"
             ));
         }
     }
     if node.kind == NodeKind::DartConstructor || is_dart_constructor_shaped_method(node) {
         out.push(
-            "构造器调用可能由类实例化、const 构造或框架创建触发，默认不作为 high 置信删除候选"
+            "constructor calls may be triggered by class instantiation, const construction or framework creation; not a high-confidence deletion candidate by default"
                 .into(),
         );
     }
     if !is_private_dart_name(node.name.as_deref()) {
-        out.push("公共可见符号（无 `_` 前缀），可能被反射 / 代码生成 / 框架调用".into());
+        out.push("publicly visible symbol (no `_` prefix); may be called via reflection / code generation / frameworks".into());
     }
     if is_lifecycle_method_name(node.name.as_deref()) {
-        out.push("名称匹配 Flutter / Dart 生命周期 / 框架回调".into());
+        out.push("name matches a Flutter / Dart lifecycle / framework callback".into());
     }
     out
 }
@@ -1209,8 +1213,8 @@ fn orphan_test_candidate(
         line_range,
         confidence: DeadCodeConfidence::Low,
         reasons: vec![
-            "测试没有解析到验证目标（无 declares_verification 边）".into(),
-            "测试仍可能被 test runner 执行；这是孤儿测试提示，不是删除建议".into(),
+            "test has no resolved verification target (no declares_verification edge)".into(),
+            "the test may still be run by a test runner; this is an orphan-test hint, not a deletion suggestion".into(),
         ],
         inbound_sources: Vec::new(),
     })
@@ -1871,7 +1875,10 @@ mod tests {
             .get(public_unused.as_str())
             .expect("public unused must surface");
         assert_eq!(c.confidence, DeadCodeConfidence::Medium);
-        assert!(c.reasons.iter().any(|r| r.contains("公共可见符号")));
+        assert!(c
+            .reasons
+            .iter()
+            .any(|r| r.contains("publicly visible symbol")));
     }
 
     #[test]
@@ -1912,7 +1919,10 @@ mod tests {
             .expect("unreached constructor should still be surfaced");
         assert_eq!(candidate.confidence, DeadCodeConfidence::Medium);
         assert!(
-            candidate.reasons.iter().any(|r| r.contains("构造器调用")),
+            candidate
+                .reasons
+                .iter()
+                .any(|r| r.contains("constructor calls")),
             "constructor demotion reason must be explicit: {:?}",
             candidate.reasons
         );
@@ -1966,7 +1976,10 @@ mod tests {
             candidate.reasons
         );
         assert!(
-            candidate.reasons.iter().any(|r| r.contains("构造器调用")),
+            candidate
+                .reasons
+                .iter()
+                .any(|r| r.contains("constructor calls")),
             "demotion reason must be explicit: {:?}",
             candidate.reasons
         );
@@ -2378,7 +2391,7 @@ mod tests {
             test_candidate
                 .reasons
                 .iter()
-                .any(|r| r.contains("没有解析到验证目标")),
+                .any(|r| r.contains("no resolved verification target")),
             "orphan test reason must explain the missing verification edge: {:?}",
             test_candidate.reasons
         );
@@ -2688,7 +2701,10 @@ mod tests {
             .find(|c| c.id == a)
             .expect("dead island member A");
         assert!(
-            !a_card.reasons.iter().any(|r| r.contains("low-tier 入边")),
+            !a_card
+                .reasons
+                .iter()
+                .any(|r| r.contains("low-tier incoming edges")),
             "medium-tier inbound must NOT trigger the low-tier reason, got: {:?}",
             a_card.reasons,
         );
@@ -2748,12 +2764,15 @@ mod tests {
         );
         // New reason kicks in.
         assert!(
-            a_card.reasons.iter().any(|r| r.contains("low-tier 入边")),
+            a_card
+                .reasons
+                .iter()
+                .any(|r| r.contains("low-tier incoming edges")),
             "low-tier inbound must add the new evidence-strength reason, got: {:?}",
             a_card.reasons,
         );
         assert!(
-            a_card.reasons.iter().any(|r| r.contains("证据较弱")),
+            a_card.reasons.iter().any(|r| r.contains("weak evidence")),
             "low-tier reason must explain that evidence is weak, got: {:?}",
             a_card.reasons,
         );
@@ -2810,7 +2829,7 @@ mod tests {
             analyze_dead_code_with_store(&store, opts, &config_with(vec!["lib/main.dart"]))
                 .unwrap();
         assert!(
-            report.warnings.iter().any(|w| w.contains("精确层")),
+            report.warnings.iter().any(|w| w.contains("precise-tier")),
             "expected a precision-tier warning, got {:?}",
             report.warnings
         );
@@ -2832,7 +2851,7 @@ mod tests {
             analyze_dead_code_with_store(&store, opts, &config_with(vec!["does/not/exist.dart"]))
                 .unwrap();
         assert!(
-            report.warnings.iter().any(|w| w.contains("入口点")),
+            report.warnings.iter().any(|w| w.contains("entry points")),
             "expected a no-entrypoint warning, got {:?}",
             report.warnings
         );

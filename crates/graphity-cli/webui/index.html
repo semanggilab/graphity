@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -7,109 +7,109 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
     />
-    <title>Graphity · 代码证据工作台</title>
+    <title>Graphity · Code Evidence Workbench</title>
     <link rel="stylesheet" href="./workspace.css" />
   </head>
   <body>
-    <a class="skip" href="#main">跳到工作区</a>
+    <a class="skip" href="#main">Skip to workspace</a>
     <header>
       <a class="brand" href="#"
         ><span class="brand-mark" aria-hidden="true">G</span
         ><strong>Graphity</strong
-        ><span class="edition">代码证据工作台</span></a
+        ><span class="edition">Code evidence workbench</span></a
       >
       <div class="header-actions">
-        <span class="offline">● 本地快照</span
-        ><label class="button primary" for="files">打开数据文件</label
+        <span class="offline">● Local snapshot</span
+        ><label class="button primary" for="files">Open data file</label
         ><input
           id="files"
           class="sr-only"
           type="file"
           multiple
           accept=".json,application/json"
-        /><button id="export" disabled>导出当前范围</button>
+        /><button id="export" disabled>Export current scope</button>
       </div>
     </header>
     <div id="error" role="alert" hidden></div>
     <div class="project-bar">
       <div>
         <span class="eyebrow">WORKSPACE / </span
-        ><strong id="repo">尚未载入</strong
+        ><strong id="repo">Nothing loaded yet</strong
         ><span id="snapshot" class="muted"></span>
       </div>
       <span id="totals" class="mono"></span>
     </div>
-    <nav aria-label="工作区视图">
+    <nav aria-label="Workspace views">
       <button
         id="explore-tab"
         class="tab active"
         aria-pressed="true"
         data-tab="explore"
       >
-        依赖探索</button
+        Dependency explorer</button
       ><button class="tab" aria-pressed="false" data-tab="calls">
-        调用点 <span id="call-count" class="count">—</span></button
+        Call sites <span id="call-count" class="count">—</span></button
       ><button class="tab" aria-pressed="false" data-tab="migration">
-        迁移核对 <span id="migration-count" class="count">—</span></button
+        Migration check <span id="migration-count" class="count">—</span></button
       ><button class="tab" aria-pressed="false" data-tab="gaps">
-        待核查 <span id="gap-count" class="count">—</span></button
+        To verify <span id="gap-count" class="count">—</span></button
       ><span class="nav-note"
-        >结构关系用于定位；业务等价需要独立回归证据。</span
+        >Structural relations help you locate code; business equivalence needs independent regression evidence.</span
       >
     </nav>
     <main id="main">
       <section id="empty" class="empty">
-        <span class="eyebrow">从一个业务入口开始</span>
-        <h1>找到代码，沿关系核查证据。</h1>
+        <span class="eyebrow">Start from one business entry point</span>
+        <h1>Find the code, then follow the relations to check the evidence.</h1>
         <p>
-          打开 graph、trace 或 feature-pack 导出的 JSON；也可同时载入
-          migration.json 和检查报告。
+          Open JSON exported by graph, trace or feature-pack; you can also load
+          migration.json and a check report at the same time.
         </p>
-        <code>groundgraph graph --format web --out graph.html</code>
+        <code>graphity graph --format web --out graph.html</code>
         <div>
-          <button id="demo">浏览内置示例</button
-          ><span class="muted">示例不代表你的仓库</span>
+          <button id="demo">Browse the built-in example</button
+          ><span class="muted">The example does not represent your repository</span>
         </div>
       </section>
       <section id="explore" class="workspace" hidden>
-        <aside class="tree" aria-label="符号列表">
+        <aside class="tree" aria-label="Symbol list">
           <div class="panel-title">
-            <h2>索引中的符号</h2>
+            <h2>Indexed symbols</h2>
             <span id="list-total" class="count"></span>
           </div>
-          <label class="sr-only" for="search">搜索名称、路径或 ID</label
+          <label class="sr-only" for="search">Search by name, path or ID</label
           ><input
             id="search"
             type="search"
-            placeholder="搜索名称、路径或 ID…"
+            placeholder="Search by name, path or ID…"
             autocomplete="off"
-          /><label class="sr-only" for="kind">符号类型</label
+          /><label class="sr-only" for="kind">Symbol kind</label
           ><select id="kind">
-            <option value="">全部类型</option>
+            <option value="">All kinds</option>
           </select>
-          <p class="muted hint">列表包含孤立节点；选择后查看局部依赖。</p>
+          <p class="muted hint">The list includes isolated nodes; select one to see its local dependencies.</p>
           <div id="node-list" class="node-list"></div>
-          <button id="more" hidden>显示更多</button>
+          <button id="more" hidden>Show more</button>
         </aside>
         <div class="canvas">
           <div class="selection">
             <div>
               <span class="eyebrow" id="selected-kind">SELECTED SYMBOL</span>
-              <h1 id="selected-name">选择一个符号</h1>
+              <h1 id="selected-name">Select a symbol</h1>
               <code id="selected-path"></code>
             </div>
-            <button id="copy-location" disabled>复制位置</button>
+            <button id="copy-location" disabled>Copy location</button>
           </div>
           <div class="toolbar">
             <label
-              >方向
+              >Direction
               <select id="direction">
-                <option value="both">上游 + 下游</option>
-                <option value="in">仅上游</option>
-                <option value="out">仅下游</option>
+                <option value="both">Upstream + downstream</option>
+                <option value="in">Upstream only</option>
+                <option value="out">Downstream only</option>
               </select></label
             ><label
-              >深度
+              >Depth
               <select id="depth">
                 <option>1</option>
                 <option>2</option>
@@ -117,74 +117,74 @@
               </select></label
             >
             <details class="relations">
-              <summary>关系类型 <span id="relation-count"></span></summary>
+              <summary>Relation kinds <span id="relation-count"></span></summary>
               <div id="relation-options"></div>
             </details>
-            <button id="fit">适应宽度</button>
+            <button id="fit">Fit width</button>
           </div>
           <div class="graph-caption">
             <span id="scope"></span
             ><span
-              ><i class="line-solid"></i> 有声明 / 事实证据　<i
+              ><i class="line-solid"></i> Declared / factual evidence <i
                 class="line-dash"
               ></i>
-              推断或证据不足</span
+              Inferred or insufficient evidence</span
             >
           </div>
           <div
             id="graph"
             class="graph"
             tabindex="0"
-            aria-label="局部依赖图，可滚动；节点也可在下方关系表中选择"
+            aria-label="Local dependency graph, scrollable; nodes can also be selected in the relations table below"
           ></div>
           <p id="scope-warning" class="warning" hidden></p>
           <div class="panel-title relation-heading">
-            <h2>当前范围的关系</h2>
-            <span class="muted">点击一行查看原始断言</span>
+            <h2>Relations in the current scope</h2>
+            <span class="muted">Click a row to see the raw assertions</span>
           </div>
           <div class="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>起点</th>
-                  <th>关系</th>
-                  <th>终点</th>
-                  <th>证据</th>
+                  <th>From</th>
+                  <th>Relation</th>
+                  <th>To</th>
+                  <th>Evidence</th>
                 </tr>
               </thead>
               <tbody id="edge-list"></tbody>
             </table>
           </div>
         </div>
-        <aside class="detail" aria-label="证据详情">
+        <aside class="detail" aria-label="Evidence details">
           <div class="panel-title">
-            <h2>证据详情</h2>
-            <span class="status">原始记录</span>
+            <h2>Evidence details</h2>
+            <span class="status">Raw record</span>
           </div>
           <div id="inspector"></div>
         </aside>
       </section>
       <section id="calls" class="document" hidden>
         <span class="eyebrow">SOURCE CALL INVENTORY</span>
-        <h1>逐调用点核查</h1>
+        <h1>Call-site verification</h1>
         <p>
-          每次调用保留独立源码位置。已解析表示编译期目标，运行时注入与远程服务仍需验证。
+          Every call keeps its own source location. Resolved means a compile-time target; runtime injection and remote services still need verification.
         </p>
         <div class="toolbar">
           <label
-            >解析状态
+            >Resolution
             <select id="call-status">
-              <option value="">全部</option>
-              <option value="unresolved">未解析</option>
-              <option value="resolved">已解析</option>
+              <option value="">All</option>
+              <option value="unresolved">Unresolved</option>
+              <option value="resolved">Resolved</option>
             </select></label
           >
           <label
-            >搜索
+            >Search
             <input
               id="call-search"
               type="search"
-              placeholder="调用表达式、路径或目标"
+              placeholder="Call expression, path or target"
           /></label>
         </div>
         <p id="call-summary" class="muted"></p>
@@ -192,69 +192,69 @@
           <table>
             <thead>
               <tr>
-                <th>调用位置</th>
-                <th>表达式</th>
-                <th>解析结果 / 原因</th>
-                <th>静态目标</th>
+                <th>Call location</th>
+                <th>Expression</th>
+                <th>Resolution / reason</th>
+                <th>Static target</th>
               </tr>
             </thead>
             <tbody id="call-list"></tbody>
           </table>
         </div>
-        <button id="call-more" hidden>显示更多</button>
+        <button id="call-more" hidden>Show more</button>
       </section>
       <section id="migration" class="document" hidden>
         <div class="document-head">
           <div>
             <span class="eyebrow">SOURCE → TARGET → CHECK</span>
-            <h1>迁移核对</h1>
+            <h1>Migration check</h1>
             <p>
-              映射记录回答“迁往哪里”；检查报告回答“这一版本是否满足审查条件”。
+              The mapping answers “where does it go?”; the check report answers “does this version meet the review conditions?”.
             </p>
           </div>
         </div>
         <div id="migration-status" class="notice">
-          载入 migration.json 查看映射；同时载入检查报告可核对版本。
+          Load migration.json to see the mapping; also load a check report to verify the version.
         </div>
         <div id="migration-summary"></div>
         <label
-          >筛选处置
+          >Filter disposition
           <select id="disposition">
-            <option value="">全部</option>
-            <option value="unresolved">待解析</option>
-            <option value="mapped">已建立映射</option>
-            <option value="platform">底座承担</option>
-            <option value="excluded">明确不迁</option>
+            <option value="">All</option>
+            <option value="unresolved">Unresolved</option>
+            <option value="mapped">Mapped</option>
+            <option value="platform">Handled by platform</option>
+            <option value="excluded">Explicitly excluded</option>
           </select></label
         >
         <div class="table-scroll">
           <table class="migration-table">
             <thead>
               <tr>
-                <th>源符号</th>
-                <th>处置 / 理由</th>
-                <th>目标文件</th>
-                <th>回归与预期来源</th>
+                <th>Source symbol</th>
+                <th>Disposition / reason</th>
+                <th>Target file</th>
+                <th>Regression and expected source</th>
               </tr>
             </thead>
             <tbody id="mapping-list"></tbody>
           </table>
         </div>
-        <h2>报告中的阻断项与执行记录</h2>
+        <h2>Blockers and run records in the report</h2>
         <div id="blockers"></div>
       </section>
       <section id="gaps" class="document" hidden>
         <span class="eyebrow">EVIDENCE LIMITS</span>
-        <h1>待核查</h1>
+        <h1>To verify</h1>
         <p>
-          这里汇总导出声明的限制、缺失端点与缺少来源的关系。空列表只表示未收到这些诊断。
+          This lists limitations declared by the export, missing endpoints and relations without a source. An empty list only means no such diagnostics were received.
         </p>
         <div id="diagnostics"></div>
       </section>
     </main>
     <footer>
       <span id="load-status" role="status" aria-live="polite"
-        >数据仅在当前浏览器处理，不上传。</span
+        >Data is processed in this browser only and never uploaded.</span
       ><span>GROUNDGRAPH / EVIDENCE FIRST</span>
     </footer>
     <!-- SS_DATA_SLOT -->

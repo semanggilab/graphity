@@ -219,7 +219,7 @@ fn fanout_calls_and_references(
     }
     if truncated {
         slice.risks.push(format!(
-            "slice: 调用 / 引用 fanout 达到上限 {SLICE_FANOUT_MAX}，结果已截断"
+            "slice: call / reference fan-out reached the limit {SLICE_FANOUT_MAX}; result truncated"
         ));
     }
     Ok(())

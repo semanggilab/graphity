@@ -43,7 +43,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.getByRole("button", { name: "浏览内置示例", exact: true }).click();
+  await page.getByRole("button", { name: "Browse the built-in example", exact: true }).click();
   assert.equal(await page.locator("#graph .node-card").count(), 6);
   await mkdir(new URL("./shots", import.meta.url), { recursive: true });
   await page.screenshot({
@@ -52,10 +52,10 @@ try {
     ),
     fullPage: true,
   });
-  await page.getByRole("searchbox").fill("未解析");
+  await page.getByRole("searchbox").fill("Unresolved");
   await page.locator(".tree-item").click();
   assert.equal(await page.locator("#graph .node-card").count(), 1);
-  assert.match(await page.locator("#edge-list").innerText(), /没有关系/);
+  assert.match(await page.locator("#edge-list").innerText(), /No relations/);
   const graph = {
     meta: { repo: "test snapshot" },
     java_analysis: {
@@ -122,7 +122,7 @@ try {
   });
   await page.locator("#files").setInputFiles(file("graph.json", graph));
   await page
-    .getByRole("button", { name: "2 份 · 含事实/声明", exact: true })
+    .getByRole("button", { name: "2 · has fact/declaration", exact: true })
     .click();
   assert.equal(await page.locator(".assertion").count(), 2);
   assert.match(await page.locator("#inspector").innerText(), /tree_sitter/);
@@ -175,17 +175,17 @@ try {
       file("report.json", report),
     ]);
   await page.locator("#migration").waitFor({ state: "visible" });
-  await page.getByText(/当前映射版本有 1 个阻断项/).waitFor();
-  assert.match(await page.locator("#mapping-list").innerText(), /待解析/);
+  await page.getByText(/The current mapping version has 1 blocker\(s\)/).waitFor();
+  assert.match(await page.locator("#mapping-list").innerText(), /Unresolved/);
   await page
     .locator("#files")
     .setInputFiles(file("migration.json", content + " "));
-  await page.getByText(/报告已过期或属于其他映射/).waitFor();
+  await page.getByText(/is stale or belongs to another mapping/).waitFor();
   assert.equal(
     await page.locator("#migration-status").getAttribute("class"),
     "notice",
   );
-  await page.getByRole("button", { name: "依赖探索", exact: true }).click();
+  await page.getByRole("button", { name: "Dependency explorer", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: fileURLToPath(

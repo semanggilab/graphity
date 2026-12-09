@@ -1,38 +1,38 @@
-# Graphity 代码证据工作台
+# Graphity Code Evidence Workbench
 
-围绕一个符号检查上下游、关系证据和迁移去向。使用原生 DOM / SVG，无运行时 npm 依赖、CDN、WebGL 或 `eval`。
+Inspect a symbol's upstream and downstream, its relation evidence and its migration destination. Uses native DOM / SVG, with no runtime npm dependency, CDN, WebGL or `eval`.
 
 ```sh
 cargo build --locked -p graphity-cli
-./target/debug/groundgraph --repo-root /path/to/repo graph --format web --out /tmp/graph.html
+./target/debug/graphity --repo-root /path/to/repo graph --format web --out /tmp/graph.html
 ```
 
-`graph.html` 是可离线打开的单文件。`--format html` 使用同一个页面，保留 curated view 的筛选；`--format web` 默认导出全部节点（包括孤立节点）。传入 `--view`、`--focus` 或 `--max-nodes` 时使用同一 curated 筛选管线，不再悄悄忽略参数。
+`graph.html` is a single file that opens offline. `--format html` uses the same page and keeps the curated view's filters; `--format web` exports every node by default (including isolated nodes). Passing `--view`, `--focus` or `--max-nodes` uses the same curated filtering pipeline instead of silently ignoring the flags.
 
-页面支持：
+The page supports:
 
-- 搜索名称、路径、完整 ID，按类型筛选；列表分批加载，不删除数据中的孤立节点。
-- 选择符号后按上游、下游或双向追踪 1–3 层。图一次最多展示 25 个节点；截断和关闭的关系类型明确显示。大图可滚动，“适应宽度”可缩放到容器。
-- 点击关系查看每份原始 assertion 的来源、状态、置信度、证据和解析器。相同端点、相同关系的多份证据并列保留。
-- 载入 `feature-pack.json`、`trace --json` 或 `graph --format json`。范围外端点、导出限制和缺少证据的关系列入“待核查”。
-- 同时打开 `migration.json` 与 `migration.py check` 的 JSON 报告。报告只有与映射文件的原始字节 SHA-256 匹配才显示有效检查状态；旧版无哈希报告、版本变化、校验不可用均不放行。
-- 映射表显示多对多源符号、目标文件、处置理由、回归检查和预期来源。它是只读审查界面，不执行 manifest 内的命令。
-- 导出当前图范围用于复核，保留证据与范围限制。
+- Searching by name, path or full ID and filtering by kind; the list loads in batches and never drops isolated nodes from the data.
+- Tracing 1–3 levels upstream, downstream or both from a selected symbol. At most 25 nodes are drawn at once; truncation and turned-off relation kinds are shown explicitly. Large graphs scroll, and “Fit width” scales to the container.
+- Clicking a relation to see each raw assertion's source, status, confidence, evidence and resolver. Several pieces of evidence for the same endpoints and relation are kept side by side.
+- Loading `feature-pack.json`, `trace --json` or `graph --format json`. Out-of-scope endpoints, export limitations and relations without evidence are listed under “To verify”.
+- Opening `migration.json` together with the JSON report from `migration.py check`. A report only shows a valid check status when its SHA-256 matches the raw bytes of the mapping file; old reports without a hash, changed versions and unavailable verification are never let through.
+- A mapping table showing many-to-many source symbols, target files, disposition reasons, regression checks and expected sources. It is a read-only review UI and never runs commands from the manifest.
+- Exporting the current graph scope for review, keeping the evidence and scope limitations.
 
-页面中的映射状态、图结构、人工声明均不证明业务等价。`ready_for_review` 只是本地证据门的结果，不是受信任的审批签名。源码片段属于导出时的快照；改动源文件后须重新索引、导出。
+Mapping status, graph structure and human declarations in the page never prove business equivalence. `ready_for_review` is only the result of a local evidence gate, not a trusted approval signature. Source snippets are a snapshot from export time; after changing source files, re-index and export again.
 
-开发预览：
+Development preview:
 
 ```sh
 python3 -m http.server 8788 --bind 127.0.0.1 --directory webui
 # http://127.0.0.1:8788/
 ```
 
-启动时不自动加载示例；可点击“浏览内置示例”。`?data=./data/example.json` 仅允许同源文件。客户数据放在自己的交付目录，通过文件选择器读取，不提交到仓库。
+No example is loaded at startup; click “Browse the built-in example”. `?data=./data/example.json` only allows same-origin files. Keep customer data in your own delivery directory and read it through the file picker; never commit it to the repository.
 
-`webui/` 是唯一页面源。`scripts/sync_webui_assets.sh` 将四个资源复制进 CLI crate，供 Cargo 打包；`--check` 和 Rust 测试检测副本漂移。旧 Python SQL 导出器和两套独立页面已删除。
+`webui/` is the single page source. `scripts/sync_webui_assets.sh` copies the four assets into the CLI crate for Cargo packaging; `--check` and the Rust tests detect drift between the copies. The old Python SQL exporter and the two separate pages have been removed.
 
-验证：
+Verification:
 
 ```sh
 cd webui
@@ -43,4 +43,4 @@ npm run test:browser
 npm audit --audit-level=high
 ```
 
-浏览器测试使用合成数据，验证局部追踪、孤立节点、多证据、坏文件保留原状态、报告绑定/过期和移动宽度布局，截图保存在忽略提交的 `webui/shots/`。
+The browser tests use synthetic data and verify local tracing, isolated nodes, multiple pieces of evidence, a bad file leaving the previous state intact, report binding/staleness and the mobile-width layout; screenshots go to the git-ignored `webui/shots/`.

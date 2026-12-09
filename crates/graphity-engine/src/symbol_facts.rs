@@ -212,7 +212,7 @@ pub fn analyze_symbol_facts_with_store(
                 counts: BehaviorCounts::default(),
                 purity: Purity::Unknown,
                 impurity_signals: Vec::new(),
-                summary: vec!["源码不可用，无法抽取行为事实".to_string()],
+                summary: vec!["Source unavailable; behaviour facts cannot be extracted".to_string()],
                 evidence: Vec::new(),
             },
         };
@@ -292,8 +292,9 @@ fn propagate_impurity(store: &Store, facts: &mut [SymbolFact]) -> Result<()> {
             }
             f.purity = Purity::Impure;
             f.impurity_signals.push("calls_impure".to_string());
-            f.summary
-                .push("有副作用：调用链上存在副作用符号".to_string());
+            f.summary.push(
+                "Has side effects: a symbol with side effects exists in the call chain".to_string(),
+            );
             worklist.push(caller);
         }
     }
@@ -409,7 +410,7 @@ pub fn build_fact(node: &graphity_core::Node, src: &NodeSource, max_evidence: us
     let evidence = collect_evidence(src, &stripped, max_evidence);
     let mut summary = build_summary(&counts, &impurity, purity);
     if src.language == Language::Java && purity == Purity::Unknown {
-        summary.push("Java 调用、抽象声明或解析缺口未经副作用验证，不能认定为纯函数".into());
+        summary.push("Java calls, abstract declarations or resolution gaps are not verified for side effects; cannot be treated as pure".into());
     }
 
     SymbolFact {
@@ -651,34 +652,40 @@ fn build_summary(counts: &BehaviorCounts, impurity: &[String], purity: Purity) -
     let mut out = Vec::new();
     if counts.branches > 0 {
         out.push(format!(
-            "{} 个分支判定（if/switch/guard/match）",
+            "{} branch decisions (if/switch/guard/match)",
             counts.branches
         ));
     }
     if counts.loops > 0 {
-        out.push(format!("{} 个循环", counts.loops));
+        out.push(format!("{} loops", counts.loops));
     }
     if counts.early_returns > 0 {
-        out.push(format!("{} 处 return（结果分支）", counts.early_returns));
+        out.push(format!(
+            "{} returns (result branches)",
+            counts.early_returns
+        ));
     }
     if counts.comparisons > 0 {
         out.push(format!(
-            "{} 处比较运算（排序 / 相等 / LWW 规则候选）",
+            "{} comparisons (ordering / equality / LWW rule candidates)",
             counts.comparisons
         ));
     }
     if counts.null_checks > 0 {
-        out.push(format!("{} 处空值 / 可选处理", counts.null_checks));
+        out.push(format!("{} null / optional handlings", counts.null_checks));
     }
     if counts.throws > 0 {
-        out.push(format!("{} 处可能抛出 / 强解包", counts.throws));
+        out.push(format!("{} possible throws / force-unwraps", counts.throws));
     }
     if counts.catches > 0 {
-        out.push(format!("{} 处异常捕获", counts.catches));
+        out.push(format!("{} exception catches", counts.catches));
     }
     match purity {
-        Purity::Pure => out.push("纯逻辑：未检测到 IO/异步/UI/时间/随机/全局副作用".to_string()),
-        Purity::Impure => out.push(format!("有副作用：{}", impurity.join(", "))),
+        Purity::Pure => out.push(
+            "Pure logic: no IO / async / UI / time / randomness / global side effects detected"
+                .to_string(),
+        ),
+        Purity::Impure => out.push(format!("Has side effects: {}", impurity.join(", "))),
         Purity::Unknown => {}
     }
     out
