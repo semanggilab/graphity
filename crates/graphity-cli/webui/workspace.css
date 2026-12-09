@@ -677,6 +677,7 @@ footer span:last-child {
   nav {
     padding: 0 16px;
     gap: 20px;
+    overflow-x: auto;
   }
   .workspace {
     display: flex;
