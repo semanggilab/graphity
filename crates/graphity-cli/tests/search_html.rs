@@ -88,7 +88,7 @@ fn search_html_writes_self_contained_reader_to_default_path() {
     // The query and at least one default-Chinese badge must be embedded.
     assert!(html.contains("watermark"));
     assert!(
-        html.contains("命中") || html.contains("代码") || html.contains("文档"),
+        html.contains("hits") || html.contains("code") || html.contains("docs"),
         "Chinese reader chrome must be present"
     );
     // P0b — the search-driven reader must ship its full subgraph
@@ -99,7 +99,7 @@ fn search_html_writes_self_contained_reader_to_default_path() {
         "edge filter host element must be present in the HTML scaffolding"
     );
     assert!(
-        html.contains("按边过滤") || html.contains("edge-filters"),
+        html.contains("filter by edge kind") || html.contains("edge-filters"),
         "edge filter label or container must be present"
     );
     assert!(
@@ -150,5 +150,5 @@ fn search_text_format_default_keeps_human_output_compatible() {
         .success();
     let stdout = String::from_utf8(out.get_output().stdout.clone()).unwrap();
     assert!(stdout.contains("Graphity search"));
-    assert!(stdout.contains("查询: watermark"));
+    assert!(stdout.contains("query: watermark"));
 }

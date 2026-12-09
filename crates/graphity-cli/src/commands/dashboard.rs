@@ -274,7 +274,7 @@ var D = window.__SS_DASHBOARD__ || {};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
 function el(id){return document.getElementById(id);}
 function card(v,k){return '<div class="card"><div class="v">'+esc(v)+'</div><div class="k">'+esc(k)+'</div></div>';}
-function err(sec){return sec&&sec.error?'<div class="empty">分析失败: '+esc(sec.error)+'</div>':null;}
+function err(sec){return sec&&sec.error?'<div class="empty">analysis failed: '+esc(sec.error)+'</div>':null;}
 function empty(msg){return '<div class="empty">'+esc(msg)+'</div>';}
 function table(headers,rows){
   if(!rows.length)return empty("(no data)");

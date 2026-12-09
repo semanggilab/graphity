@@ -301,7 +301,7 @@ const RENDERER_JS: &str = r#"
   try { payload = JSON.parse(dataEl.textContent); } catch (e) {
     // textContent, never innerHTML: parse errors can echo payload fragments.
     const pre = document.createElement('pre');
-    pre.textContent = '无法解析 search payload: ' + e.message;
+    pre.textContent = 'failed to parse search payload: ' + e.message;
     document.body.replaceChildren(pre);
     return;
   }
@@ -330,11 +330,11 @@ const RENDERER_JS: &str = r#"
   (function () {
     const stats = document.getElementById('hdr-stats');
     stats.textContent = '';
-    stats.appendChild(document.createTextNode('命中 '));
+    stats.appendChild(document.createTextNode('hits '));
     const b1 = document.createElement('b');
     b1.textContent = String(payload.matches_total || 0);
     stats.appendChild(b1);
-    stats.appendChild(document.createTextNode(' · 焦点卡片 '));
+    stats.appendChild(document.createTextNode(' · focus cards '));
     const b2 = document.createElement('b');
     b2.textContent = String(cards.length);
     stats.appendChild(b2);
@@ -347,7 +347,7 @@ const RENDERER_JS: &str = r#"
   if ((payload.edge_kinds || []).length) {
     const lbl = document.createElement('span');
     lbl.className = 'label';
-    lbl.textContent = '按边过滤';
+    lbl.textContent = 'filter by edge kind';
     filterHost.appendChild(lbl);
     payload.edge_kinds.forEach(function (meta) {
       const chip = document.createElement('span');
@@ -362,7 +362,7 @@ const RENDERER_JS: &str = r#"
       count.className = 'count';
       count.textContent = '·' + meta.count;
       chip.appendChild(count);
-      chip.title = '点击隐藏 / 显示 `' + meta.kind + '` 类型的边';
+      chip.title = 'click to hide / show `' + meta.kind + '` edges';
       chip.addEventListener('click', function () {
         if (hiddenEdgeKinds.has(meta.kind)) {
           hiddenEdgeKinds.delete(meta.kind);
@@ -380,7 +380,7 @@ const RENDERER_JS: &str = r#"
   // ---------- Match list (left rail)
   const listEl = document.getElementById('match-list');
   if (!cards.length) {
-    listEl.innerHTML = '<div class="empty">未命中任何节点。试试其它关键词或更宽的 --depth。</div>';
+    listEl.innerHTML = '<div class="empty">no nodes matched. Try different keywords or a wider --depth.</div>';
   }
   cards.forEach(function (card, idx) {
     const div = document.createElement('div');
@@ -394,7 +394,7 @@ const RENDERER_JS: &str = r#"
     row1.appendChild(label);
     const score = document.createElement('span');
     score.className = 'score';
-    score.textContent = '分 ' + card.score;
+    score.textContent = 'score ' + card.score;
     row1.appendChild(score);
     const badge = document.createElement('span');
     badge.className = 'badge';
@@ -410,7 +410,7 @@ const RENDERER_JS: &str = r#"
     if (card.match_reasons && card.match_reasons.length) {
       const r = document.createElement('div');
       r.className = 'reasons';
-      r.textContent = '原因: ' + card.match_reasons.slice(0, 2).join(' · ');
+      r.textContent = 'reasons: ' + card.match_reasons.slice(0, 2).join(' · ');
       div.appendChild(r);
     }
     div.addEventListener('click', function () { selectCard(idx); });
@@ -503,12 +503,12 @@ const RENDERER_JS: &str = r#"
     const trunc = document.getElementById('canvas-truncated');
     if (hiddenCountTotal > 0) {
       trunc.hidden = false;
-      trunc.textContent = '已折叠 ' + hiddenCountTotal + ' 个邻居 · 点节点展开';
+      trunc.textContent = 'collapsed ' + hiddenCountTotal + ' neighbours · click a node to expand';
     } else {
       trunc.hidden = true;
     }
     document.getElementById('canvas-budget').textContent =
-      '画布: ' + renderedNodeIds.size + ' / ' + (fullSubgraph.nodes || []).length + ' 节点';
+      'canvas: ' + renderedNodeIds.size + ' / ' + (fullSubgraph.nodes || []).length + ' nodes';
 
     // Layout: anchor in centre, others arranged in a ring sorted by
     // edge priority bucket (tests > business semantics > calls > misc).
@@ -732,7 +732,7 @@ const RENDERER_JS: &str = r#"
     chips.appendChild(idChip);
     const scoreChip = document.createElement('span');
     scoreChip.className = 'chip score';
-    scoreChip.textContent = '分 ' + card.score;
+    scoreChip.textContent = 'score ' + card.score;
     chips.appendChild(scoreChip);
     if (card.source) {
       const s = document.createElement('span');
@@ -757,7 +757,7 @@ const RENDERER_JS: &str = r#"
     idRow.textContent = card.match_id;
     const copy = document.createElement('button');
     copy.className = 'copy-btn';
-    copy.textContent = '复制 id';
+    copy.textContent = 'copy id';
     copy.addEventListener('click', function () {
       navigator.clipboard && navigator.clipboard.writeText(card.match_id);
     });
@@ -765,7 +765,7 @@ const RENDERER_JS: &str = r#"
     panel.appendChild(idRow);
 
     // Match reasons
-    panel.appendChild(h2('为什么命中'));
+    panel.appendChild(h2('why it matched'));
     const ul = document.createElement('ul');
     ul.className = 'reasons';
     (card.match_reasons || []).forEach(function (r) {
@@ -777,7 +777,7 @@ const RENDERER_JS: &str = r#"
 
     // Candidate card
     if (card.candidate) {
-      panel.appendChild(h2('业务候选'));
+      panel.appendChild(h2('business candidates'));
       const c = card.candidate;
       const wrap = document.createElement('div');
       wrap.className = 'candidate-card ' + (c.status || '');
@@ -789,7 +789,7 @@ const RENDERER_JS: &str = r#"
         const conf = document.createElement('span');
         conf.className = 'chip';
         conf.style.marginLeft = '6px';
-        conf.textContent = '可信度 ' + (Math.round(c.confidence * 100) / 100);
+        conf.textContent = 'confidence ' + (Math.round(c.confidence * 100) / 100);
         wrap.appendChild(conf);
       }
       const desc = document.createElement('p');
@@ -798,17 +798,17 @@ const RENDERER_JS: &str = r#"
       (c.risks || []).forEach(function (r) {
         const p = document.createElement('p');
         p.className = 'risk';
-        p.textContent = '风险: ' + r;
+        p.textContent = 'risks: ' + r;
         wrap.appendChild(p);
       });
       if (c.recommendation) {
         const p = document.createElement('p');
-        p.textContent = '建议: ' + c.recommendation;
+        p.textContent = 'suggestion: ' + c.recommendation;
         wrap.appendChild(p);
       }
       (c.open_questions || []).forEach(function (q) {
         const p = document.createElement('p');
-        p.textContent = '待答: ' + q;
+        p.textContent = 'open: ' + q;
         wrap.appendChild(p);
       });
       panel.appendChild(wrap);
@@ -816,7 +816,7 @@ const RENDERER_JS: &str = r#"
 
     // Tests
     if (card.tests && card.tests.length) {
-      panel.appendChild(h2('测试 (' + card.tests.length + ')'));
+      panel.appendChild(h2('Tests (' + card.tests.length + ')'));
       card.tests.forEach(function (t) {
         const row = document.createElement('div');
         row.className = 'test-row';
@@ -837,9 +837,9 @@ const RENDERER_JS: &str = r#"
     // Upstream / Downstream edges grouped by kind
     const filteredUp = (card.upstream || []).filter(function (r) { return !hiddenEdgeKinds.has(r.edge_kind); });
     const filteredDown = (card.downstream || []).filter(function (r) { return !hiddenEdgeKinds.has(r.edge_kind); });
-    panel.appendChild(h2('上游 (谁影响我)'));
+    panel.appendChild(h2('Upstream (who affects me)'));
     panel.appendChild(renderEdgeGroups(card, filteredUp));
-    panel.appendChild(h2('下游 (我影响谁)'));
+    panel.appendChild(h2('Downstream (what I affect)'));
     panel.appendChild(renderEdgeGroups(card, filteredDown));
 
     // P0b — expandable neighbours not currently on the canvas. Lets
@@ -848,7 +848,7 @@ const RENDERER_JS: &str = r#"
     const visibleIds = visibleIdsForCard(card, cardIdx);
     const expandableByNode = computeExpandable(visibleIds);
     if (expandableByNode.size > 0) {
-      panel.appendChild(h2('可展开邻居 (' + expandableByNode.size + ')'));
+      panel.appendChild(h2('Expandable neighbours (' + expandableByNode.size + ')'));
       expandableByNode.forEach(function (hidden, fromId) {
         const row = document.createElement('div');
         row.className = 'edge-row';
@@ -856,18 +856,18 @@ const RENDERER_JS: &str = r#"
         const fromLabel = (fromNode && fromNode.label) || fromId;
         const head = document.createElement('div');
         head.className = 'neighbor';
-        head.textContent = '从 ' + fromLabel;
+        head.textContent = 'from ' + fromLabel;
         row.appendChild(head);
         const meta = document.createElement('div');
         meta.className = 'meta';
-        meta.textContent = '+' + hidden.size + ' 个隐藏邻居 (' + Array.from(hidden).slice(0, 3).map(function (id) {
+        meta.textContent = '+' + hidden.size + ' hidden neighbours (' + Array.from(hidden).slice(0, 3).map(function (id) {
           const n = fullNodeIndex[id];
           return (n && n.kind) || 'node';
         }).join(', ') + (hidden.size > 3 ? ', …' : '') + ')';
         row.appendChild(meta);
         const btn = document.createElement('button');
         btn.className = 'copy-btn';
-        btn.textContent = '展开';
+        btn.textContent = 'expand';
         btn.addEventListener('click', function () { expandNode(cardIdx, fromId, hidden); });
         meta.appendChild(btn);
         panel.appendChild(row);
@@ -893,7 +893,7 @@ const RENDERER_JS: &str = r#"
       const empty = document.createElement('div');
       empty.className = 'empty';
       empty.style.padding = '4px 0';
-      empty.textContent = '(无)';
+      empty.textContent = '(none)';
       wrap.appendChild(empty);
       return wrap;
     }
@@ -993,8 +993,8 @@ const RENDERER_JS: &str = r#"
     wrap.appendChild(t);
     const m = document.createElement('div');
     m.className = 'meta mono';
-    let metaTxt = '邻居: ' + row.neighbor_id;
-    if (row.source_file) metaTxt += '\n来源: ' + row.source_file;
+    let metaTxt = 'neighbour: ' + row.neighbor_id;
+    if (row.source_file) metaTxt += '\nsource: ' + row.source_file;
     if (row.line_range) metaTxt += ':' + row.line_range[0] + '-' + row.line_range[1];
     m.textContent = metaTxt;
     m.style.whiteSpace = 'pre-wrap';

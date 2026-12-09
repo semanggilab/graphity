@@ -1,4 +1,4 @@
-//! `graphity graph-equiv` — 图结构对比 (P24+).
+//! `graphity graph-equiv` — graph structure comparison (P24+).
 //!
 //! Scopes the *same business slice* in two prebuilt graph databases (e.g.
 //! Java source ↔ Go rewrite) and emits a quantified structural comparison:
@@ -49,12 +49,12 @@ pub fn run(args: GraphEquivRunArgs) -> Result<()> {
         skip_tests: !args.include_tests,
         max_items: args.max,
     })
-    .context("计算图结构对比")?;
+    .context("computing graph structure comparison")?;
 
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化图结构对比报告")?
+            serde_json::to_string_pretty(&report).context("serializing graph structure comparison report")?
         );
     } else {
         print_human(&report);
@@ -64,7 +64,7 @@ pub fn run(args: GraphEquivRunArgs) -> Result<()> {
 
 fn scope_label(scope: &[String]) -> String {
     if scope.is_empty() {
-        "<整图>".to_string()
+        "<whole graph>".to_string()
     } else {
         scope.join(", ")
     }
@@ -75,15 +75,15 @@ fn fam(counts: &SideNodeCounts, family: &str) -> usize {
 }
 
 fn print_human(report: &GraphEquivReport) {
-    println!("仅比较结构和名称；未验证业务行为等价，不能作为迁移验收。");
+    println!("compares structure and names only; business-behaviour equivalence is NOT verified and this is not migration acceptance.");
     let n = &report.nodes;
     let m = &report.metrics;
-    println!("Graphity 图结构对比 (schema v{})", report.schema_version);
-    println!("源切片: {}", scope_label(&report.source_scope));
-    println!("目标切片: {}", scope_label(&report.target_scope));
+    println!("Graphity graph structure comparison (schema v{})", report.schema_version);
+    println!("source slice: {}", scope_label(&report.source_scope));
+    println!("target slice: {}", scope_label(&report.target_scope));
     println!();
     println!(
-        "节点  源 {} (callable {} / type {})  ·  目标 {} (callable {} / type {})",
+        "nodes   source {} (callable {} / type {})  ·  target {} (callable {} / type {})",
         n.source.total,
         fam(&n.source, "callable"),
         fam(&n.source, "type"),
@@ -92,12 +92,12 @@ fn print_human(report: &GraphEquivReport) {
         fam(&n.target, "type"),
     );
     println!(
-        "内部边  源 {}  ·  目标 {}",
+        "internal edges  source {}  ·  target {}",
         m.edge_internal_source, m.edge_internal_target,
     );
     let names = &report.names;
     println!(
-        "名称  源去重 {} · 目标去重 {} · 同名匹配 {} · 缺失 {} · 目标独有 {} · 覆盖率 {:.1}%",
+        "names  source dedup {} · target dedup {} · matched {} · missing {} · target-only {} · coverage {:.1}%",
         names.source_distinct,
         names.target_distinct,
         names.ported,
@@ -117,7 +117,7 @@ fn print_human(report: &GraphEquivReport) {
     kinds.dedup();
     if !kinds.is_empty() {
         println!();
-        println!("== 节点种类分布 (源 / 目标) ==");
+        println!("== node kind distribution (source / target) ==");
         for k in kinds {
             let s = n.source.by_kind.get(k).copied().unwrap_or(0);
             let t = n.target.by_kind.get(k).copied().unwrap_or(0);
@@ -137,7 +137,7 @@ fn print_human(report: &GraphEquivReport) {
     ekinds.dedup();
     if !ekinds.is_empty() {
         println!();
-        println!("== 内部边分布 (源 / 目标) ==");
+        println!("== internal edge distribution (source / target) ==");
         for k in ekinds {
             let s = e.source.by_kind.get(k).copied().unwrap_or(0);
             let t = e.target.by_kind.get(k).copied().unwrap_or(0);
@@ -150,7 +150,7 @@ fn print_human(report: &GraphEquivReport) {
     if tbl.source_tables > 0 || tbl.target_tables > 0 {
         println!();
         println!(
-            "== 数据契约(表结构)证据 — 表 源 {} / 目标 {}，匹配 {}，列覆盖率 {:.1}% ==",
+            "== data-contract (table schema) evidence — tables source {} / target {}, matched {}, column coverage {:.1}% ==",
             tbl.source_tables,
             tbl.target_tables,
             tbl.matched_tables.len(),
@@ -158,7 +158,7 @@ fn print_human(report: &GraphEquivReport) {
         );
         for pt in &tbl.per_table {
             println!(
-                "  {:<24} 列 源 {} / 目标 {} · 匹配 {} · 覆盖 {:.0}%{}",
+                "  {:<24} columns source {} / target {} · matched {} · coverage {:.0}%{}",
                 pt.table,
                 pt.source_columns,
                 pt.target_columns,
@@ -167,28 +167,28 @@ fn print_human(report: &GraphEquivReport) {
                 if pt.missing_columns.is_empty() {
                     String::new()
                 } else {
-                    format!(" · 缺列: {}", pt.missing_columns.join(", "))
+                    format!(" · missing columns: {}", pt.missing_columns.join(", "))
                 },
             );
         }
         for t in &tbl.missing_tables {
-            println!("  - 缺表(源有目标无): {t}");
+            println!("  - missing tables (source only): {t}");
         }
         for t in &tbl.extra_tables {
-            println!("  + 目标独有表: {t}");
+            println!("  + target-only tables: {t}");
         }
     }
 
     if !names.missing_names.is_empty() {
         println!();
-        println!("== 缺失（源有·目标无）==");
+        println!("== missing (source has, target lacks) ==");
         for name in &names.missing_names {
             println!("- {name}");
         }
     }
     if !names.extra_names.is_empty() {
         println!();
-        println!("== 目标独有（源中无）==");
+        println!("== target-only (absent from source) ==");
         for name in &names.extra_names {
             println!("+ {name}");
         }

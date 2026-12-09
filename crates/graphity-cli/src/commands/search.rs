@@ -89,7 +89,7 @@ pub fn run(args: SearchRunArgs) -> Result<()> {
             let out_path = resolve_html_output(&args.repo_root, &args.output, &result)?;
             super::output::write_atomic(&out_path, &html)
                 .with_context(|| format!("writing HTML to {}", out_path.display()))?;
-            eprintln!("HTML 已生成: {}", out_path.display());
+            eprintln!("HTML written to: {}", out_path.display());
         }
         SearchFormat::Mermaid => {
             let mermaid = render_search_mermaid(&result);
@@ -165,7 +165,7 @@ fn write_or_stdout(
         Some(path) => {
             super::output::write_atomic(path, contents)
                 .with_context(|| format!("writing output to {}", path.display()))?;
-            eprintln!("已写入: {}", path.display());
+            eprintln!("written to: {}", path.display());
         }
         None => {
             print!("{contents}");
@@ -352,45 +352,45 @@ fn content_token_line(query: &str, structural: &[String]) -> Option<String> {
     if !adds_new {
         return None;
     }
-    Some(format!("内容层分词: {}", content.join(", ")))
+    Some(format!("content-layer tokens: {}", content.join(", ")))
 }
 
 fn print_human(r: &SearchResult) {
     println!("Graphity search");
-    println!("查询: {}", r.query);
+    println!("query: {}", r.query);
     if !r.tokens.is_empty() {
-        println!("分词: {}", r.tokens.join(", "));
+        println!("tokens: {}", r.tokens.join(", "));
         if let Some(line) = content_token_line(&r.query, &r.tokens) {
             println!("{line}");
         }
     }
     println!();
     if r.matches.is_empty() {
-        println!("(无命中)");
+        println!("(no matches)");
     } else {
-        println!("== 命中 ({}) ==", r.matches.len());
+        println!("== hits ({}) ==", r.matches.len());
         for (i, m) in r.matches.iter().enumerate() {
             let line = match m.line_range {
                 Some((s, e)) => format!(":{s}-{e}"),
                 None => String::new(),
             };
             let path = m.path.clone().unwrap_or_default();
-            println!("[{:>3}] {} ({})  分数={}", i + 1, m.label, m.kind, m.score);
+            println!("[{:>3}] {} ({})  score={}", i + 1, m.label, m.kind, m.score);
             println!("      id: {}", m.id);
             if !path.is_empty() {
-                println!("      路径: {path}{line}");
+                println!("      path: {path}{line}");
             }
             if let Some(src) = &m.source {
-                println!("      来源: {src}");
+                println!("      source: {src}");
             }
             if let Some(role) = &m.framework_role {
-                println!("      框架角色: {role}");
+                println!("      framework role: {role}");
             }
             if let Some(snippet) = &m.snippet {
-                println!("      片段: {snippet}");
+                println!("      snippet: {snippet}");
             }
             if !m.match_reasons.is_empty() {
-                println!("      命中原因:");
+                println!("      match reasons:");
                 for reason in &m.match_reasons {
                     println!("        - {reason}");
                 }
@@ -400,7 +400,7 @@ fn print_human(r: &SearchResult) {
     if !r.subgraph.nodes.is_empty() || !r.subgraph.edges.is_empty() {
         println!();
         println!(
-            "== 子图 (节点 {} / 边 {}) ==",
+            "== subgraph (nodes {} / edges {}) ==",
             r.subgraph.nodes.len(),
             r.subgraph.edges.len()
         );
@@ -415,7 +415,7 @@ fn print_human(r: &SearchResult) {
     }
     if !r.graph_commands.is_empty() {
         println!();
-        println!("可视化命令:");
+        println!("visualization commands:");
         for cmd in &r.graph_commands {
             println!("  $ {cmd}");
         }
@@ -609,7 +609,7 @@ mod tests {
         // `totalCents` is one structural token but the content layer searches
         // for `total` + `cents`; the extra line must make that explicit.
         let line = content_token_line("totalCents", &["totalcents".to_string()]);
-        assert_eq!(line, Some("内容层分词: total, cents".to_string()));
+        assert_eq!(line, Some("content-layer tokens: total, cents".to_string()));
     }
 
     #[test]
@@ -627,19 +627,19 @@ mod tests {
     #[test]
     fn render_warnings_block_lists_each_warning_with_header_and_dash() {
         let block = render_warnings_block(&[
-            "warn: 节点 X 的出边质量查询失败：sqlite locked".to_string(),
-            "warn: 节点 Y 的邻接查询失败：io error".to_string(),
+            "warn: outbound-quality lookup for node X failed: sqlite locked".to_string(),
+            "warn: adjacency lookup for node Y failed: io error".to_string(),
         ]);
         assert!(
             block.contains("== Warnings =="),
             "expected `== Warnings ==` header, got: {block}",
         );
         assert!(
-            block.contains("- warn: 节点 X 的出边质量查询失败"),
+            block.contains("- warn: outbound-quality lookup for node X failed"),
             "expected first warning rendered with dash, got: {block}",
         );
         assert!(
-            block.contains("- warn: 节点 Y 的邻接查询失败"),
+            block.contains("- warn: adjacency lookup for node Y failed"),
             "expected second warning rendered with dash, got: {block}",
         );
         assert!(
