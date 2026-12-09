@@ -29,7 +29,7 @@ fn bundles_and_restored_homes_are_owner_only() {
     let bundle = root.path().join("bundle");
     std::fs::create_dir_all(root.path()).unwrap();
     let registry = Registry::open_read_only(home.join("registry.sqlite")).unwrap();
-    backup_workspace(&registry, &ws_id, &bundle).unwrap();
+    backup_workspace(&registry, &ws_id, &bundle, None).unwrap();
 
     assert_eq!(mode(&bundle) & 0o777, 0o700, "bundle dir is 0700");
     assert_eq!(mode(&bundle.join("manifest.json")) & 0o777, 0o600);
@@ -37,7 +37,7 @@ fn bundles_and_restored_homes_are_owner_only() {
     assert_eq!(mode(&bundle.join("graph.sqlite")) & 0o777, 0o600);
 
     let restored = root.path().join("restored");
-    restore_workspace_backup(&bundle, &restored).unwrap();
+    restore_workspace_backup(&bundle, &restored, None).unwrap();
     assert_eq!(mode(&restored) & 0o777, 0o700, "restored home is 0700");
     assert_eq!(mode(&restored.join("registry.sqlite")) & 0o777, 0o600);
     let graph = restored
@@ -53,7 +53,7 @@ fn restore_refuses_a_symlinked_destination() {
     let (home, ws_id) = setup(root.path(), "link");
     let bundle = root.path().join("bundle");
     let registry = Registry::open_read_only(home.join("registry.sqlite")).unwrap();
-    backup_workspace(&registry, &ws_id, &bundle).unwrap();
+    backup_workspace(&registry, &ws_id, &bundle, None).unwrap();
 
     let real_dir = root.path().join("real-dir");
     std::fs::create_dir_all(&real_dir).unwrap();
@@ -61,7 +61,7 @@ fn restore_refuses_a_symlinked_destination() {
     std::os::unix::fs::symlink(&real_dir, &link).unwrap();
 
     assert!(
-        restore_workspace_backup(&bundle, &link).is_err(),
+        restore_workspace_backup(&bundle, &link, None).is_err(),
         "restoring through a symlink destination must fail closed"
     );
     let inside: Vec<_> = std::fs::read_dir(&real_dir).unwrap().collect();
@@ -74,7 +74,7 @@ fn restore_rejects_a_manifest_whose_workspace_id_would_traverse() {
     let (home, ws_id) = setup(root.path(), "trav");
     let bundle = root.path().join("bundle");
     let registry = Registry::open_read_only(home.join("registry.sqlite")).unwrap();
-    backup_workspace(&registry, &ws_id, &bundle).unwrap();
+    backup_workspace(&registry, &ws_id, &bundle, None).unwrap();
 
     // Hand-craft a manifest whose identity field is a traversal path; the
     // structural validation must reject it before any filesystem work.
@@ -89,6 +89,6 @@ fn restore_rejects_a_manifest_whose_workspace_id_would_traverse() {
     )
     .unwrap();
     let dest = root.path().join("escape");
-    assert!(restore_workspace_backup(&forged, &dest).is_err());
+    assert!(restore_workspace_backup(&forged, &dest, None).is_err());
     assert!(!dest.exists(), "a forged manifest must not create a home");
 }

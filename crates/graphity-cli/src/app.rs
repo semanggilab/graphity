@@ -539,6 +539,11 @@ struct BackupArgs {
     /// removed only when they carry a valid manifest for this workspace.
     #[arg(long)]
     retention: Option<usize>,
+    /// Encrypt the bundle at rest (manifest v2): the passphrase is read from
+    /// this environment variable; only age ciphertext stays on disk. Secrets
+    /// are never accepted on argv, where process listings would leak them.
+    #[arg(long, value_name = "VAR")]
+    passphrase_env: Option<String>,
     destination: PathBuf,
 }
 
@@ -546,6 +551,23 @@ struct BackupArgs {
 struct RestoreArgs {
     bundle: PathBuf,
     destination: PathBuf,
+    /// Passphrase source for an encrypted bundle (same variable given to
+    /// `graphity backup --passphrase-env`). Plain bundles must omit it.
+    #[arg(long, value_name = "VAR")]
+    passphrase_env: Option<String>,
+}
+
+/// Resolve the optional backup passphrase from an environment variable.
+fn backup_passphrase(var: Option<&str>) -> anyhow::Result<Option<String>> {
+    let Some(var) = var else {
+        return Ok(None);
+    };
+    let value = std::env::var(var)
+        .map_err(|_| anyhow::anyhow!("environment variable {var} is not set (passphrase source)"))?;
+    if value.is_empty() {
+        anyhow::bail!("environment variable {var} is empty");
+    }
+    Ok(Some(value))
 }
 
 #[derive(Debug, clap::Args)]
@@ -2104,7 +2126,8 @@ fn dispatch(cli: Cli) -> Result<u8> {
         Commands::Backup(args) => {
             let registry_path = match args.registry { Some(path) => path, None => commands::ingest::default_registry()? };
             let registry = graphity_store::registry::Registry::open_read_only(&registry_path)?;
-            graphity_store::backup::backup_workspace(&registry, &args.workspace, &args.destination)?;
+            let passphrase = backup_passphrase(args.passphrase_env.as_deref())?;
+            graphity_store::backup::backup_workspace(&registry, &args.workspace, &args.destination, passphrase.as_deref())?;
             println!("Backup created at {}", args.destination.display());
             if let Some(keep) = args.retention {
                 let workspace = registry.resolve_workspace(&args.workspace)?;
@@ -2116,7 +2139,8 @@ fn dispatch(cli: Cli) -> Result<u8> {
             Ok(exit_code::EXIT_SUCCESS)
         },
         Commands::Restore(args) => {
-            graphity_store::backup::restore_workspace_backup(&args.bundle, &args.destination)?;
+            let passphrase = backup_passphrase(args.passphrase_env.as_deref())?;
+            graphity_store::backup::restore_workspace_backup(&args.bundle, &args.destination, passphrase.as_deref())?;
             println!("Restored to {}; check source freshness before use", args.destination.display());
             Ok(exit_code::EXIT_SUCCESS)
         },

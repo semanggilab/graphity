@@ -245,9 +245,9 @@ fn snapshots_survive_backup_and_restore() {
     s.snapshot_create(&source.id, "base", None).unwrap();
     drop(s);
     let bundle = out.path().join("b");
-    backup_workspace(&reg, "one", &bundle).unwrap();
+    backup_workspace(&reg, "one", &bundle, None).unwrap();
     let restored = out.path().join("r");
-    restore_workspace_backup(&bundle, &restored).unwrap();
+    restore_workspace_backup(&bundle, &restored, None).unwrap();
     let rr = Registry::open_read_only(restored.join("registry.sqlite")).unwrap();
     let rs = Store::open(rr.workspace_db_path_checked(&ws).unwrap()).unwrap();
     assert_eq!(rs.snapshot_list(None).unwrap().len(), 1);

@@ -1,11 +1,12 @@
 //! Workspace-scoped SQLite snapshots and restore into a new, private home.
 use crate::registry::Registry;
+use age::{Decryptor, Encryptor};
 use anyhow::{bail, Context, Result};
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 
 #[derive(Serialize, Deserialize)]
@@ -43,6 +44,50 @@ fn private_mode(path: &Path) -> Result<()> {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     }
+    Ok(())
+}
+fn validate_passphrase(pass: &str) -> Result<()> {
+    if pass.is_empty() {
+        bail!("passphrase must not be empty");
+    }
+    if pass.len() > 1024 {
+        bail!("passphrase exceeds 1024 bytes");
+    }
+    Ok(())
+}
+fn secret(pass: &str) -> age::secrecy::SecretString {
+    age::secrecy::SecretString::from(pass.to_string())
+}
+/// Encrypt one plaintext bundle file into an owner-only age file. The caller
+/// removes the plaintext afterwards; hashes are computed before that.
+fn encrypt_file(source: &Path, target: &Path, pass: &str) -> Result<()> {
+    let mut input = File::open(source)?;
+    let encryptor = Encryptor::with_user_passphrase(secret(pass));
+    let mut output = encryptor.wrap_output(private_file(target)?)?;
+    std::io::copy(&mut input, &mut output)?;
+    let finished = output.finish()?;
+    finished.sync_all()?;
+    Ok(())
+}
+/// Decrypt one encrypted bundle file into an owner-only plaintext target.
+/// The manifest checksum covers the plaintext, so the caller re-hashes.
+fn decrypt_file(source: &Path, target: &Path, pass: &str) -> Result<()> {
+    let input = File::open(source)?;
+    let decryptor =
+        Decryptor::new_buffered(BufReader::new(input)).context("invalid encrypted backup")?;
+    if !decryptor.is_scrypt() {
+        bail!("encrypted backup does not use a passphrase");
+    }
+    let identity = age::scrypt::Identity::new(secret(pass));
+    let plaintext = decryptor
+        .decrypt(std::iter::once(&identity as &dyn age::Identity))
+        .context("backup decryption failed; is the passphrase correct?")?;
+    let mut output = private_file(target)?;
+    let copied = std::io::copy(&mut plaintext.take(4 * 1024 * 1024 * 1024 + 1), &mut output)?;
+    if copied > 4 * 1024 * 1024 * 1024 {
+        bail!("backup file exceeds size limit");
+    }
+    output.sync_all()?;
     Ok(())
 }
 fn regular(path: &Path) -> Result<()> {
@@ -160,8 +205,16 @@ fn create_private_destination(path: &Path) -> Result<PathBuf> {
 }
 /// Create a new bundle while both the registry and workspace graph are writer-locked.
 /// Source files and other workspaces are never copied.
-pub fn backup_workspace(registry: &Registry, selector: &str, destination: &Path) -> Result<()> {
+pub fn backup_workspace(
+    registry: &Registry,
+    selector: &str,
+    destination: &Path,
+    passphrase: Option<&str>,
+) -> Result<()> {
     let ws = registry.resolve_workspace(selector)?;
+    if let Some(pass) = passphrase {
+        validate_passphrase(pass)?;
+    }
     let graph_path = registry.workspace_db_path_checked(&ws)?;
     if !graph_path.is_file() {
         bail!("workspace graph does not exist");
@@ -229,11 +282,24 @@ pub fn backup_workspace(registry: &Registry, selector: &str, destination: &Path)
             bail!("registry changed while taking backup");
         }
         drop(saved_registry);
+        let registry_sha256 = hash(&registry_copy)?;
+        let graph_sha256 = hash(&graph_copy)?;
+        let encrypted = passphrase.is_some();
+        if let Some(pass) = passphrase {
+            // IP path "backups/dumps": only ciphertext remains at rest. The
+            // plaintext files are hashed above, then encrypted and removed.
+            encrypt_file(&registry_copy, &dest.join("registry.sqlite.age"), pass)?;
+            encrypt_file(&graph_copy, &dest.join("graph.sqlite.age"), pass)?;
+            fs::remove_file(&registry_copy)?;
+            fs::remove_file(&graph_copy)?;
+        }
         let manifest = Manifest {
-            version: 1,
+            // Manifest version 2 marks an encrypted bundle; the checksums
+            // still cover the plaintext so a restore verifies what it decrypts.
+            version: if encrypted { 2 } else { 1 },
             workspace_id: locked_id,
-            registry_sha256: hash(&registry_copy)?,
-            graph_sha256: hash(&graph_copy)?,
+            registry_sha256,
+            graph_sha256,
         };
         let mut output = private_file(&dest.join("manifest.json"))?;
         output.write_all(&serde_json::to_vec(&manifest)?)?;
@@ -262,7 +328,13 @@ pub fn backup_workspace(registry: &Registry, selector: &str, destination: &Path)
     operation
 }
 /// Restore only into a newly created directory. Never overwrites an existing home.
-pub fn restore_workspace_backup(bundle: &Path, destination: &Path) -> Result<()> {
+/// Encrypted (manifest v2) bundles require the passphrase; plain (v1) bundles
+/// reject one so a stray flag cannot mask a tampered bundle.
+pub fn restore_workspace_backup(
+    bundle: &Path,
+    destination: &Path,
+    passphrase: Option<&str>,
+) -> Result<()> {
     let meta = fs::symlink_metadata(bundle)?;
     if !meta.is_dir() || meta.file_type().is_symlink() {
         bail!("invalid backup directory");
@@ -280,8 +352,7 @@ pub fn restore_workspace_backup(bundle: &Path, destination: &Path) -> Result<()>
         bail!("invalid manifest");
     }
     let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
-    if manifest.version != 1
-        || manifest.workspace_id.len() != 36
+    if manifest.workspace_id.len() != 36
         || !manifest
             .workspace_id
             .bytes()
@@ -289,6 +360,38 @@ pub fn restore_workspace_backup(bundle: &Path, destination: &Path) -> Result<()>
     {
         bail!("invalid backup manifest");
     }
+    match (manifest.version, passphrase) {
+        (1, None) => restore_plain(bundle, destination, manifest),
+        (1, Some(_)) => bail!("this backup is not encrypted; restore it without a passphrase"),
+        (2, Some(pass)) => restore_encrypted(bundle, destination, manifest, pass),
+        (2, None) => bail!("backup is encrypted at rest; restore requires the passphrase"),
+        _ => bail!("invalid backup manifest"),
+    }
+}
+fn record_restore_audit(dest: &Path, bundle: &Path) {
+    // T3.03: the restored home carries its own restore audit record.
+    // Legacy bundles (pre-013) have no audit table; the event is skipped
+    // rather than failing an otherwise verified restore.
+    if let Ok(conn) = Connection::open_with_flags(
+        dest.join("registry.sqlite"),
+        OpenFlags::SQLITE_OPEN_READ_WRITE,
+    ) {
+        let audited: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='audit_event')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap_or(false);
+        if audited {
+            let _ = conn.execute(
+                "INSERT INTO audit_event (action, target, outcome) VALUES ('restore', ?1, 'ok')",
+                [bundle.display().to_string()],
+            );
+        }
+    }
+}
+fn restore_plain(bundle: &Path, destination: &Path, manifest: Manifest) -> Result<()> {
     let registry = bundle.join("registry.sqlite");
     let graph = bundle.join("graph.sqlite");
     no_sidecars(&registry)?;
@@ -344,27 +447,68 @@ pub fn restore_workspace_backup(bundle: &Path, destination: &Path) -> Result<()>
     if operation.is_err() {
         let _ = fs::remove_dir_all(&dest);
     } else {
-        // T3.03: the restored home carries its own restore audit record.
-        // Legacy bundles (pre-013) have no audit table; the event is skipped
-        // rather than failing an otherwise verified restore.
-        if let Ok(conn) = Connection::open_with_flags(
-            dest.join("registry.sqlite"),
-            OpenFlags::SQLITE_OPEN_READ_WRITE,
-        ) {
-            let audited: bool = conn
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='audit_event')",
-                    [],
-                    |r| r.get(0),
-                )
-                .unwrap_or(false);
-            if audited {
-                let _ = conn.execute(
-                    "INSERT INTO audit_event (action, target, outcome) VALUES ('restore', ?1, 'ok')",
-                    [bundle.display().to_string()],
-                );
+        record_restore_audit(&dest, bundle);
+    }
+    operation
+}
+
+/// Restore a manifest-v2 bundle: decrypt both databases into the new home,
+/// then verify plaintext checksums, SQLite integrity, schema and registry
+/// metadata exactly like a plain restore. A failure leaves no destination.
+fn restore_encrypted(
+    bundle: &Path,
+    destination: &Path,
+    manifest: Manifest,
+    pass: &str,
+) -> Result<()> {
+    validate_passphrase(pass)?;
+    let encrypted_registry = bundle.join("registry.sqlite.age");
+    let encrypted_graph = bundle.join("graph.sqlite.age");
+    for path in [&encrypted_registry, &encrypted_graph] {
+        regular(path)?;
+        no_sidecars(path)?;
+    }
+    let dest = create_private_destination(destination)?;
+    let operation = (|| -> Result<()> {
+        let workspace_root = dest.join("workspaces");
+        private_dir(&workspace_root)?;
+        let workspace_dir = workspace_root.join(&manifest.workspace_id);
+        private_dir(&workspace_dir)?;
+        for (source, target, expected) in [
+            (
+                &encrypted_registry,
+                dest.join("registry.sqlite"),
+                &manifest.registry_sha256,
+            ),
+            (
+                &encrypted_graph,
+                workspace_dir.join("graph.sqlite"),
+                &manifest.graph_sha256,
+            ),
+        ] {
+            decrypt_file(source, &target, pass)?;
+            if hash(&target)? != *expected {
+                bail!("backup changed during restore");
             }
         }
+        integrity(&dest.join("registry.sqlite"))?;
+        integrity(&workspace_dir.join("graph.sqlite"))?;
+        graph_schema(&workspace_dir.join("graph.sqlite"))?;
+        let source_registry = Registry::open_read_only(dest.join("registry.sqlite"))?;
+        let workspaces = source_registry.list_workspaces()?;
+        if workspaces.len() != 1
+            || workspaces[0].id != manifest.workspace_id
+            || workspaces[0].db_path != format!("workspaces/{}/graph.sqlite", manifest.workspace_id)
+        {
+            bail!("invalid workspace metadata");
+        }
+        drop(source_registry);
+        Ok(())
+    })();
+    if operation.is_err() {
+        let _ = fs::remove_dir_all(&dest);
+    } else {
+        record_restore_audit(&dest, bundle);
     }
     operation
 }
@@ -402,11 +546,17 @@ pub fn apply_backup_retention(
         let Ok(manifest) = serde_json::from_slice::<Manifest>(&manifest_bytes) else {
             continue;
         };
-        if manifest.version != 1 || manifest.workspace_id != workspace_id {
+        if (manifest.version != 1 && manifest.version != 2) || manifest.workspace_id != workspace_id
+        {
             continue;
         }
-        // Only complete-looking bundles are retention candidates.
-        if !path.join("registry.sqlite").is_file() || !path.join("graph.sqlite").is_file() {
+        // Only complete-looking bundles are retention candidates; both the
+        // plain and the encrypted layout count.
+        let registry_stored =
+            path.join("registry.sqlite").is_file() || path.join("registry.sqlite.age").is_file();
+        let graph_stored =
+            path.join("graph.sqlite").is_file() || path.join("graph.sqlite.age").is_file();
+        if !registry_stored || !graph_stored {
             continue;
         }
         let mtime = entry

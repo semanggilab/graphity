@@ -81,11 +81,20 @@ With writers stopped where practical:
 ```sh
 graphity backup --workspace my-workspace /new/bundle-dir
 graphity restore /new/bundle-dir /new/home-dir
+
+# Encrypted at rest: passphrase from an environment variable, never argv.
+export GRAPHITY_BACKUP_PASSPHRASE='...'
+graphity backup --workspace my-workspace --passphrase-env GRAPHITY_BACKUP_PASSPHRASE /new/bundle-dir
+graphity restore /new/bundle-dir --passphrase-env GRAPHITY_BACKUP_PASSPHRASE /new/home-dir
 ```
 
 - The destination must not exist; the bundle is created with owner-only
   permissions. Backup takes SQLite writer locks and fails if it cannot get them.
   It excludes source files and other workspaces.
+- With `--passphrase-env`, the bundle stores only age ciphertext (scrypt +
+  ChaCha20-Poly1305) and no plaintext database; the restore re-verifies the
+  plaintext checksums after decryption, and a wrong passphrase leaves no
+  destination behind. Losing the passphrase loses the bundle.
 - Restore validates checksums, SQLite integrity, foreign keys and workspace
   identity, and never overwrites an existing directory or swaps the original.
   Checksums detect accidental change; they do not authenticate a bundle.

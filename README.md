@@ -374,6 +374,24 @@ it is created with owner-only permissions. Backup takes SQLite writer locks and
 fails if they cannot be acquired. It excludes source files and other workspaces.
 Treat the bundle as sensitive: permissions do not encrypt it.
 
+To encrypt a bundle at rest, add `--passphrase-env VAR` to `backup` (and the
+same flag to `restore`). The passphrase is read from that environment variable —
+never from argv, where process listings would leak it — and must be non-empty.
+An encrypted bundle (manifest version 2) stores only age ciphertext (scrypt key
+derivation, ChaCha20-Poly1305 authenticated encryption) with owner-only
+permissions; no plaintext database remains on disk. The manifest keeps checksums
+of the plaintext databases, so a restore verifies exactly what it decrypts, and
+a wrong or missing passphrase leaves no destination directory behind. Losing the
+passphrase makes the bundle unreadable — there is no recovery path. Plain
+bundles (manifest version 1) keep working unchanged and must be restored without
+the flag. Retention treats encrypted bundles like plain ones and only ever
+removes complete bundles of the same workspace.
+
+    export GRAPHITY_BACKUP_PASSPHRASE='...'
+    graphity backup --workspace my-workspace --passphrase-env GRAPHITY_BACKUP_PASSPHRASE /new/bundle-dir
+    graphity restore /new/bundle-dir --passphrase-env GRAPHITY_BACKUP_PASSPHRASE /new/home-dir
+
+
 Run `graphity restore <bundle-directory> <new-home-directory>` to restore to
 a separate, non-existing location. Restore validates checksums, SQLite integrity,
 foreign keys, and the workspace identity before copying. Checksums detect

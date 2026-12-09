@@ -26,10 +26,10 @@ fn backup_restores_one_workspace_and_refuses_tampering_and_overwrite() {
     let writer = rusqlite::Connection::open(registry.workspace_db_path(&ws)).unwrap();
     writer.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; UPDATE graph_state SET generation=42 WHERE id=1;").unwrap();
     let bundle = backups.path().join("bundle");
-    backup_workspace(&registry, "one", &bundle).unwrap();
-    assert!(backup_workspace(&registry, "one", &bundle).is_err());
+    backup_workspace(&registry, "one", &bundle, None).unwrap();
+    assert!(backup_workspace(&registry, "one", &bundle, None).is_err());
     let restored = backups.path().join("restored");
-    restore_workspace_backup(&bundle, &restored).unwrap();
+    restore_workspace_backup(&bundle, &restored, None).unwrap();
     let copy = Registry::open_read_only(restored.join("registry.sqlite")).unwrap();
     assert_eq!(copy.list_workspaces().unwrap().len(), 1);
     assert_eq!(copy.resolve_workspace("one").unwrap().id, ws.id);
@@ -67,9 +67,9 @@ fn backup_restores_one_workspace_and_refuses_tampering_and_overwrite() {
             0o700
         );
     }
-    assert!(restore_workspace_backup(&bundle, &restored).is_err());
+    assert!(restore_workspace_backup(&bundle, &restored, None).is_err());
     std::fs::write(bundle.join("graph.sqlite-wal"), b"unexpected").unwrap();
-    assert!(restore_workspace_backup(&bundle, &backups.path().join("sidecar")).is_err());
+    assert!(restore_workspace_backup(&bundle, &backups.path().join("sidecar"), None).is_err());
     std::fs::remove_file(bundle.join("graph.sqlite-wal")).unwrap();
     {
         use sha2::{Digest, Sha256};
@@ -83,11 +83,13 @@ fn backup_restores_one_workspace_and_refuses_tampering_and_overwrite() {
         manifest["graph_sha256"] =
             format!("{:x}", Sha256::digest(std::fs::read(&graph_path).unwrap())).into();
         std::fs::write(manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
-        assert!(restore_workspace_backup(&bundle, &backups.path().join("bad-schema")).is_err());
+        assert!(
+            restore_workspace_backup(&bundle, &backups.path().join("bad-schema"), None).is_err()
+        );
     }
     std::fs::write(bundle.join("graph.sqlite"), b"corrupted").unwrap();
     let invalid = backups.path().join("invalid");
-    assert!(restore_workspace_backup(&bundle, &invalid).is_err());
+    assert!(restore_workspace_backup(&bundle, &invalid, None).is_err());
     assert!(!invalid.exists());
 }
 
@@ -142,7 +144,7 @@ fn killed_uncommitted_writer_is_rolled_back_before_backup() {
         })
         .unwrap();
     assert_eq!(generation, 0);
-    backup_workspace(&registry, "crash", &root.path().join("after-crash")).unwrap();
+    backup_workspace(&registry, "crash", &root.path().join("after-crash"), None).unwrap();
 }
 
 #[test]
@@ -181,7 +183,7 @@ fn killed_committed_writer_preserves_committed_generation() {
         .unwrap();
     assert_eq!(generation, 99);
     let bundle = root.path().join("after-crash");
-    backup_workspace(&registry, "after", &bundle).unwrap();
+    backup_workspace(&registry, "after", &bundle, None).unwrap();
     let saved = rusqlite::Connection::open(bundle.join("graph.sqlite")).unwrap();
     let saved_generation: i64 = saved
         .query_row("SELECT generation FROM graph_state WHERE id=1", [], |r| {
@@ -205,9 +207,9 @@ fn previous_schema_can_be_backed_up_restored_and_migrated() {
         .unwrap();
     drop(db);
     let bundle = root.path().join("previous");
-    backup_workspace(&registry, "old", &bundle).unwrap();
+    backup_workspace(&registry, "old", &bundle, None).unwrap();
     let restored = root.path().join("restored-previous");
-    restore_workspace_backup(&bundle, &restored).unwrap();
+    restore_workspace_backup(&bundle, &restored, None).unwrap();
     let restored_registry = Registry::open_read_only(restored.join("registry.sqlite")).unwrap();
     let mut upgraded = Store::open(restored_registry.workspace_db_path(&ws)).unwrap();
     upgraded.migrate().unwrap();

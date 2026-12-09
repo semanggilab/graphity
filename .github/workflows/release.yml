@@ -28,6 +28,10 @@ jobs:
     # never execute untrusted PR code — this job only runs on owner tag
     # pushes, and the release script builds from the checkout.
     runs-on: ["self-hosted", "macOS", "ARM64"]
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
 
@@ -87,14 +91,40 @@ jobs:
           archive="$(ls graphity-*-macos-universal.tar.gz)"
           shasum -a 256 -c "$archive.sha256"
 
+      # IP matrix path "static binary": read-only nm/strings/otool evidence
+      # over the packaged binaries. Findings are published with the release.
+      - name: Static-binary audit evidence
+        run: |
+          mkdir -p reports/ip-audit
+          archive="$(ls dist/graphity-*-macos-universal.tar.gz)"
+          scripts/ip_binary_audit.sh "$archive" "reports/ip-audit/$(basename "${archive%.tar.gz}").txt"
+
+      # IP matrix path "build/publisher pipeline": SLSA build provenance for
+      # the exact package artefacts. Artifact signing stays gated on the
+      # owner's Developer ID credentials (GROUNDGRAPH_SIGN_IDENTITY) and is
+      # intentionally not replaced by this attestation.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/graphity-*-macos-universal.tar.gz
+
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal
           path: dist/graphity-*-macos-universal.tar.gz*
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ip-audit-macos
+          path: reports/ip-audit/
+
   build-linux:
     name: Linux ${{ matrix.arch }} (musl)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -186,14 +216,57 @@ jobs:
           archive="$(ls graphity-*-linux-${{ matrix.arch }}.tar.gz)"
           sha256sum -c "$archive.sha256"
 
+      - name: Static-binary audit evidence
+        run: |
+          mkdir -p reports/ip-audit
+          archive="$(ls dist/graphity-*-linux-${{ matrix.arch }}.tar.gz)"
+          scripts/ip_binary_audit.sh "$archive" "reports/ip-audit/$(basename "${archive%.tar.gz}").txt"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/graphity-*-linux-${{ matrix.arch }}.tar.gz
+
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
           path: dist/graphity-*-linux-${{ matrix.arch }}.tar.gz*
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ip-audit-linux-${{ matrix.arch }}
+          path: reports/ip-audit/
+
+  sbom:
+    name: CycloneDX SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned toolchain
+        run: rustup show
+
+      - name: Install cargo-cyclonedx
+        run: cargo install --locked cargo-cyclonedx
+
+      # IP matrix path "build/publisher pipeline": a standard-format SBOM
+      # resolved from the committed Cargo.lock, so the pinned dependency
+      # graph — not whatever the runner had cached — is what gets published.
+      - name: Generate CycloneDX SBOMs
+        run: |
+          cargo cyclonedx -f json --spec-version 1.5
+          mkdir -p reports/sbom
+          find . -name '*.cdx.json' -not -path './target/*' -exec mv {} reports/sbom/ \;
+          ls -la reports/sbom
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: reports/sbom/
+
   release:
     name: Publish GitHub Release
-    needs: [build-macos, build-linux]
+    needs: [build-macos, build-linux, sbom]
     # Only a real tag push creates a Release; workflow_dispatch is a dry run.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -210,6 +283,15 @@ jobs:
           merge-multiple: true
           path: dist
 
+      # upload-artifact strips each artifact's directory, so the SBOM and
+      # audit reports land flat in dist/ first; arrange them for upload.
+      - name: Arrange SBOM and audit reports
+        run: |
+          mkdir -p dist/sbom dist/ip-audit
+          mv dist/*.cdx.json dist/sbom/ 2>/dev/null || true
+          mv dist/ip-audit-*.txt dist/ip-audit/ 2>/dev/null || true
+          ls -la dist dist/sbom dist/ip-audit
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -218,5 +300,6 @@ jobs:
           ls -la dist/
           gh release create "${{ github.ref_name }}" \
             dist/*.tar.gz dist/*.sha256 \
+            dist/sbom/*.cdx.json dist/ip-audit/*.txt \
             --generate-notes \
             --title "Graphity ${{ github.ref_name }}"

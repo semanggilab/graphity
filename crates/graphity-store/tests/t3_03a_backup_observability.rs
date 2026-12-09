@@ -20,7 +20,7 @@ fn setup(root: &Path, slug: &str) -> (PathBuf, String) {
 
 fn backup(home: &Path, ws_id: &str, dest: &Path) {
     let registry = Registry::open_read_only(home.join("registry.sqlite")).unwrap();
-    backup_workspace(&registry, ws_id, dest).unwrap();
+    backup_workspace(&registry, ws_id, dest, None).unwrap();
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn backup_and_restore_are_audited_and_the_drill_detects_corruption() {
     // Drill step 1: restore into a fresh home; the restored home carries a
     // restore audit record and a working graph.
     let restored = root.path().join("restored");
-    restore_workspace_backup(&bundle, &restored).unwrap();
+    restore_workspace_backup(&bundle, &restored, None).unwrap();
     {
         let registry = Registry::open_read_only(restored.join("registry.sqlite")).unwrap();
         assert_eq!(registry.resolve_workspace("drill").unwrap().id, ws_id);
@@ -129,7 +129,7 @@ fn backup_and_restore_are_audited_and_the_drill_detects_corruption() {
     std::fs::write(corrupted.join("manifest.json"), manifest).unwrap();
     let denied = root.path().join("must-not-exist");
     assert!(
-        restore_workspace_backup(&corrupted, &denied).is_err(),
+        restore_workspace_backup(&corrupted, &denied, None).is_err(),
         "a corrupted bundle must be rejected"
     );
     assert!(
@@ -139,7 +139,7 @@ fn backup_and_restore_are_audited_and_the_drill_detects_corruption() {
 
     // Drill step 3: the intact bundle still restores after the failed attempt.
     let recovered = root.path().join("recovered");
-    restore_workspace_backup(&bundle, &recovered).unwrap();
+    restore_workspace_backup(&bundle, &recovered, None).unwrap();
     let registry = Registry::open_read_only(recovered.join("registry.sqlite")).unwrap();
     assert_eq!(registry.resolve_workspace(&ws_id).unwrap().slug, "drill");
 }
