@@ -1,6 +1,6 @@
-//! CLI e2e tests for `graphity candidate` 与 `graphity logic`。
+//! CLI e2e tests for `graphity candidate` and `graphity logic`.
 //!
-//! 使用 pixcraft_iap fixture，因为它附带 `business_logic.yaml` 候选。
+//! Uses the pixcraft_iap fixture because it ships `business_logic.yaml` candidates.
 
 use std::path::{Path, PathBuf};
 
@@ -59,17 +59,20 @@ fn candidate_list_shows_chinese_pending_review_items() {
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(
-        stdout.contains("Graphity 候选审阅清单"),
-        "缺少标题: {stdout}",
+        stdout.contains("Graphity candidate review list"),
+        "missing list header: {stdout}",
     );
-    assert!(stdout.contains("待审"), "缺少 待审 字样: {stdout}");
+    assert!(
+        stdout.contains("pending"),
+        "missing pending marker: {stdout}"
+    );
     assert!(
         stdout.contains("complete_purchase_unlocks_pro"),
-        "缺少 fixture 中的候选 id: {stdout}",
+        "missing fixture candidate id: {stdout}",
     );
     assert!(
-        stdout.contains("待确认问题"),
-        "应该呈现 open_questions: {stdout}",
+        stdout.contains("open questions"),
+        "should present open questions: {stdout}",
     );
 }
 
@@ -85,12 +88,21 @@ fn candidate_show_renders_full_chinese_detail() {
         .assert()
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
-    assert!(stdout.contains("候选:"), "缺少候选标题: {stdout}");
-    assert!(stdout.contains("业务描述:"), "缺少业务描述段落: {stdout}",);
-    assert!(stdout.contains("证据"), "缺少证据段落: {stdout}");
     assert!(
-        stdout.contains("待确认问题"),
-        "缺少待确认问题段落: {stdout}",
+        stdout.contains("candidate:"),
+        "missing candidate header: {stdout}"
+    );
+    assert!(
+        stdout.contains("business description:"),
+        "missing business description: {stdout}",
+    );
+    assert!(
+        stdout.contains("evidence"),
+        "missing evidence section: {stdout}"
+    );
+    assert!(
+        stdout.contains("open questions"),
+        "missing open questions section: {stdout}",
     );
 }
 
@@ -108,7 +120,7 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
             "restore_purchases_is_incomplete",
             "--needs-changes",
             "--note",
-            "先补单元测试",
+            "add unit tests first",
             "--reviewer",
             "qjs",
             "--answer",
@@ -116,7 +128,7 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
         ])
         .assert()
         .success()
-        .stdout(contains("状态 = needs_changes"));
+        .stdout(contains("state = needs_changes"));
 
     let yaml_path = tmp
         .path()
@@ -124,11 +136,11 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
     let yaml = std::fs::read_to_string(&yaml_path).unwrap();
     assert!(
         yaml.contains("status: needs_changes"),
-        "YAML 应该包含新的 status:\n{yaml}",
+        "YAML should contain the new status:\n{yaml}",
     );
     assert!(
-        yaml.contains("先补单元测试"),
-        "YAML 应该包含 reviewer note:\n{yaml}",
+        yaml.contains("add unit tests first"),
+        "YAML should contain the reviewer note:\n{yaml}",
     );
 
     let assert = Command::cargo_bin("graphity")
@@ -139,12 +151,12 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(
-        stdout.contains("状态: 需补充"),
-        "show 应该显示中文 需补充: {stdout}",
+        stdout.contains("state: needs changes"),
+        "show should display needs changes: {stdout}",
     );
     assert!(
-        stdout.contains("先补单元测试"),
-        "show 应该呈现 note: {stdout}"
+        stdout.contains("add unit tests first"),
+        "show should present the note: {stdout}"
     );
 }
 
@@ -162,7 +174,7 @@ fn candidate_review_requires_a_verdict_flag() {
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
     assert!(
         stderr.contains("--accept") && stderr.contains("--reject"),
-        "应该提示必须给出 verdict: {stderr}",
+        "should demand a verdict: {stderr}",
     );
 }
 
@@ -187,7 +199,7 @@ fn candidate_review_unknown_id_fails_with_helpful_message() {
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
     assert!(
         stderr.contains("no_such_candidate"),
-        "stderr 应该提到未知候选: {stderr}",
+        "stderr should mention the unknown candidate: {stderr}",
     );
 }
 
@@ -203,16 +215,16 @@ fn logic_reports_candidates_as_candidate_only_then_confirmed_link_after_review()
         .assert();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(
-        stdout.contains("Graphity 逻辑可信度报告"),
-        "缺少标题: {stdout}",
+        stdout.contains("Graphity logic confidence report"),
+        "missing list header: {stdout}",
     );
     assert!(
         stdout.contains("complete_purchase_unlocks_pro"),
-        "应该提及候选 id: {stdout}",
+        "should mention the candidate id: {stdout}",
     );
     assert!(
-        stdout.contains("AI 候选 (未审阅)") || stdout.contains("候选"),
-        "应该标注为 AI 候选: {stdout}",
+        stdout.contains("AI candidate (unreviewed)") || stdout.contains("candidate"),
+        "should be labelled AI candidate: {stdout}",
     );
 
     Command::cargo_bin("graphity")
@@ -224,7 +236,7 @@ fn logic_reports_candidates_as_candidate_only_then_confirmed_link_after_review()
             "complete_purchase_unlocks_pro",
             "--accept",
             "--note",
-            "确认",
+            "confirm",
         ])
         .assert()
         .success();
@@ -236,8 +248,8 @@ fn logic_reports_candidates_as_candidate_only_then_confirmed_link_after_review()
         .assert();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(
-        stdout.contains("已确认"),
-        "review 后 logic 报告应该出现 已确认 字样: {stdout}",
+        stdout.contains("confirmed"),
+        "logic report should show confirmed after review: {stdout}",
     );
 }
 
@@ -270,7 +282,7 @@ fn logic_only_risks_filters_out_confirmed_link() {
         let verdict = item["verdict"].as_str().unwrap();
         assert_ne!(
             verdict, "confirmed_link",
-            "--only-risks 不应包含 confirmed_link: {item:?}",
+            "--only-risks must not include confirmed_link: {item:?}",
         );
     }
 }

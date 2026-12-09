@@ -1,4 +1,4 @@
-//! P3 — `graphity logic` 输出业务逻辑可信度报告。
+//! P3 — `graphity logic` prints the business-logic confidence report.
 
 use std::path::Path;
 
@@ -28,7 +28,7 @@ pub fn run(repo_root: &Path, json: bool, only_risks: bool) -> Result<i32> {
                 | LogicConfidenceKind::MissingTest
         )
     }) {
-        // CLI 友好：存在硬风险 (stale/missing) 时返回 1，便于 CI 捕获。
+        // CLI-friendly: exit 1 when hard risks (stale/missing) exist so CI can catch them.
         1
     } else {
         0
@@ -43,10 +43,10 @@ fn print_human(report: &LogicConfidenceReport) {
         }
     }
     let s = &report.summary;
-    println!("Graphity 逻辑可信度报告");
-    println!("仓库: {}", report.repo_root);
+    println!("Graphity logic confidence report");
+    println!("repo: {}", report.repo_root);
     println!(
-        "汇总: 已确认 {} / 需复核 {} / 需补充 {} / 缺测试 {} / 缺文档 {} / 未关联 {} / 候选 {} / 已拒绝 {} / 未知 {}",
+        "summary: confirmed {} / needs review {} / needs changes {} / missing tests {} / missing docs {} / unlinked {} / candidates {} / rejected {} / unknown {}",
         s.confirmed_link,
         s.stale_link,
         s.needs_changes,
@@ -59,7 +59,7 @@ fn print_human(report: &LogicConfidenceReport) {
     );
     if report.items.is_empty() {
         println!();
-        println!("（无 requirement / 业务候选条目）");
+        println!("(no requirement / business-candidate entries)");
         return;
     }
     println!();
@@ -70,8 +70,8 @@ fn print_human(report: &LogicConfidenceReport) {
 
 fn print_item(index: usize, it: &LogicConfidenceItem) {
     let kind_label = match it.kind {
-        LogicConfidenceSource::Requirement => "需求",
-        LogicConfidenceSource::BusinessCandidate => "AI 候选",
+        LogicConfidenceSource::Requirement => "requirement",
+        LogicConfidenceSource::BusinessCandidate => "AI candidate",
     };
     let conf = it
         .confidence
@@ -81,18 +81,18 @@ fn print_item(index: usize, it: &LogicConfidenceItem) {
         "[{:>2}] {} [{}] {}",
         index, it.label_cn, kind_label, it.title
     );
-    println!("     id: {}  可信度: {}", it.id, conf);
+    println!("     id: {}  confidence: {}", it.id, conf);
     if let Some(p) = it.path.as_deref() {
-        println!("     文件: {p}");
+        println!("     file: {p}");
     }
     if !it.risks.is_empty() {
-        println!("     风险:");
+        println!("     risks:");
         for r in &it.risks {
             println!("       · {r}");
         }
     }
     if !it.issues.is_empty() {
-        println!("     问题:");
+        println!("     issues:");
         for issue in &it.issues {
             println!("       · {issue}");
         }

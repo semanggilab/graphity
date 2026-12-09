@@ -1,10 +1,10 @@
-//! P5: CLI 候选审阅闭环。
+//! P5: CLI candidate review loop.
 //!
-//! 三条入口：
-//! - `graphity candidate list`     列出待审 / 已审候选（中文输出，带编号）
-//! - `graphity candidate show <id>` 查看单个候选的完整业务描述、证据、风险、待确认问题
+//! Three entry points:
+//! - `graphity candidate list`     list pending / reviewed candidates (numbered)
+//! - `graphity candidate show <id>` show one candidate's full business description, evidence, risks, open questions
 //! - `graphity candidate review <id> --accept|--reject|--needs-changes|--pending [--note "..."] [--answer "Q…"]`
-//!   将审阅结果写回 `.groundgraph/candidates/business_logic.yaml`。
+//!   and write review verdicts back to `.groundgraph/candidates/business_logic.yaml`.
 
 use std::path::Path;
 
@@ -36,7 +36,7 @@ pub enum ListMode {
 
 pub fn run_list(repo_root: &Path, mode: ListMode, json: bool) -> Result<()> {
     let snapshot = list_for_review(repo_root)
-        .with_context(|| format!("加载候选 ({})", repo_root.display()))?;
+        .with_context(|| format!("loading candidates ({})", repo_root.display()))?;
     if json {
         print_json(&snapshot, mode)?;
     } else {
@@ -47,14 +47,14 @@ pub fn run_list(repo_root: &Path, mode: ListMode, json: bool) -> Result<()> {
 
 pub fn run_show(repo_root: &Path, candidate_id: &str, format: CandidateShowFormat) -> Result<i32> {
     let snapshot = list_for_review(repo_root)
-        .with_context(|| format!("加载候选 ({})", repo_root.display()))?;
+        .with_context(|| format!("loading candidates ({})", repo_root.display()))?;
     let candidate = snapshot
         .needs_review
         .iter()
         .chain(snapshot.already_reviewed.iter())
         .find(|c| c.id == candidate_id);
     let Some(c) = candidate else {
-        eprintln!("graphity: 找不到候选 `{candidate_id}`。");
+        eprintln!("graphity: candidate `{candidate_id}` not found.");
         return Ok(2);
     };
     match format {
@@ -170,12 +170,12 @@ pub fn run_review(repo_root: &Path, candidate_id: &str, args: ReviewArgs<'_>) ->
         reviewed_at: None,
     };
     let outcome = apply_review(repo_root, candidate_id, verdict)
-        .with_context(|| format!("写回审阅结果 ({})", candidate_id))?;
+        .with_context(|| format!("writing back review verdict ({})", candidate_id))?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&outcome)?);
     } else {
         println!(
-            "已记录审阅：候选 `{}` 状态 = {}（写入 {}）",
+            "review recorded: candidate `{}` state = {} (written to {})",
             outcome.candidate_id,
             outcome.status,
             outcome.path.display()
@@ -185,7 +185,7 @@ pub fn run_review(repo_root: &Path, candidate_id: &str, args: ReviewArgs<'_>) ->
 }
 
 // ---------------------------------------------------------------------------
-// 中文人类输出
+// Human-readable text output
 // ---------------------------------------------------------------------------
 
 fn print_human_list(snapshot: &CandidateListSnapshot, mode: ListMode) {
@@ -194,19 +194,19 @@ fn print_human_list(snapshot: &CandidateListSnapshot, mode: ListMode) {
             tracing::warn!("{w}");
         }
     }
-    println!("Graphity 候选审阅清单");
-    println!("文件: {}", snapshot.path.display());
+    println!("Graphity candidate review list");
+    println!("file: {}", snapshot.path.display());
     println!(
-        "状态: 待审 {} 条，已审 {} 条。",
+        "pending: {}, reviewed: {}.",
         snapshot.needs_review.len(),
         snapshot.already_reviewed.len()
     );
 
     if matches!(mode, ListMode::All | ListMode::Pending) {
         println!();
-        println!("== 待审 ({}) ==", snapshot.needs_review.len());
+        println!("== pending ({}) ==", snapshot.needs_review.len());
         if snapshot.needs_review.is_empty() {
-            println!("（无）");
+            println!("(none)");
         } else {
             for (i, c) in snapshot.needs_review.iter().enumerate() {
                 print_list_entry(i + 1, c);
@@ -216,9 +216,9 @@ fn print_human_list(snapshot: &CandidateListSnapshot, mode: ListMode) {
 
     if matches!(mode, ListMode::All) {
         println!();
-        println!("== 已审 ({}) ==", snapshot.already_reviewed.len());
+        println!("== reviewed ({}) ==", snapshot.already_reviewed.len());
         if snapshot.already_reviewed.is_empty() {
-            println!("（无）");
+            println!("(none)");
         } else {
             for (i, c) in snapshot.already_reviewed.iter().enumerate() {
                 print_list_entry(i + 1, c);
@@ -228,8 +228,8 @@ fn print_human_list(snapshot: &CandidateListSnapshot, mode: ListMode) {
 
     println!();
     println!(
-        "提示: `graphity candidate show <id>` 查看详情；\
-         `graphity candidate review <id> --accept|--reject|--needs-changes|--pending --note \"...\"` 写回审阅结果。"
+        "note: `graphity candidate show <id>` for details;\
+         `graphity candidate review <id> --accept|--reject|--needs-changes|--pending --note \"...\"` writes the verdict back."
     );
 }
 
@@ -241,7 +241,7 @@ fn print_list_entry(index: usize, c: &BusinessCandidate) {
     let status_label = status_label_cn(c);
     println!();
     println!("[{:>2}] {}  ({})", index, c.name, c.id);
-    println!("     状态: {}  可信度: {}", status_label, conf);
+    println!("     state: {}  confidence: {}", status_label, conf);
     if !c.description.trim().is_empty() {
         for line in c.description.lines().take(4) {
             let line = line.trim();
@@ -252,17 +252,17 @@ fn print_list_entry(index: usize, c: &BusinessCandidate) {
         }
     }
     if !c.risks.is_empty() {
-        println!("     风险:");
+        println!("     risks:");
         for r in &c.risks {
             println!("       · {}", truncate_for_terminal(r, 96));
         }
     }
     if let Some(rec) = c.recommendation.as_deref() {
-        println!("     建议: {}", truncate_for_terminal(rec, 96));
+        println!("     suggestion: {}", truncate_for_terminal(rec, 96));
     }
     let pending = c.pending_open_questions();
     if !pending.is_empty() {
-        println!("     待确认问题 ({}):", pending.len());
+        println!("     open questions ({}):", pending.len());
         for q in pending {
             println!("       ? {}", truncate_for_terminal(q, 96));
         }
@@ -276,19 +276,19 @@ fn print_list_entry(index: usize, c: &BusinessCandidate) {
             bits.push(format!("at {t}"));
         }
         if !bits.is_empty() {
-            println!("     审阅: {}", bits.join("，"));
+            println!("     review: {}", bits.join(", "));
         }
         if let Some(n) = review.note.as_deref() {
-            println!("     备注: {}", truncate_for_terminal(n, 100));
+            println!("     note: {}", truncate_for_terminal(n, 100));
         }
     }
 }
 
 fn print_human_show(c: &BusinessCandidate) {
-    println!("候选: {}", c.name);
+    println!("candidate: {}", c.name);
     println!("ID: {}", c.id);
     println!(
-        "状态: {}  可信度: {}",
+        "state: {}  confidence: {}",
         status_label_cn(c),
         c.confidence
             .map(|v| format!("{:.2}", v))
@@ -296,52 +296,52 @@ fn print_human_show(c: &BusinessCandidate) {
     );
     if !c.description.trim().is_empty() {
         println!();
-        println!("业务描述:");
+        println!("business description:");
         for line in c.description.lines() {
             println!("  {line}");
         }
     }
     if !c.evidence.is_empty() {
         println!();
-        println!("证据 ({}):", c.evidence.len());
+        println!("evidence ({}):", c.evidence.len());
         for e in &c.evidence {
             println!("  · {e}");
         }
     }
     if !c.risks.is_empty() {
         println!();
-        println!("风险 ({}):", c.risks.len());
+        println!("risks ({}):", c.risks.len());
         for r in &c.risks {
             println!("  · {r}");
         }
     }
     if let Some(rec) = c.recommendation.as_deref() {
         println!();
-        println!("建议: {rec}");
+        println!("suggestion: {rec}");
     }
     let pending = c.pending_open_questions();
     if !pending.is_empty() {
         println!();
-        println!("待确认问题 ({}):", pending.len());
+        println!("open questions ({}):", pending.len());
         for (i, q) in pending.iter().enumerate() {
             println!("  {}. {}", i + 1, q);
         }
     }
     if let Some(review) = c.review.as_ref() {
         println!();
-        println!("最近一次审阅:");
-        println!("  状态: {}", review.status);
+        println!("latest review:");
+        println!("  state: {}", review.status);
         if let Some(r) = review.reviewer.as_deref() {
-            println!("  审阅人: {r}");
+            println!("  reviewer: {r}");
         }
         if let Some(t) = review.reviewed_at.as_deref() {
-            println!("  时间: {t}");
+            println!("  time: {t}");
         }
         if let Some(n) = review.note.as_deref() {
-            println!("  备注: {n}");
+            println!("  note: {n}");
         }
         if !review.answered_questions.is_empty() {
-            println!("  已回答:");
+            println!("  answered:");
             for q in &review.answered_questions {
                 println!("    · {q}");
             }
@@ -349,18 +349,18 @@ fn print_human_show(c: &BusinessCandidate) {
     }
     println!();
     println!(
-        "动作: `graphity candidate review {} --accept|--reject|--needs-changes|--pending --note \"...\"`",
+        "action: `graphity candidate review {} --accept|--reject|--needs-changes|--pending --note \"...\"`",
         c.id
     );
 }
 
 fn status_label_cn(c: &BusinessCandidate) -> String {
     match c.review_status() {
-        Some(ReviewStatus::Accepted) => "已接受".into(),
-        Some(ReviewStatus::Rejected) => "已拒绝".into(),
-        Some(ReviewStatus::NeedsChanges) => "需补充".into(),
-        Some(ReviewStatus::Pending) => "待定".into(),
-        None => "AI 候选 (未审阅)".into(),
+        Some(ReviewStatus::Accepted) => "accepted".into(),
+        Some(ReviewStatus::Rejected) => "rejected".into(),
+        Some(ReviewStatus::NeedsChanges) => "needs changes".into(),
+        Some(ReviewStatus::Pending) => "pending".into(),
+        None => "AI candidate (unreviewed)".into(),
     }
 }
 
@@ -401,10 +401,10 @@ fn print_json(snapshot: &CandidateListSnapshot, mode: ListMode) -> Result<()> {
             id: &c.id,
             name: &c.name,
             status_cn: match c.review_status() {
-                Some(ReviewStatus::Accepted) => "已接受".into(),
-                Some(ReviewStatus::Rejected) => "已拒绝".into(),
-                Some(ReviewStatus::NeedsChanges) => "需补充".into(),
-                Some(ReviewStatus::Pending) => "待定".into(),
+                Some(ReviewStatus::Accepted) => "accepted".into(),
+                Some(ReviewStatus::Rejected) => "rejected".into(),
+                Some(ReviewStatus::NeedsChanges) => "needs changes".into(),
+                Some(ReviewStatus::Pending) => "pending".into(),
                 None => "ai_proposed".into(),
             },
             confidence: c.confidence.map(|v| v.get()),
@@ -447,7 +447,7 @@ mod mermaid_tests {
         let mut c = BusinessCandidate {
             id: id.into(),
             name: name.into(),
-            description: format!("{name} 的简短描述"),
+            description: format!("short description of {name}"),
             evidence: evidence.iter().map(|s| s.to_string()).collect(),
             confidence: Some(graphity_core::Confidence::new(0.82)),
             status: "proposed".into(),
