@@ -10,6 +10,7 @@ The product specification (requirements, architecture, task ledger) is owner-con
 |---|---|
 | [graphity-overview.md](graphity-overview.md) | What Graphity is and how the pieces fit together |
 | [graphity-workspace.md](graphity-workspace.md) | Workspace, project and source onboarding |
+| [graphity-ingest.md](graphity-ingest.md) | Ingest internals: incremental delta planning, parallel extraction, chunked commits, concurrency knobs and failure semantics |
 | [environment.md](environment.md) | Environment variables |
 | [cli-exit-codes.md](cli-exit-codes.md) **(zh)** | CLI exit code contract |
 

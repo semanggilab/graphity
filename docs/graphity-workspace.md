@@ -28,6 +28,12 @@ and supported code files into source-scoped structural symbols. Code extraction 
 tree-sitter and never runs the indexed code; complete call/import resolution is
 not provided yet.
 
+Extraction runs in parallel (`--jobs` / `GRAPHITY_JOBS`) before the writer
+lock is taken; commits are serialized per workspace and never block readers.
+The full pipeline — delta planning, dependency invalidation, chunked atomic
+commits, concurrency knobs and failure semantics — is documented in
+[graphity-ingest.md](graphity-ingest.md).
+
 - A second run with no changes extracts nothing and publishes no generation.
 - Symlinks are not followed, oversized files are skipped, and a file that
   changes between scan and extraction stays stale and is retried.

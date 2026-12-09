@@ -34,6 +34,8 @@ is documented under `graphity --help`'s `-v` flag instead.
 | Variable | Default | Description |
 |---|---|---|
 | `GRAPHITY_HOME` | `~/.graphity` | Directory holding `registry.sqlite` and per-workspace graphs. Must be private to the current user and is never inside an indexed repository. Also selects the home for `restore` targets. |
+| `GRAPHITY_JOBS` | CPU count | Extraction thread pool size for `ingest`; overridable per run with `--jobs`. See [graphity-ingest.md](graphity-ingest.md). |
+| `GRAPHITY_WRITER_WAIT_MS` | `120000` | How long an ingest waits for the workspace writer lock before failing with the retryable `WriterBusy` error. See [graphity-ingest.md](graphity-ingest.md). |
 | `GRAPHITY_MCP_ALLOW_WRITE` | unset (updates disabled) | Set to `1` to let `graphity-mcp --graphity` run `update_graph`. |
 | `GRAPHITY_MCP_WRITE_WORKSPACES` | unset | Comma-separated workspace UUIDs `update_graph` may modify; required with `GRAPHITY_MCP_ALLOW_WRITE`. |
 
