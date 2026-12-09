@@ -95,7 +95,17 @@ pub fn init_repository(options: InitOptions) -> EngineResult<InitOutcome> {
         .parent()
         .map(Path::to_path_buf)
         .unwrap_or_else(|| repo_root.join(DEFAULT_STORAGE_DIR));
-    std::fs::create_dir_all(&storage_dir)
+    // Owner-only (0700) when newly created: the directory holds the index
+    // database. A pre-existing directory is left as the user set it.
+    let mut storage_builder = std::fs::DirBuilder::new();
+    storage_builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        storage_builder.mode(0o700);
+    }
+    storage_builder
+        .create(&storage_dir)
         .with_context(|| format!("creating storage directory {}", storage_dir.display()))?;
 
     let links_path = resolve_links_path(&repo_root, &config);

@@ -131,7 +131,15 @@ fn append_stat_inner(
     let mut line = serde_json::to_string(stat)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     line.push('\n');
-    let mut f = OpenOptions::new().create(true).append(true).open(path)?;
+    let mut options = OpenOptions::new();
+    options.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        // Command history can reveal project structure: owner-only.
+        options.mode(0o600);
+    }
+    let mut f = options.open(path)?;
     // Exclusive lock for the append: `write_all` may split into several
     // `write` syscalls (large metrics maps), and concurrent graphity
     // processes (CI: index + search + impact on one repo) would interleave
@@ -359,6 +367,20 @@ mod tests {
             8 * 20,
             "every appended line must parse back — corruption loses lines"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_stats_ledger_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        append_stat(dir.path(), &make_stat("search", 1, true, BTreeMap::new())).unwrap();
+        let mode = std::fs::metadata(dir.path().join(STATS_REL_PATH))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
     }
 
     #[test]

@@ -51,12 +51,18 @@ impl WriterLock {
         let path = db_path.with_file_name(name);
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent).map_err(|source| StoreError::CreateDir {
-                    path: parent.to_path_buf(),
-                    source,
+                crate::private_fs::create_dir_all_private(parent).map_err(|source| {
+                    StoreError::CreateDir {
+                        path: parent.to_path_buf(),
+                        source,
+                    }
                 })?;
             }
         }
+        crate::private_fs::ensure_private_file(&path).map_err(|source| StoreError::CreateDir {
+            path: path.clone(),
+            source,
+        })?;
         let file = std::fs::OpenOptions::new()
             .create(true)
             .truncate(false)

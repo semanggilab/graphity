@@ -9,6 +9,7 @@ pub mod backup;
 mod incremental;
 pub mod job_metrics;
 mod migrations;
+mod private_fs;
 pub mod reconciliation;
 pub mod registry;
 mod resolution;
@@ -218,11 +219,22 @@ impl Store {
         let path = path.as_ref().to_path_buf();
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent).map_err(|source| StoreError::CreateDir {
-                    path: parent.to_path_buf(),
-                    source,
+                private_fs::create_dir_all_private(parent).map_err(|source| {
+                    StoreError::CreateDir {
+                        path: parent.to_path_buf(),
+                        source,
+                    }
                 })?;
             }
+        }
+        // Pre-create the file owner-only so the WAL/SHM sidecars SQLite derives
+        // from it are never world-readable, even briefly.
+        // A directory at `path` is left for SQLite to reject (`OpenDb`).
+        if !path.is_dir() {
+            private_fs::ensure_private_file(&path).map_err(|source| StoreError::CreateDir {
+                path: path.clone(),
+                source,
+            })?;
         }
         let conn = Connection::open(&path).map_err(|source| StoreError::OpenDb {
             path: path.clone(),
