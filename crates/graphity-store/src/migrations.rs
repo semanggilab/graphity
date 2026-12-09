@@ -70,6 +70,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 13,
         sql: include_str!("./migrations_sql/013_job_metrics.sql"),
     },
+    Migration {
+        version: 14,
+        sql: include_str!("./migrations_sql/014_fts_document_map.sql"),
+    },
 ];
 
 pub(crate) fn apply_all(conn: &mut Connection) -> StoreResult<()> {
@@ -229,6 +233,47 @@ mod tests {
             !table_exists(&conn, "beta"),
             "failed v2 DDL must be rolled back, not left half-applied"
         );
+    }
+
+    #[test]
+    fn migration_14_backfills_fts_mapping_and_dedupes_rows() {
+        // A database at version 13 with pre-existing FTS content (including a
+        // historical double-insert of one node_id) must migrate cleanly: every
+        // node_id maps to exactly one FTS row (MIN rowid wins) and the
+        // duplicate FTS row is removed.
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_list(&mut conn, &MIGRATIONS[..13]).unwrap();
+        for (rowid, node_id, body) in [
+            (101, "docsec::a.md", "first alpha"),
+            (202, "docsec::a.md", "duplicate alpha"),
+            (303, "docsec::b.md", "beta body"),
+        ] {
+            conn.execute(
+                "INSERT INTO node_fts (rowid, node_id, body) VALUES (?1, ?2, ?3)",
+                rusqlite::params![rowid, node_id, body],
+            )
+            .unwrap();
+        }
+
+        apply_list(&mut conn, MIGRATIONS).unwrap();
+
+        let (mapped, fts_rows): (i64, i64) = conn
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM fts_document), (SELECT COUNT(*) FROM node_fts)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(mapped, 2);
+        assert_eq!(fts_rows, 2, "the duplicate FTS row must be removed");
+        let a_rowid: i64 = conn
+            .query_row(
+                "SELECT fts_rowid FROM fts_document WHERE node_id='docsec::a.md'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(a_rowid, 101, "MIN(rowid) wins the dedupe");
     }
 
     #[test]

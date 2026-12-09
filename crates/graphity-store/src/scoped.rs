@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use graphity_core::artifact_id::scoped_id;
 use graphity_core::ArtifactId;
 use graphity_core::{EdgeAssertion, Evidence, Node};
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 
 use crate::{FulltextRow, Store, StoreError, StoreResult};
 
@@ -300,8 +300,17 @@ impl Store {
                     .execute("DELETE FROM symbol_ranges WHERE symbol_id=?1", params![id])
                     .map_err(StoreError::sqlite)?;
                 if has_fts {
+                    // Rowid-targeted delete via the mapping; deleting by the
+                    // UNINDEXED node_id column full-scans the FTS index.
                     self.conn
-                        .execute("DELETE FROM node_fts WHERE node_id=?1", params![id])
+                        .execute(
+                            "DELETE FROM node_fts WHERE rowid=\
+                             (SELECT fts_rowid FROM fts_document WHERE node_id=?1)",
+                            params![id],
+                        )
+                        .map_err(StoreError::sqlite)?;
+                    self.conn
+                        .execute("DELETE FROM fts_document WHERE node_id=?1", params![id])
                         .map_err(StoreError::sqlite)?;
                 }
             }
@@ -396,18 +405,51 @@ impl Store {
                 s.record_claim_unlocked(&claim, &evidence, false)?;
             }
             if !batch.fulltext.is_empty() && s.fulltext_available()? {
+                // `node_id` is an FTS5 UNINDEXED column: deleting by it scans
+                // the whole FTS index per row, which is the 2026-12-10
+                // multi-hour ingest hang. `fts_document` maps node_id -> the
+                // exact FTS rowid, so the delete targets one row and the
+                // insert reuses that rowid.
+                let mut next_rowid: i64 = s
+                    .conn
+                    .query_row(
+                        "SELECT COALESCE(MAX(fts_rowid), 0) FROM fts_document",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .map_err(StoreError::sqlite)?;
                 for row in &batch.fulltext {
                     if row.body.trim().is_empty() {
                         continue;
                     }
                     let id = scoped_id(sid, &ArtifactId::new(row.node_id.as_str()));
+                    let previous: Option<i64> = s
+                        .conn
+                        .query_row(
+                            "SELECT fts_rowid FROM fts_document WHERE node_id=?1",
+                            params![id.as_str()],
+                            |r| r.get(0),
+                        )
+                        .optional()
+                        .map_err(StoreError::sqlite)?;
+                    if previous.is_none() {
+                        next_rowid += 1;
+                    }
+                    let rowid = previous.unwrap_or(next_rowid);
                     s.conn
-                        .execute("DELETE FROM node_fts WHERE node_id=?1", params![id.as_str()])
+                        .execute("DELETE FROM node_fts WHERE rowid=?1", params![rowid])
                         .map_err(StoreError::sqlite)?;
                     s.conn
                         .execute(
-                            "INSERT INTO node_fts (node_id, body) VALUES (?1, ?2)",
-                            params![id.as_str(), row.body],
+                            "INSERT INTO node_fts (rowid, node_id, body) VALUES (?1, ?2, ?3)",
+                            params![rowid, id.as_str(), row.body],
+                        )
+                        .map_err(StoreError::sqlite)?;
+                    s.conn
+                        .execute(
+                            "INSERT INTO fts_document (node_id, fts_rowid) VALUES (?1, ?2) \
+                             ON CONFLICT(node_id) DO UPDATE SET fts_rowid=excluded.fts_rowid",
+                            params![id.as_str(), rowid],
                         )
                         .map_err(StoreError::sqlite)?;
                 }

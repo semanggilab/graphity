@@ -47,7 +47,8 @@ fn ghost_orphan_count(store: &Store) -> i64 {
 
 /// Seed the three orphan-marker rows (`evidence` / `symbol_ranges` /
 /// `node_fts`) all referencing the synthetic `"ghost"` node id that no `nodes`
-/// row carries. Returns 3 — the count `sweep_orphans` must reclaim.
+/// row carries, plus the FTS mapping entry the sweep walks. `ghost_orphan_count`
+/// stays 3; the sweep reclaims those 3 rows plus the mapping entry.
 fn seed_ghost_orphans(store: &Store) {
     let conn = store.connection();
     conn.execute(
@@ -62,7 +63,12 @@ fn seed_ghost_orphans(store: &Store) {
     )
     .unwrap();
     conn.execute(
-        "INSERT INTO node_fts (node_id, body) VALUES ('ghost', 'ghost body words')",
+        "INSERT INTO node_fts (rowid, node_id, body) VALUES (987654, 'ghost', 'ghost body words')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO fts_document (node_id, fts_rowid) VALUES ('ghost', 987654)",
         [],
     )
     .unwrap();
@@ -727,7 +733,12 @@ fn sweep_orphans_removes_every_orphan_kind_and_keeps_resolving_rows() {
         )
         .unwrap();
         conn.execute(
-            "INSERT INTO node_fts (node_id, body) VALUES ('rust::live.rs#f', 'live body words')",
+            "INSERT INTO node_fts (rowid, node_id, body) VALUES (1000, 'rust::live.rs#f', 'live body words')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO fts_document (node_id, fts_rowid) VALUES ('rust::live.rs#f', 1000)",
             [],
         )
         .unwrap();
@@ -737,7 +748,10 @@ fn sweep_orphans_removes_every_orphan_kind_and_keeps_resolving_rows() {
     assert_eq!(ghost_orphan_count(&store), 3);
 
     let removed = store.sweep_orphans().unwrap();
-    assert_eq!(removed, 3, "sweep reclaims exactly the 3 orphan rows");
+    assert_eq!(
+        removed, 4,
+        "sweep reclaims the 3 orphan rows plus their FTS mapping entry"
+    );
     assert_eq!(ghost_orphan_count(&store), 0);
 
     // Resolving rows for the live node are untouched.
@@ -810,9 +824,10 @@ fn ingest_clears_orphans_once_via_sweep_not_once_per_clear() {
         "clear_indexer_outputs must not sweep orphans — they survive all N clears"
     );
 
-    // The single end-of-ingest sweep is what reclaims them.
+    // The single end-of-ingest sweep is what reclaims them (3 rows + the
+    // FTS mapping entry).
     let removed = store.sweep_orphans().unwrap();
-    assert_eq!(removed, 3);
+    assert_eq!(removed, 4);
     assert_eq!(ghost_orphan_count(&store), 0);
 }
 

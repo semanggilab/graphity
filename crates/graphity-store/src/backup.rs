@@ -172,6 +172,9 @@ fn graph_schema(path: &Path) -> Result<()> {
     if version >= 12 {
         required.extend(["snapshot", "snapshot_blob", "snapshot_entry"]);
     }
+    if version >= 14 {
+        required.push("fts_document");
+    }
     for table in required {
         let exists: bool = db.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name=?1 AND type='table')",

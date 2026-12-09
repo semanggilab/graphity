@@ -741,6 +741,17 @@ impl Store {
             ] {
                 d.conn.execute(sql, []).map_err(StoreError::sqlite)?;
             }
+            // node_fts rows came back with fresh rowids; the mapping (node_id
+            // -> rowid) that apply/GC delete through must be rebuilt to match.
+            d.conn
+                .execute(
+                    "INSERT INTO fts_document (node_id, fts_rowid) \
+                     SELECT node_id, rowid FROM node_fts \
+                     WHERE true \
+                     ON CONFLICT(node_id) DO UPDATE SET fts_rowid=excluded.fts_rowid",
+                    [],
+                )
+                .map_err(StoreError::sqlite)?;
             Ok(())
         });
         // restore enforcement whatever happened

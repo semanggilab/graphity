@@ -219,8 +219,8 @@ fn previous_schema_can_be_backed_up_restored_and_migrated() {
         .query_row("SELECT MAX(version) FROM schema_version", [], |r| r.get(0))
         .unwrap();
     assert_eq!(
-        version, 13,
-        "the restored old schema must migrate to the current version"
+        version, 14,
+        "the restored old schema must migrate to the current version (update when migrations append)"
     );
     let original = rusqlite::Connection::open(path).unwrap();
     let original_version: i64 = original

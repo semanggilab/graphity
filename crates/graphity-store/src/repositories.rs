@@ -537,11 +537,21 @@ impl Store {
                 .map_err(StoreError::sqlite)?;
             // Fulltext rows referencing deleted nodes would otherwise survive
             // (`node_id` is UNINDEXED, no FK) and `fulltext_match` would keep
-            // returning ghost ids that `find_node` cannot resolve.
+            // returning ghost ids that `find_node` cannot resolve. The sweep
+            // targets rows through the mapping (rowid lookups), then removes
+            // the stale mapping entries themselves.
             if has_fts {
                 removed += tx
                     .execute(
-                        "DELETE FROM node_fts WHERE node_id NOT IN (SELECT id FROM nodes)",
+                        "DELETE FROM node_fts WHERE rowid IN \
+                         (SELECT f.fts_rowid FROM fts_document f \
+                          WHERE f.node_id NOT IN (SELECT id FROM nodes))",
+                        params![],
+                    )
+                    .map_err(StoreError::sqlite)?;
+                removed += tx
+                    .execute(
+                        "DELETE FROM fts_document WHERE node_id NOT IN (SELECT id FROM nodes)",
                         params![],
                     )
                     .map_err(StoreError::sqlite)?;
@@ -609,19 +619,32 @@ impl Store {
         self.with_write_tx(|tx| {
             tx.execute("DELETE FROM node_fts", [])
                 .map_err(StoreError::sqlite)?;
+            tx.execute("DELETE FROM fts_document", [])
+                .map_err(StoreError::sqlite)?;
             let mut inserted = 0usize;
+            // Explicit rowids keep `fts_document` (node_id -> rowid) the sole
+            // way apply/GC address one FTS row; see apply_source_batch_unlocked.
+            let mut next_rowid: i64 = 0;
             let mut stmt = tx
-                .prepare_cached("INSERT INTO node_fts (node_id, body) VALUES (?1, ?2)")
+                .prepare_cached("INSERT INTO node_fts (rowid, node_id, body) VALUES (?1, ?2, ?3)")
+                .map_err(StoreError::sqlite)?;
+            let mut mapped = tx
+                .prepare_cached("INSERT INTO fts_document (node_id, fts_rowid) VALUES (?1, ?2)")
                 .map_err(StoreError::sqlite)?;
             for row in rows {
                 if row.body.trim().is_empty() {
                     continue;
                 }
-                stmt.execute(params![row.node_id, row.body])
+                next_rowid += 1;
+                stmt.execute(params![next_rowid, row.node_id, row.body])
+                    .map_err(StoreError::sqlite)?;
+                mapped
+                    .execute(params![row.node_id, next_rowid])
                     .map_err(StoreError::sqlite)?;
                 inserted += 1;
             }
             drop(stmt);
+            drop(mapped);
             // Each `DELETE`+`INSERT` batch leaves FTS5 b-tree segments behind;
             // without merging them, repeated `graphity index` runs (CI / nightly)
             // let segment count grow unbounded and `MATCH` / `bm25()` slow down.
