@@ -1,9 +1,9 @@
-//! `graphity trace` — 接口 → 整张图：把一个端点/符号的**完整下游链路**
-//! （controller → service → impl → mapper → SQL → table）一次性捞出来。
+//! `graphity trace` — endpoint -> whole graph: pull the **complete downstream chain**
+//! (controller -> service -> impl -> mapper -> SQL -> table) of one endpoint/symbol in one shot.
 //!
-//! 与 `search`（1 跳并集）、`graph --view focus`（焦点+后代+1 跳）不同，`trace`
-//! 沿调用/引用/持久化边做有界前向传递闭包，回答「这个接口背后牵动了图里的哪些
-//! 东西、最终落到哪几张表」。移植 / 影响分析的主力命令。
+//! Unlike `search` (1-hop union) and `graph --view focus` (focus + descendants + 1 hop),
+//! `trace` walks a bounded forward transitive closure over call/reference/persistence edges to answer
+//! "which parts of the graph does this endpoint move, and which tables does it land in". The workhorse for porting / impact analysis.
 
 use std::path::PathBuf;
 
@@ -59,25 +59,25 @@ pub fn run(args: TraceRunArgs) -> Result<()> {
 }
 
 fn print_human(r: &TraceResult) {
-    println!("Graphity trace（接口 → 整张图）");
-    println!("查询: {}", r.query);
+    println!("Graphity trace (endpoint -> whole graph)");
+    println!("query: {}", r.query);
     if r.seeds.is_empty() {
-        println!("\n(无命中：换个符号名，或先 `graphity index`)");
+        println!("\n(no hits: try another symbol name, or run `graphity index` first)");
         return;
     }
-    println!("种子: {} 个", r.seeds.len());
+    println!("seeds: {}", r.seeds.len());
     for s in &r.seeds {
         println!("  • {s}");
     }
     println!(
-        "\n链路规模: 节点 {} · 边 {} · 触达表 {}{}",
+        "\nchain size: nodes {} · edges {} · tables reached {}{}",
         r.nodes.len(),
         r.edges.len(),
         r.tables.len(),
-        if r.truncated { " (已截断)" } else { "" }
+        if r.truncated { " (truncated)" } else { "" }
     );
 
-    println!("\n== 分层 ==");
+    println!("\n== layers ==");
     for layer in LAYER_ORDER {
         let count = r.layer_counts.get(*layer).copied().unwrap_or(0);
         if count == 0 {
@@ -90,12 +90,12 @@ fn print_human(r: &TraceResult) {
         }
         let shown = r.nodes.iter().filter(|n| &n.layer == layer).count();
         if shown > 12 {
-            println!("      … 其余 {} 个", shown - 12);
+            println!("      … {} more", shown - 12);
         }
     }
 
     if !r.tables.is_empty() {
-        println!("\n== 最终触达的表 ({}) ==", r.tables.len());
+        println!("\n== tables finally reached ({}) ==", r.tables.len());
         println!("  {}", r.tables.join(", "));
     }
 }

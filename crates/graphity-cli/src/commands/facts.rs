@@ -43,7 +43,7 @@ pub fn parse_purity(s: &str) -> Result<Purity> {
         "impure" => Ok(Purity::Impure),
         "unknown" => Ok(Purity::Unknown),
         // exit 2: user input — unknown purity value.
-        other => bail_user!("未知 purity 取值 `{other}`（可选 pure / impure / unknown）"),
+        other => bail_user!("unknown purity value `{other}` (expected pure / impure / unknown)"),
     }
 }
 
@@ -55,11 +55,11 @@ pub fn run_facts(args: FactsRunArgs) -> Result<()> {
         max_symbols: args.max,
         max_evidence_per_symbol: args.max_evidence,
     })
-    .context("抽取行为事实")?;
+    .context("extracting behavior facts")?;
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化行为事实报告")?
+            serde_json::to_string_pretty(&report).context("serializing the behavior-facts report")?
         );
     } else {
         print_facts_human(&report);
@@ -75,11 +75,11 @@ pub fn run_purity(args: PurityRunArgs) -> Result<()> {
         max_symbols: 0,
         max_evidence_per_symbol: 0,
     })
-    .context("计算节点纯度")?;
+    .context("computing node purity")?;
     if args.json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&report).context("序列化纯度报告")?
+            serde_json::to_string_pretty(&report).context("serializing the purity report")?
         );
     } else {
         print_purity_human(&report);
@@ -88,9 +88,9 @@ pub fn run_purity(args: PurityRunArgs) -> Result<()> {
 }
 
 fn print_facts_human(report: &SymbolFactsReport) {
-    println!("Graphity 行为事实 (schema v{})", report.schema_version);
+    println!("Graphity behavior facts (schema v{})", report.schema_version);
     println!(
-        "分析 {} · 有源码 {} · 纯 {} · 有副作用 {} · 未知 {} · 输出 {}{}",
+        "analyzed {} · with source {} · pure {} · side effects {} · unknown {} · printed {}{}",
         report.stats.analyzed,
         report.stats.with_source,
         report.stats.pure,
@@ -98,14 +98,14 @@ fn print_facts_human(report: &SymbolFactsReport) {
         report.stats.unknown,
         report.stats.returned,
         if report.stats.truncated {
-            "（已截断）"
+            "(truncated)"
         } else {
             ""
         },
     );
     println!();
     if report.facts.is_empty() {
-        println!("(没有符合条件的符号)");
+        println!("(no symbols match the filters)");
         return;
     }
     for f in &report.facts {
@@ -122,18 +122,18 @@ fn print_fact(f: &SymbolFact) {
     let name = f.name.clone().unwrap_or_else(|| f.id.clone());
     println!("- {name}  ({})  [{}]", f.kind, f.purity.as_str());
     if !loc.is_empty() {
-        println!("    路径: {loc}");
+        println!("    path: {loc}");
     }
     let c = &f.counts;
     println!(
-        "    计数: 分支 {} · 循环 {} · return {} · 比较 {} · 空值 {} · 抛出 {} · await {}",
+        "    counts: branches {} · loops {} · returns {} · comparisons {} · nulls {} · throws {} · awaits {}",
         c.branches, c.loops, c.early_returns, c.comparisons, c.null_checks, c.throws, c.awaits,
     );
     if !f.impurity_signals.is_empty() {
-        println!("    副作用: {}", f.impurity_signals.join(", "));
+        println!("    side effects: {}", f.impurity_signals.join(", "));
     }
     if !f.evidence.is_empty() {
-        println!("    证据行:");
+        println!("    evidence lines:");
         for e in &f.evidence {
             println!("      L{} [{}] {}", e.line, e.tags.join(","), e.text);
         }
@@ -142,14 +142,14 @@ fn print_fact(f: &SymbolFact) {
 }
 
 fn print_purity_human(report: &SymbolFactsReport) {
-    println!("Graphity 纯度普查 (schema v{})", report.schema_version);
+    println!("Graphity purity census (schema v{})", report.schema_version);
     println!(
-        "分析 {} · 纯 {} · 有副作用 {} · 未知 {}",
+        "analyzed {} · pure {} · side effects {} · unknown {}",
         report.stats.analyzed, report.stats.pure, report.stats.impure, report.stats.unknown,
     );
     println!();
     if report.facts.is_empty() {
-        println!("(没有符合条件的符号)");
+        println!("(no symbols match the filters)");
         return;
     }
     for f in &report.facts {
