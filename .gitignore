@@ -59,3 +59,4 @@ reports/release-v0.3.0a/**/*.json
 __pycache__/
 *.pyc
 /core
+graphify-out/
