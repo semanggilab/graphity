@@ -97,7 +97,7 @@ jobs:
         run: |
           mkdir -p reports/ip-audit
           archive="$(ls dist/graphity-*-macos-universal.tar.gz)"
-          scripts/ip_binary_audit.sh "$archive" "reports/ip-audit/$(basename "${archive%.tar.gz}").txt"
+          scripts/ip_binary_audit.sh "$archive" "reports/ip-audit/ip-audit-macos-universal.txt"
 
       # IP matrix path "build/publisher pipeline": SLSA build provenance for
       # the exact package artefacts. Artifact signing stays gated on the
@@ -220,7 +220,7 @@ jobs:
         run: |
           mkdir -p reports/ip-audit
           archive="$(ls dist/graphity-*-linux-${{ matrix.arch }}.tar.gz)"
-          scripts/ip_binary_audit.sh "$archive" "reports/ip-audit/$(basename "${archive%.tar.gz}").txt"
+          scripts/ip_binary_audit.sh "$archive" "reports/ip-audit/ip-audit-linux-${{ matrix.arch }}.txt"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
