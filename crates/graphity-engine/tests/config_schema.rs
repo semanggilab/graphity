@@ -1,4 +1,4 @@
-//! Schema tests for `.groundgraph.yaml`.
+//! Schema tests for `.graphity.yaml`.
 //!
 //! PRD §8 specifies a richer config (docs / code / links / slice / impact /
 //! checks). MVP-0 shipped only `repo + storage`. These tests pin the
@@ -20,6 +20,17 @@ use graphity_engine::{run_checks, CheckOptions};
 use graphity_store::Store;
 use tempfile::TempDir;
 
+#[test]
+fn fresh_init_uses_graphity_paths() {
+    let repo = TempDir::new().unwrap();
+    init_repository(InitOptions::new(repo.path())).unwrap();
+    assert!(repo.path().join(".graphity.yaml").is_file());
+    assert!(repo.path().join(".graphity/graph.db").is_file());
+    assert!(repo.path().join(".graphity/requirements").is_dir());
+    assert!(!repo.path().join(".groundgraph").exists());
+    assert!(!repo.path().join(".groundgraph.yaml").exists());
+}
+
 fn write_config(repo_root: &std::path::Path, yaml: &str) {
     std::fs::write(repo_root.join(DEFAULT_CONFIG_FILE_NAME), yaml).unwrap();
 }
@@ -39,11 +50,10 @@ fn run_git(repo: &std::path::Path, args: &[&str]) {
 
 #[test]
 fn minimal_config_still_parses() {
-    let yaml =
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\n";
+    let yaml = "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\n";
     let cfg: EngineConfig = serde_norway::from_str(yaml).unwrap();
     assert_eq!(cfg.repo.root, ".");
-    assert_eq!(cfg.storage.path, ".groundgraph/graph.db");
+    assert_eq!(cfg.storage.path, ".graphity/graph.db");
     // Sections that were not provided fall back to defaults.
     assert!(!cfg.docs.paths.is_empty());
     assert!(!cfg.code.paths.is_empty());
@@ -67,7 +77,7 @@ repo:
   default_branch: main
 
 storage:
-  path: .groundgraph/graph.db
+  path: .graphity/graph.db
 
 docs:
   paths:
@@ -98,7 +108,7 @@ code:
     - "**/*.freezed.dart"
 
 links:
-  path: .groundgraph/links.yaml
+  path: .graphity/links.yaml
 
 slice:
   max_depth: 3
@@ -123,7 +133,7 @@ checks:
     assert_eq!(cfg.docs.paths.len(), 3);
     assert_eq!(cfg.code.paths.len(), 2);
     assert_eq!(cfg.code.exclude.len(), 5);
-    assert_eq!(cfg.links.path, ".groundgraph/links.yaml");
+    assert_eq!(cfg.links.path, ".graphity/links.yaml");
     assert_eq!(cfg.checks.broken_link_level, "error");
 }
 
@@ -131,7 +141,7 @@ checks:
 fn index_repository_honours_configured_docs_paths() {
     // Create a workspace where docs live under `requirements/`
     // rather than `docs/` — only succeeds if the engine reads `docs.paths`
-    // from `.groundgraph.yaml` instead of hard-coding `docs/specs/adr`.
+    // from `.graphity.yaml` instead of hard-coding `docs/specs/adr`.
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
     init_repository(InitOptions {
@@ -141,7 +151,7 @@ fn index_repository_honours_configured_docs_paths() {
     // Overwrite the default config with one that points at `requirements/`.
     write_config(
         root,
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths:\n    - requirements\ncode:\n  paths: []\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\ndocs:\n  paths:\n    - requirements\ncode:\n  paths: []\n",
     );
     std::fs::create_dir_all(root.join("requirements")).unwrap();
     std::fs::write(
@@ -163,7 +173,7 @@ fn index_repository_honours_configured_docs_paths() {
     assert_eq!(docs.files, 1);
     assert_eq!(docs.doc_sections, 1);
     assert_eq!(docs.requirements, 0);
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let sections = store
         .list_nodes_by_kind(graphity_core::NodeKind::DocSection)
         .unwrap();
@@ -185,7 +195,7 @@ fn index_repository_honours_configured_code_paths_and_exclude() {
     .unwrap();
     write_config(
         root,
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths: []\ncode:\n  paths:\n    - sources\n  exclude:\n    - \"**/*.g.dart\"\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\ndocs:\n  paths: []\ncode:\n  paths:\n    - sources\n  exclude:\n    - \"**/*.g.dart\"\n",
     );
     std::fs::create_dir_all(root.join("sources/keep")).unwrap();
     std::fs::create_dir_all(root.join("sources/gen")).unwrap();
@@ -201,7 +211,7 @@ fn index_repository_honours_configured_code_paths_and_exclude() {
     std::fs::write(root.join("lib/ignored.dart"), "class Ignored {}\n").unwrap();
 
     index_repository(IndexOptions::all(root.to_path_buf())).unwrap();
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let classes = store
         .list_nodes_by_kind(graphity_core::NodeKind::DartClass)
         .unwrap();
@@ -221,7 +231,7 @@ fn index_repository_honours_configured_docs_include_globs() {
     .unwrap();
     write_config(
         root,
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths:\n    - docs\n  include:\n    - \"**/*.spec.md\"\ncode:\n  paths: []\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\ndocs:\n  paths:\n    - docs\n  include:\n    - \"**/*.spec.md\"\ncode:\n  paths: []\n",
     );
     std::fs::create_dir_all(root.join("docs")).unwrap();
     std::fs::write(
@@ -240,7 +250,7 @@ fn index_repository_honours_configured_docs_include_globs() {
     assert_eq!(docs.files, 1);
     assert_eq!(docs.doc_sections, 1);
     assert_eq!(docs.requirements, 0);
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let sections = store
         .list_nodes_by_kind(graphity_core::NodeKind::DocSection)
         .unwrap();
@@ -258,7 +268,7 @@ fn index_repository_honours_configured_links_manifest_path() {
     .unwrap();
     write_config(
         root,
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths:\n    - docs\ncode:\n  paths:\n    - lib\nlinks:\n  path: links/custom.yaml\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\ndocs:\n  paths:\n    - docs\ncode:\n  paths:\n    - lib\nlinks:\n  path: links/custom.yaml\n",
     );
     std::fs::create_dir_all(root.join("docs")).unwrap();
     std::fs::write(
@@ -292,9 +302,9 @@ fn run_checks_honours_configured_finding_levels() {
     .unwrap();
     write_config(
         root,
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths: []\ncode:\n  paths: []\nchecks:\n  orphan_requirement_level: info\n  missing_linked_test_level: off\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\ndocs:\n  paths: []\ncode:\n  paths: []\nchecks:\n  orphan_requirement_level: info\n  missing_linked_test_level: off\n",
     );
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let mut req = graphity_core::Node::new(
         graphity_core::artifact_id::requirement_id("REQ-CHECK-1"),
         graphity_core::NodeKind::Requirement,
@@ -329,7 +339,7 @@ fn run_impact_honours_configured_doc_and_warning_levels() {
     .unwrap();
     write_config(
         root,
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\ndocs:\n  paths: []\ncode:\n  paths: []\nimpact:\n  include_doc_changes: false\n  missing_test_change_level: off\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\ndocs:\n  paths: []\ncode:\n  paths: []\nimpact:\n  include_doc_changes: false\n  missing_test_change_level: off\n",
     );
     run_git(root, &["init", "-q", "-b", "main"]);
     run_git(root, &["config", "user.email", "t@t"]);
@@ -392,14 +402,13 @@ fn config_schema_notice_warns_only_on_newer_than_supported() {
 /// #72: a config without the field parses (legacy) and emits no notice.
 #[test]
 fn legacy_config_without_schema_version_loads_and_is_silent() {
-    let yaml =
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\n";
+    let yaml = "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\n";
     let cfg: EngineConfig = serde_norway::from_str(yaml).unwrap();
     assert_eq!(cfg.schema_version, None);
     assert!(cfg.schema_version_notice().is_none());
 }
 
-/// #72: `init` stamps every freshly-written `.groundgraph.yaml` with the current
+/// #72: `init` stamps every freshly-written `.graphity.yaml` with the current
 /// schema version and emits unified `languages:` selections, so future builds
 /// can detect version skew. Mirrors how the DB and every other contract is
 /// versioned.
@@ -448,7 +457,7 @@ fn init_stamps_config_schema_version() {
 }
 
 #[test]
-fn init_writes_groundgraph_namespace_by_default() {
+fn init_writes_graphity_namespace_by_default() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
 
@@ -457,15 +466,15 @@ fn init_writes_groundgraph_namespace_by_default() {
     })
     .unwrap();
 
-    assert_eq!(outcome.config_path, root.join(".groundgraph.yaml"));
-    assert_eq!(outcome.links_path, root.join(".groundgraph/links.yaml"));
-    assert_eq!(outcome.graph_db_path, root.join(".groundgraph/graph.db"));
+    assert_eq!(outcome.config_path, root.join(".graphity.yaml"));
+    assert_eq!(outcome.links_path, root.join(".graphity/links.yaml"));
+    assert_eq!(outcome.graph_db_path, root.join(".graphity/graph.db"));
     assert_eq!(
         outcome.requirements_dir,
-        root.join(".groundgraph/requirements")
+        root.join(".graphity/requirements")
     );
-    assert!(root.join(".groundgraph.yaml").is_file());
-    assert!(root.join(".groundgraph/graph.db").is_file());
+    assert!(root.join(".graphity.yaml").is_file());
+    assert!(root.join(".graphity/graph.db").is_file());
     assert!(!root.join(".specslice.yaml").exists());
 }
 
@@ -487,7 +496,7 @@ fn specslice_config_is_not_loaded_as_a_workspace() {
         .to_string();
 
     assert!(err.contains("graphity init"), "err = {err}");
-    assert!(!root.join(".groundgraph/graph.db").exists());
+    assert!(!root.join(".graphity/graph.db").exists());
 }
 
 #[test]
@@ -498,7 +507,7 @@ repo:
   default_branch: main
 
 storage:
-  path: .groundgraph/graph.db
+  path: .graphity/graph.db
 
 docs:
   paths: []
@@ -534,7 +543,7 @@ go:
     assert_eq!(cfg.go.exclude, vec!["**/vendor/**".to_string()]);
     // Sections default to disabled when omitted.
     let minimal: EngineConfig = serde_norway::from_str(
-        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\n",
+        "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\n",
     )
     .unwrap();
     assert!(!minimal.swift.enabled);
@@ -629,7 +638,7 @@ fn index_repository_skips_swift_adapter_when_disabled() {
 #[test]
 fn index_repository_runs_swift_adapter_when_enabled_and_skips_when_lsp_missing() {
     // #187 gates a repo-provided `swift.lsp_command` behind a trust env, so a
-    // bogus command in `.groundgraph.yaml` is *ignored* and the adapter falls
+    // bogus command in `.graphity.yaml` is *ignored* and the adapter falls
     // back to the default `sourcekit-lsp` — which exists on a macOS dev box,
     // making this test's "lsp missing" premise machine-dependent. The operator
     // override `GROUNDGRAPH_SWIFT_LSP_BIN` is always honoured (it bypasses the
@@ -656,7 +665,7 @@ fn index_repository_runs_swift_adapter_when_enabled_and_skips_when_lsp_missing()
         root,
         concat!(
             "repo:\n  root: .\n  default_branch: main\n",
-            "storage:\n  path: .groundgraph/graph.db\n",
+            "storage:\n  path: .graphity/graph.db\n",
             "docs:\n  paths: []\n",
             "code:\n  paths: []\n",
             "swift:\n  enabled: true\n  paths: [Sources]\n",
@@ -811,7 +820,7 @@ fn p23_unified_languages_yaml_parses_and_indexes_dart() {
         root,
         concat!(
             "repo:\n  root: .\n  default_branch: main\n",
-            "storage:\n  path: .groundgraph/graph.db\n",
+            "storage:\n  path: .graphity/graph.db\n",
             "docs:\n  paths: []\n",
             "languages:\n",
             "  - id: dart\n",
@@ -828,7 +837,7 @@ fn p23_unified_languages_yaml_parses_and_indexes_dart() {
     std::fs::write(root.join("lib/ignored.dart"), "class Ignored {}\n").unwrap();
 
     index_repository(IndexOptions::all(root.to_path_buf())).unwrap();
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let classes = store
         .list_nodes_by_kind(graphity_core::NodeKind::DartClass)
         .unwrap();
@@ -854,7 +863,7 @@ fn p23_unified_languages_excludes_unlisted_dart() {
         root,
         concat!(
             "repo:\n  root: .\n  default_branch: main\n",
-            "storage:\n  path: .groundgraph/graph.db\n",
+            "storage:\n  path: .graphity/graph.db\n",
             "docs:\n  paths: []\n",
             "languages:\n",
             "  - id: rust\n",
@@ -882,7 +891,7 @@ fn p23_unified_languages_excludes_unlisted_dart() {
         "no Dart files scanned"
     );
 
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     assert!(
         store
             .list_nodes_by_kind(graphity_core::NodeKind::DartClass)

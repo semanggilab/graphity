@@ -45,7 +45,7 @@ fn init_repo(tmp: &Path) {
     run_git(tmp, &["config", "user.email", "test@example.com"]);
     run_git(tmp, &["config", "user.name", "Test"]);
     // Ignore the Graphity runtime so commits stay clean across `init` runs.
-    std::fs::write(tmp.join(".gitignore"), ".groundgraph/\n").unwrap();
+    std::fs::write(tmp.join(".gitignore"), ".graphity/\n").unwrap();
     run_git(tmp, &["add", "."]);
     run_git(tmp, &["commit", "-q", "-m", "baseline"]);
 }

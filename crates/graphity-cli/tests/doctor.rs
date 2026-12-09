@@ -6,7 +6,7 @@ use tempfile::TempDir;
 
 #[test]
 fn doctor_exits_2_when_workspace_missing() {
-    // An empty dir has no .groundgraph.yaml and no graph.db → required probes
+    // An empty dir has no .graphity.yaml and no graph.db → required probes
     // fail → exit 2 (the #233 user-error code).
     let tmp = TempDir::new().unwrap();
     let output = Command::cargo_bin("graphity")
@@ -26,7 +26,7 @@ fn doctor_exits_2_when_workspace_missing() {
         "should print a summary: {combined}"
     );
     assert!(
-        combined.contains(".groundgraph.yaml"),
+        combined.contains(".graphity.yaml"),
         "should flag the missing config: {combined}"
     );
     assert!(
@@ -59,7 +59,7 @@ fn doctor_reports_all_checks_in_initialised_repo() {
         "should check graph.db: {stdout}"
     );
     assert!(
-        stdout.contains(".groundgraph.yaml"),
+        stdout.contains(".graphity.yaml"),
         "should check config: {stdout}"
     );
     assert!(

@@ -158,7 +158,7 @@ pub fn setup_indexed_dart_repo(
     copy_fixture_into(&fixture_dir(fixture_name), tmp.path());
 
     let mut store =
-        graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).expect("open store");
+        graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).expect("open store");
     store.migrate().expect("migrate store");
     let result = index_dart(
         &mut store,

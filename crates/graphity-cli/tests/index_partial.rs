@@ -29,7 +29,7 @@ fn setup_partial_repo(tmp: &Path) {
 
     // Enable the tree-sitter python pass (off by default) and turn enrichment
     // off so the test isolates the parse-timeout partial failure.
-    let cfg_path = tmp.join(".groundgraph.yaml");
+    let cfg_path = tmp.join(".graphity.yaml");
     let cfg = std::fs::read_to_string(&cfg_path).unwrap();
     let cfg = cfg
         .replace(

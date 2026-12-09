@@ -33,7 +33,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -63,7 +63,7 @@ fn search_html_writes_self_contained_reader_to_default_path() {
         .assert()
         .success();
 
-    let html_path = tmp.path().join(".groundgraph/export/search-watermark.html");
+    let html_path = tmp.path().join(".graphity/export/search-watermark.html");
     assert!(
         html_path.exists(),
         "default HTML output path must exist: {}",

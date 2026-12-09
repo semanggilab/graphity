@@ -2,7 +2,7 @@
 //!
 //! When `graphity index` runs, for every indexed language whose SCIP indexer
 //! binary is on `PATH`, invoke it **once** — a one-shot batch process, not a
-//! long-running LSP server — to regenerate `.groundgraph/scip/<lang>.scip`. The
+//! long-running LSP server — to regenerate `.graphity/scip/<lang>.scip`. The
 //! [`scip_overlay`](crate::scip_overlay) then ingests that file as the
 //! high-confidence `Calls`/`References` precision layer.
 //!
@@ -11,7 +11,7 @@
 //! run `rust-analyzer scip` / `scip-go` / … by hand. A missing indexer binary
 //! is a **silent skip** (with a recorded reason, surfaced by the CLI), so a
 //! machine without the toolchain simply gets the structure-only graph — never
-//! an error. Every byte we write lands under `.groundgraph/` (D1 non-invasive).
+//! an error. Every byte we write lands under `.graphity/` (D1 non-invasive).
 //!
 //! The PATH probe is injected ([`plan_with`]) so the planning logic is unit
 //! tested deterministically; the real run ([`run_indexers`]) uses the live
@@ -135,7 +135,7 @@ impl ScipRunPlan {
 
 /// Resolve the run plan for one language, using `probe` to look a binary up on
 /// `PATH` (injected for deterministic tests). `scip_dir` is where the `.scip`
-/// is written (`<repo>/.groundgraph/scip`).
+/// is written (`<repo>/.graphity/scip`).
 pub fn plan_with(
     language: &str,
     repo_root: &Path,
@@ -158,7 +158,7 @@ pub fn plan_with(
         return ScipRunPlan::Skipped {
             language: language.to_string(),
             reason: format!(
-                "未在 PATH 找到 `{binary}`（{language} 的 SCIP indexer）；安装后 `graphity index` 会自动生成 .groundgraph/scip/{language}.scip，或设 {env_key} 指定路径",
+                "未在 PATH 找到 `{binary}`（{language} 的 SCIP indexer）；安装后 `graphity index` 会自动生成 .graphity/scip/{language}.scip，或设 {env_key} 指定路径",
             ),
         };
     };
@@ -228,7 +228,7 @@ pub fn plan_language(
         return vec![ScipRunPlan::Skipped {
             language: "go".to_string(),
             reason: format!(
-                "未在 PATH 找到 `{binary}`（go 的 SCIP indexer）；安装后 `graphity index` 会自动生成 .groundgraph/scip/go.scip，或设 {env_key} 指定路径",
+                "未在 PATH 找到 `{binary}`（go 的 SCIP indexer）；安装后 `graphity index` 会自动生成 .graphity/scip/go.scip，或设 {env_key} 指定路径",
             ),
         }];
     };
@@ -363,7 +363,7 @@ pub struct ScipRunOutcome {
 }
 
 /// Auto-invoke the SCIP indexer for each language in `languages` (deduped),
-/// writing `.groundgraph/scip/<lang>.scip`. Uses the live `PATH`. Never errors:
+/// writing `.graphity/scip/<lang>.scip`. Uses the live `PATH`. Never errors:
 /// a missing or failing indexer degrades to a recorded `Skipped`/`Failed`
 /// outcome so the structural graph still indexes.
 pub fn run_indexers(repo_root: &Path, languages: &[String]) -> Vec<ScipRunOutcome> {
@@ -380,7 +380,7 @@ pub(crate) fn run_indexers_with(
     probe: &dyn Fn(&str) -> Option<PathBuf>,
 ) -> Vec<ScipRunOutcome> {
     // Absolutize the root for subprocess use: Go's `scip-go` runs in a *module*
-    // subdir (its `cwd` != repo root), so a relative `--output ./.groundgraph/...`
+    // subdir (its `cwd` != repo root), so a relative `--output ./.graphity/...`
     // would resolve against that subdir and fail ("no such file or directory").
     // Canonicalizing here keeps both `{out}` and `{root}` independent of where
     // each indexer is spawned. This only affects the subprocess argv/paths — the
@@ -1087,7 +1087,7 @@ mod tests {
     #[test]
     fn rust_plan_is_runnable_when_binary_present() {
         let repo = PathBuf::from("/repo");
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
         let plan = plan_with(
             "rust",
             &repo,
@@ -1124,7 +1124,7 @@ mod tests {
     #[test]
     fn absent_binary_yields_skip_with_actionable_reason() {
         let repo = PathBuf::from("/repo");
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
         let plan = plan_with("go", &repo, &scip, &*never_found());
         match plan {
             ScipRunPlan::Skipped { language, reason } => {
@@ -1141,7 +1141,7 @@ mod tests {
     #[test]
     fn unknown_language_is_unsupported() {
         let repo = PathBuf::from("/repo");
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
         let plan = plan_with("haskell", &repo, &scip, &*always_found("/x"));
         assert!(matches!(plan, ScipRunPlan::Unsupported { .. }));
     }
@@ -1154,7 +1154,7 @@ mod tests {
         // passing an explicit version keeps the indexer from aborting the whole
         // Python layer over an upstream NPE.
         let repo = PathBuf::from("/repo");
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
         let plan = plan_with(
             "python",
             &repo,
@@ -1195,7 +1195,7 @@ mod tests {
         let repo = dir.path();
         std::fs::create_dir_all(repo.join("asc-cli")).unwrap();
         std::fs::write(repo.join("asc-cli/go.mod"), "module x\n").unwrap();
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
 
         let plans = plan_language("go", repo, &scip, &*always_found("/usr/bin/scip-go"));
         assert_eq!(plans.len(), 1, "one module → one plan");
@@ -1226,7 +1226,7 @@ mod tests {
             std::fs::create_dir_all(repo.join(sub)).unwrap();
             std::fs::write(repo.join(sub).join("go.mod"), "module x\n").unwrap();
         }
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
 
         let plans = plan_language("go", repo, &scip, &*always_found("/usr/bin/scip-go"));
         let (cwds, outs) = runnable_cwds_outs(&plans);
@@ -1248,7 +1248,7 @@ mod tests {
         // harmless, since there is no module to index).
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = dir.path();
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
 
         let plans = plan_language("go", repo, &scip, &*always_found("/usr/bin/scip-go"));
         assert_eq!(plans.len(), 1);
@@ -1264,7 +1264,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = dir.path();
         std::fs::write(repo.join("go.mod"), "module x\n").unwrap();
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
 
         let plans = plan_language("go", repo, &scip, &*always_found("/usr/bin/scip-go"));
         assert_eq!(plans.len(), 1);
@@ -1280,7 +1280,7 @@ mod tests {
         // A nested go.mod must not affect a non-Go language's single root run.
         std::fs::create_dir_all(repo.join("sub")).unwrap();
         std::fs::write(repo.join("sub/go.mod"), "module x\n").unwrap();
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
 
         let plans = plan_language(
             "python",
@@ -1300,7 +1300,7 @@ mod tests {
         let repo = dir.path();
         std::fs::create_dir_all(repo.join("asc-cli")).unwrap();
         std::fs::write(repo.join("asc-cli/go.mod"), "module x\n").unwrap();
-        let scip = repo.join(".groundgraph/scip");
+        let scip = repo.join(".graphity/scip");
 
         let plans = plan_language("go", repo, &scip, &*never_found());
         assert_eq!(plans.len(), 1);

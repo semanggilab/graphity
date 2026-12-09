@@ -24,9 +24,9 @@ fn export_jsonl_emits_valid_files_for_empty_graph() {
         .args(["export", "--format", "jsonl"])
         .assert()
         .success()
-        .stdout(contains(".groundgraph/export"));
+        .stdout(contains(".graphity/export"));
 
-    let export_dir = repo.child(".groundgraph/export");
+    let export_dir = repo.child(".graphity/export");
     export_dir.assert(predicates::path::is_dir());
 
     for table in ["nodes", "edge_assertions", "evidence"] {

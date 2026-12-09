@@ -1,5 +1,5 @@
 //! `graphity stats` — summarise the per-command usage ledger written to
-//! `<repo_root>/.groundgraph/stats.jsonl`.
+//! `<repo_root>/.graphity/stats.jsonl`.
 //!
 //! Every CLI invocation appends one record (command, duration, ok, metrics).
 //! This command aggregates them into per-command call counts, total/avg/max

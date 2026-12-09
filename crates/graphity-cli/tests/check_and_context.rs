@@ -61,7 +61,7 @@ fn check_on_clean_fixture_reports_no_findings() {
 fn check_reports_broken_manifest_link() {
     let tmp = tempfile::TempDir::new().unwrap();
     init_and_index(tmp.path());
-    let links_path = tmp.path().join(".groundgraph/links.yaml");
+    let links_path = tmp.path().join(".graphity/links.yaml");
     let original = std::fs::read_to_string(&links_path).unwrap();
     let edited = original.replace("AutoPlacementService", "MissingService");
     std::fs::write(&links_path, edited).unwrap();

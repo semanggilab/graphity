@@ -40,7 +40,7 @@ fn fixture() -> &'static Fixture {
         .unwrap();
 
         // The indexing core requires the Graphity workspace marker; `init`
-        // creates `.groundgraph.yaml`, `.groundgraph/graph.db` and friends.
+        // creates `.graphity.yaml`, `.graphity/graph.db` and friends.
         graphity_engine::init_repository(graphity_engine::InitOptions::new(repo_path.clone()))
             .expect("init fixture repo");
 

@@ -1,7 +1,7 @@
 //! External links manifest indexer.
 //!
 //! Graphity is non-invasive: requirement-to-code/test relationships live in
-//! `.groundgraph/links.yaml`, not in business code comments or product docs.
+//! `.graphity/links.yaml`, not in business code comments or product docs.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

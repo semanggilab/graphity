@@ -27,10 +27,10 @@ fn write(root: &Path, rel: &str, body: &str) {
 }
 
 fn enable_c(root: &Path) {
-    fs::create_dir_all(root.join(".groundgraph")).unwrap();
+    fs::create_dir_all(root.join(".graphity")).unwrap();
     write(
         root,
-        ".groundgraph.yaml",
+        ".graphity.yaml",
         "treesitter:\n  enabled: true\n  languages: [c]\n  paths: [src]\n",
     );
 }
@@ -151,7 +151,7 @@ fn c_tagged_typedef_struct_is_referenced_via_typedef_name() {
     );
 
     let _ = index(root);
-    let store = graphity_store::Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(root.join(".graphity/graph.db")).unwrap();
     let nodes = store.list_all_nodes().unwrap();
     assert!(
         nodes
@@ -182,7 +182,7 @@ fn init_detection_skips_deps_dir() {
 
     graphity_engine::init::init_repository(graphity_engine::init::InitOptions::new(root))
         .expect("init");
-    let config = fs::read_to_string(root.join(".groundgraph.yaml")).unwrap();
+    let config = fs::read_to_string(root.join(".graphity.yaml")).unwrap();
     assert!(
         !config.contains("- deps"),
         "deps/ must never be detected as a code root:\n{config}"

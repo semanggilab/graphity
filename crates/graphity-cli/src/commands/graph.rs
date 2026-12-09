@@ -5,7 +5,7 @@
 //! - `json`    — print or write the [`GraphViewModel`].
 //! - `mermaid` — emit a Mermaid `flowchart LR` for docs/PR embeds.
 //! - `html`    — write a fully self-contained HTML file under
-//!   `.groundgraph/export/graph.html` by default. No CDN, no network, no
+//!   `.graphity/export/graph.html` by default. No CDN, no network, no
 //!   bundler.
 
 use std::path::{Path, PathBuf};
@@ -17,8 +17,8 @@ use graphity_engine::network::{build_network_graph, NetworkOptions};
 use super::graph_html::render_html;
 use super::graph_mermaid::render_mermaid;
 
-const DEFAULT_HTML_OUT: &str = ".groundgraph/export/graph.html";
-const DEFAULT_WEB_OUT: &str = ".groundgraph/export/graph-web.html";
+const DEFAULT_HTML_OUT: &str = ".graphity/export/graph.html";
+const DEFAULT_WEB_OUT: &str = ".graphity/export/graph-web.html";
 
 /// The `webui` viewer, the single source of truth for both the standalone dev
 /// page and the embedded CLI export. The `web` format inlines the graph into a
@@ -163,11 +163,11 @@ fn emit_html(view: &GraphViewModel, repo_root: &Path, out: Option<&Path>) -> Res
 }
 
 /// T3.05 — SVG export. On demand only; the default target lives beside the
-/// other exports in `.groundgraph/export/`.
+/// other exports in `.graphity/export/`.
 fn emit_svg(view: &GraphViewModel, out: Option<&Path>) -> Result<()> {
     let target = match out {
         Some(p) => p.to_path_buf(),
-        None => PathBuf::from(".groundgraph/export/graph.svg"),
+        None => PathBuf::from(".graphity/export/graph.svg"),
     };
     let body = super::graph_svg::render_svg(view);
     super::output::write_atomic(&target, &body)?;

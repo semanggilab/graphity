@@ -157,14 +157,14 @@ mod tests {
             std::fs::create_dir_all(abs.parent().unwrap()).unwrap();
             std::fs::write(abs, body).unwrap();
         }
-        std::fs::write(root.join(".groundgraph.yaml"), "repo:\n  root: .\n").unwrap();
+        std::fs::write(root.join(".graphity.yaml"), "repo:\n  root: .\n").unwrap();
     }
 
     #[test]
     fn treesitter_pass_emits_imports_pytest_tests_and_structural_symbols_without_lsp() {
         let tmp = tempdir().unwrap();
         write_fixture(tmp.path());
-        let db_path = tmp.path().join(".groundgraph/graph.db");
+        let db_path = tmp.path().join(".graphity/graph.db");
         std::fs::create_dir_all(db_path.parent().unwrap()).unwrap();
         let mut store = Store::open(&db_path).unwrap();
         store.migrate().unwrap();
@@ -244,8 +244,8 @@ def cli_run():
 "#,
         )
         .unwrap();
-        std::fs::write(root.join(".groundgraph.yaml"), "repo:\n  root: .\n").unwrap();
-        let db_path = root.join(".groundgraph/graph.db");
+        std::fs::write(root.join(".graphity.yaml"), "repo:\n  root: .\n").unwrap();
+        let db_path = root.join(".graphity/graph.db");
         std::fs::create_dir_all(db_path.parent().unwrap()).unwrap();
         let mut store = Store::open(&db_path).unwrap();
         store.migrate().unwrap();
@@ -281,7 +281,7 @@ def cli_run():
     fn reindexing_is_idempotent() {
         let tmp = tempdir().unwrap();
         write_fixture(tmp.path());
-        let db_path = tmp.path().join(".groundgraph/graph.db");
+        let db_path = tmp.path().join(".graphity/graph.db");
         std::fs::create_dir_all(db_path.parent().unwrap()).unwrap();
         let mut store = Store::open(&db_path).unwrap();
         store.migrate().unwrap();

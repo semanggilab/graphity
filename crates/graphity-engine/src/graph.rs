@@ -10,8 +10,8 @@
 //! | Layer       | Source                                              |
 //! |-------------|-----------------------------------------------------|
 //! | `fact`      | Filesystem / parser / docs indexer                  |
-//! | `confirmed` | External manifest links (`.groundgraph/links.yaml`)  |
-//! | `candidate` | `.groundgraph/candidates/`                           |
+//! | `confirmed` | External manifest links (`.graphity/links.yaml`)  |
+//! | `candidate` | `.graphity/candidates/`                           |
 //! | `risk`      | Check / impact findings                             |
 //!
 //! Columns (lane the UI uses for layout): `documents`, `business`, `code`,
@@ -237,7 +237,7 @@ pub struct GraphOptions {
     pub focus: Option<String>,
     pub include_risks: bool,
     /// When `true` (the default), P9 business candidates from
-    /// `.groundgraph/candidates/business_logic.yaml` are merged into the
+    /// `.graphity/candidates/business_logic.yaml` are merged into the
     /// view as `business_candidate` nodes on the Candidate layer. Set
     /// to `false` to render the pure code-fact graph.
     pub include_candidates: bool,
@@ -271,7 +271,7 @@ impl Default for GraphOptions {
 // Entry point
 // ---------------------------------------------------------------------------
 
-/// Build the view model from `.groundgraph/graph.db`. Read-only.
+/// Build the view model from `.graphity/graph.db`. Read-only.
 pub fn build_graph_view(repo_root: &Path, options: GraphOptions) -> EngineResult<GraphViewModel> {
     let config = load_config(repo_root)?;
     let db_path = resolve_storage_path(repo_root, &config)?;
@@ -317,7 +317,7 @@ pub fn build_graph_view(repo_root: &Path, options: GraphOptions) -> EngineResult
     }
 
     // 5b. P9 — merge AI-authored business candidates from
-    // `.groundgraph/candidates/business_logic.yaml`. Read-only: the engine
+    // `.graphity/candidates/business_logic.yaml`. Read-only: the engine
     // never writes the YAML; if it's malformed we still produce a
     // graph and surface the parser warnings as findings so the user can
     // act on them.

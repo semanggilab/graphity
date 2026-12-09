@@ -19,7 +19,7 @@
 //! Results are reported as named clusters. Names are derived
 //! heuristically from the seed path (`backend/app/auth/login.py`
 //! → "auth · login"); operators can override via
-//! `.groundgraph.yaml` in a later iteration.
+//! `.graphity.yaml` in a later iteration.
 //!
 //! Limitations (documented so AI agents don't oversell):
 //! - Without LSP `Calls` / `References` edges, propagation

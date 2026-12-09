@@ -446,10 +446,9 @@ mod tests {
     #[test]
     fn symbol_pack_caps_neighbours_and_flags_truncation() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
-        std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
-        let mut store =
-            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity")).unwrap();
+        std::fs::write(dir.path().join(".graphity.yaml"), "{}\n").unwrap();
+        let mut store = graphity_store::Store::open(dir.path().join(".graphity/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let hub = ArtifactId::new("java::Hub.java#Hub.m".to_string());

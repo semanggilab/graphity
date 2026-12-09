@@ -4,9 +4,9 @@
 # 策略：
 # 1. 用 rsync 把目标仓的源码同步到 release-scans/_scratch/<name>/，
 #    丢弃 node_modules / target / build / .dart_tool / .git / dist 等
-#    本地工具产物。这样目标仓自始至终保持 0 副作用 —— 连 .groundgraph/
+#    本地工具产物。这样目标仓自始至终保持 0 副作用 —— 连 .graphity/
 #    都不会创建在用户的代码库里。
-# 2. 在 scratch 仓里写一份 .groundgraph.yaml（开启目标语言的 adapter），
+# 2. 在 scratch 仓里写一份 .graphity.yaml（开启目标语言的 adapter），
 #    跑 `graphity init` + `graphity index` + `graphity check`。
 # 3. 把摘要写入 reports/release/<name>/{report.md, index.txt, check.txt}，
 #    并把图导出（graph.json）也存进去（HTML 太大且 gitignored）。
@@ -70,7 +70,7 @@ case "$LANG" in
   dart)
     rsync -a --delete "${SECRET_EXCLUDES[@]}" \
       --exclude '.git/' --exclude '.dart_tool/' --exclude 'build/' \
-      --exclude '.idea/' --exclude '.vscode/' --exclude '.groundgraph/' \
+      --exclude '.idea/' --exclude '.vscode/' --exclude '.graphity/' \
       --exclude '**/node_modules/' --exclude 'macos/Pods/' --exclude 'ios/Pods/' \
       --exclude '**/.cxx/' --exclude '**/Carthage/' --exclude '**/.gradle/' \
       --exclude '**/build/' --exclude '**/.symbols/' --exclude '**/*.lock' \
@@ -79,7 +79,7 @@ case "$LANG" in
       --exclude 'ohos/' --exclude 'huawei/' \
       --exclude '*.pbxproj' --exclude 'screenshots/' --exclude 'assets/' \
       "$SRC"/ "$SCRATCH"/
-    cat > "$SCRATCH/.groundgraph.yaml" <<'YAML'
+    cat > "$SCRATCH/.graphity.yaml" <<'YAML'
 docs:
   paths: [docs, README.md]
 code:
@@ -90,10 +90,10 @@ YAML
     rsync -a --delete "${SECRET_EXCLUDES[@]}" \
       --exclude '.git/' --exclude 'node_modules/' --exclude 'dist/' \
       --exclude '.next/' --exclude '.turbo/' --exclude 'coverage/' \
-      --exclude '.groundgraph/' --exclude '*.lock' --exclude 'package-lock.json' \
+      --exclude '.graphity/' --exclude '*.lock' --exclude 'package-lock.json' \
       --exclude '.cache/' --exclude '*.log' \
       "$SRC"/ "$SCRATCH"/
-    cat > "$SCRATCH/.groundgraph.yaml" <<'YAML'
+    cat > "$SCRATCH/.graphity.yaml" <<'YAML'
 docs:
   paths: [README.md, docs]
 typescript:
@@ -105,13 +105,13 @@ YAML
     rsync -a --delete "${SECRET_EXCLUDES[@]}" \
       --exclude '.git/' --exclude '.venv/' --exclude 'venv/' --exclude '__pycache__/' \
       --exclude '.pytest_cache/' --exclude '.ruff_cache/' --exclude '.mypy_cache/' \
-      --exclude '.groundgraph/' --exclude 'node_modules/' --exclude 'dist/' \
+      --exclude '.graphity/' --exclude 'node_modules/' --exclude 'dist/' \
       --exclude 'build/' --exclude '*.egg-info' --exclude '.tox/' \
       --exclude 'coverage/' --exclude '.coverage*' --exclude '*.log' \
       --exclude 'frontend/node_modules/' --exclude 'frontend/dist/' --exclude 'frontend/.next/' \
       --exclude 'frontend/coverage/' --exclude '**/__pycache__/' \
       "$SRC"/ "$SCRATCH"/
-    cat > "$SCRATCH/.groundgraph.yaml" <<'YAML'
+    cat > "$SCRATCH/.graphity.yaml" <<'YAML'
 docs:
   paths: [docs, README.md, AGENTS.md]
 python:
@@ -123,10 +123,10 @@ YAML
     rsync -a --delete "${SECRET_EXCLUDES[@]}" \
       --exclude '.git/' --exclude 'target/' --exclude 'build/' \
       --exclude '.idea/' --exclude '.vscode/' --exclude '.gradle/' \
-      --exclude '.groundgraph/' --exclude '*.class' --exclude '*.jar' \
+      --exclude '.graphity/' --exclude '*.class' --exclude '*.jar' \
       --exclude '*.war' --exclude '*.log' --exclude 'logs/' \
       "$SRC"/ "$SCRATCH"/
-    cat > "$SCRATCH/.groundgraph.yaml" <<'YAML'
+    cat > "$SCRATCH/.graphity.yaml" <<'YAML'
 docs:
   paths: [README.md, docs]
 java:
@@ -137,9 +137,9 @@ YAML
   *) echo "unknown language: $LANG" >&2; exit 1;;
 esac
 
-# Some scratched trees may still ship a `.groundgraph.yaml` from the
+# Some scratched trees may still ship a `.graphity.yaml` from the
 # source repo (none of the targets do today, but be defensive).
-rm -rf "$SCRATCH/.groundgraph"
+rm -rf "$SCRATCH/.graphity"
 
 # issues.md #81 belt-and-braces: delete any secret files that slipped past the
 # rsync excludes (unusual names) before anything reads the scratch copy. Keep
@@ -197,7 +197,7 @@ echo "==> [$NAME] writing report"
   echo
   echo "- 源仓: \`$SRC\`"
   echo "- scratch 副本: \`release-scans/_scratch/$NAME/\`（已 gitignore）"
-  echo "- 目标仓副作用: 无 — 没有任何 \`.groundgraph/\` / \`graph.db\` / export 文件落到源仓内。"
+  echo "- 目标仓副作用: 无 — 没有任何 \`.graphity/\` / \`graph.db\` / export 文件落到源仓内。"
   echo
   echo "### \`graphity index\` 输出"
   echo

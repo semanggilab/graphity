@@ -7,8 +7,8 @@
 //! each divergence.
 //!
 //! ```text
-//! graphity graph-equiv --source-db java/.groundgraph/graph.db \
-//!                       --target-db go/.groundgraph/graph.db \
+//! graphity graph-equiv --source-db java/.graphity/graph.db \
+//!                       --target-db go/.graphity/graph.db \
 //!                       --source-scope 'rcmtm-cloud-craft/**' \
 //!                       --target-scope 'internal/craft/**' --ignore-case
 //! ```

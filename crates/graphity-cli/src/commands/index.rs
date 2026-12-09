@@ -32,10 +32,10 @@ pub fn run(repo_root: &Path, docs_only: bool, fail_on_partial: bool) -> Result<(
         match graphity_engine::unindexed_present_languages(repo_root) {
             Ok(langs) if !langs.is_empty() => {
                 // `init` is non-destructive — it never rewrites an existing
-                // `.groundgraph.yaml` — so the actionable fix is editing the
+                // `.graphity.yaml` — so the actionable fix is editing the
                 // `languages:` list, not re-running `init` (which would no-op).
                 tracing::warn!(
-                    "{} languages have source files but are not indexed: {} - add them to the `languages:` list in .groundgraph.yaml and re-run `graphity index` (init auto-detects only when it first creates the config; it never overwrites an existing one)",
+                    "{} languages have source files but are not indexed: {} - add them to the `languages:` list in .graphity.yaml and re-run `graphity index` (init auto-detects only when it first creates the config; it never overwrites an existing one)",
                     langs.len(),
                     langs.join(", ")
                 );
@@ -722,7 +722,7 @@ mod tests {
                 ScipRunOutcome {
                     language: "rust".into(),
                     status: ScipRunStatus::Generated,
-                    output: Some(std::path::PathBuf::from(".groundgraph/scip/rust.scip")),
+                    output: Some(std::path::PathBuf::from(".graphity/scip/rust.scip")),
                 },
                 ScipRunOutcome {
                     language: "go".into(),

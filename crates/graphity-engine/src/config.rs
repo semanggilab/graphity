@@ -1,7 +1,7 @@
-//! Workspace configuration stored in `.groundgraph.yaml`.
+//! Workspace configuration stored in `.graphity.yaml`.
 //!
 //! MVP-0 only persisted `repo + storage`. The non-invasive MVP schema keeps
-//! all GroundGraph-owned metadata under `.groundgraph/`; business docs and code
+//! all GroundGraph-owned metadata under `.graphity/`; business docs and code
 //! are scanned as facts only.
 //!
 //! 1. Make every section optional via `#[serde(default)]`.
@@ -15,11 +15,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{EngineError, EngineResult};
 
-pub const DEFAULT_CONFIG_FILE_NAME: &str = ".groundgraph.yaml";
-pub const DEFAULT_STORAGE_DIR: &str = ".groundgraph";
+pub const DEFAULT_CONFIG_FILE_NAME: &str = ".graphity.yaml";
+pub const DEFAULT_STORAGE_DIR: &str = ".graphity";
 pub const DEFAULT_DB_FILENAME: &str = "graph.db";
 
-/// Schema version of the `.groundgraph.yaml` contract this build understands
+/// Schema version of the `.graphity.yaml` contract this build understands
 /// (#72). Bump on any breaking change to a config key's name or semantics, and
 /// add the matching migration / warning. Every other external Graphity
 /// contract is versioned (evidence, candidates, questions, the DB `schema_version`
@@ -160,7 +160,7 @@ pub struct EnrichmentConfig {
     pub lsp: bool,
     #[serde(default = "default_true")]
     pub analyzer: bool,
-    /// Ingest offline SCIP indexes (`.groundgraph/scip/*.scip`) as a
+    /// Ingest offline SCIP indexes (`.graphity/scip/*.scip`) as a
     /// high-confidence `Calls`/`References` overlay (ADR-0001 R1). A no-op
     /// when no `.scip` is present, so it is safe to leave on; the file is
     /// produced out-of-band by a language's SCIP indexer (`rust-analyzer
@@ -288,7 +288,7 @@ impl EngineConfig {
         self
     }
 
-    /// Forward-compat guard for `.groundgraph.yaml` (#72): a warning string when
+    /// Forward-compat guard for `.graphity.yaml` (#72): a warning string when
     /// this file declares a schema version newer than the build supports, else
     /// `None`. Thin wrapper over [`config_schema_notice`] bound to
     /// [`CONFIG_SCHEMA_VERSION`].
@@ -306,7 +306,7 @@ impl EngineConfig {
 pub fn config_schema_notice(declared: Option<u32>, supported: u32) -> Option<String> {
     match declared {
         Some(v) if v > supported => Some(format!(
-            ".groundgraph.yaml declares schema_version {v}, but this graphity supports up to \
+            ".graphity.yaml declares schema_version {v}, but this graphity supports up to \
              {supported}; upgrade graphity or some config keys may be misinterpreted"
         )),
         _ => None,
@@ -462,11 +462,11 @@ pub fn load_config(repo_root: &Path) -> EngineResult<EngineConfig> {
 /// Resolve `storage.path` against the repo root — the single storage-path
 /// resolution point for CLI and MCP alike (#145/#242/#263).
 ///
-/// Empty / whitespace-only falls back to `.groundgraph/graph.db`. Everything
+/// Empty / whitespace-only falls back to `.graphity/graph.db`. Everything
 /// else delegates to the shared confinement policy
 /// ([`graphity_core::confine_under_root`]): absolute paths are honoured
 /// verbatim (explicit operator override), relative paths join under the repo
-/// root, and a `..` escape from a poisoned `.groundgraph.yaml` is refused
+/// root, and a `..` escape from a poisoned `.graphity.yaml` is refused
 /// (surfaced as a `Config` error — the file is malformed, not absent).
 pub fn resolve_storage_path(repo_root: &Path, config: &EngineConfig) -> EngineResult<PathBuf> {
     let default_path = format!("{DEFAULT_STORAGE_DIR}/{DEFAULT_DB_FILENAME}");
@@ -836,11 +836,11 @@ mod tests {
         let root = Path::new("/work/repo");
         let ok_cases: &[(&str, &str)] = &[
             // Empty and whitespace-only fall back to the default db location.
-            ("", "/work/repo/.groundgraph/graph.db"),
-            ("   ", "/work/repo/.groundgraph/graph.db"),
+            ("", "/work/repo/.graphity/graph.db"),
+            ("   ", "/work/repo/.graphity/graph.db"),
             // Plain relative paths join under the repo root.
             ("graph.db", "/work/repo/graph.db"),
-            (".groundgraph/graph.db", "/work/repo/.groundgraph/graph.db"),
+            (".graphity/graph.db", "/work/repo/.graphity/graph.db"),
             ("./graph.db", "/work/repo/graph.db"),
             // Absolute paths are honoured verbatim (operator override).
             (
@@ -861,13 +861,13 @@ mod tests {
     #[test]
     fn resolve_storage_path_rejects_parent_dir_escape() {
         let root = Path::new("/work/repo");
-        // #242: a poisoned `.groundgraph.yaml` must not relocate the SQLite
+        // #242: a poisoned `.graphity.yaml` must not relocate the SQLite
         // db outside the analysed repo — on the engine side too, not only
         // behind the MCP boundary.
         for configured in [
             "../evil.db",
             "../../etc/evil.db",
-            ".groundgraph/../../escape.db",
+            ".graphity/../../escape.db",
         ] {
             let err = resolve_storage_path(root, &cfg_with_storage(configured))
                 .expect_err("a `..` escape must be refused");

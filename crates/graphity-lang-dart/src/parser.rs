@@ -128,7 +128,7 @@ pub fn parse_dart(path: &str, source: &str, content_hash: &str) -> ParseResult {
         }
 
         // Ignore comments completely. Links are declared outside business
-        // source files in `.groundgraph/links.yaml`.
+        // source files in `.graphity/links.yaml`.
         if trimmed.starts_with("///") {
             continue;
         }

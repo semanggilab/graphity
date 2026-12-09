@@ -40,7 +40,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -114,7 +114,7 @@ fn dual_db_comparison_commands_round_trip_via_cli() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
     let cwd = tmp.path();
-    let db = tmp.path().join(".groundgraph/graph.db");
+    let db = tmp.path().join(".graphity/graph.db");
     let db = db.to_str().unwrap();
 
     // port-coverage of a graph against itself: every source symbol is ported,

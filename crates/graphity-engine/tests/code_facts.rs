@@ -53,7 +53,7 @@ fn pixcraft_iap_workspace() -> TempDir {
     .unwrap();
     // Pin the lightweight Dart body parser so this P6.2 acceptance gate is
     // hermetic w.r.t. whether a Dart analyzer sidecar is installed on the host.
-    let cfg_path = tmp.path().join(".groundgraph.yaml");
+    let cfg_path = tmp.path().join(".graphity.yaml");
     let cfg = std::fs::read_to_string(&cfg_path).unwrap();
     let cfg = cfg
         .replace("analyzer: true", "analyzer: false")

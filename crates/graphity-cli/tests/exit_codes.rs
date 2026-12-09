@@ -37,7 +37,7 @@ fn unknown_subcommand_exits_2() {
 
 #[test]
 fn uninitialized_workspace_exits_2_not_1() {
-    // Running a query in a directory with no `.groundgraph.yaml` is the
+    // Running a query in a directory with no `.graphity.yaml` is the
     // canonical "forgot to `graphity init`" user error → the engine
     // raises `NoWorkspace` (UserInput) → exit 2, never the legacy exit 1.
     let tmp = tempfile::TempDir::new().unwrap();

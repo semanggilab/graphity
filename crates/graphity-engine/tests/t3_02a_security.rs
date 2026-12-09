@@ -64,7 +64,7 @@ fn provider_stderr_is_redacted_before_it_becomes_an_error() {
 fn config_storage_path_may_not_escape_the_repo_root() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(
-        root.path().join(".groundgraph.yaml"),
+        root.path().join(".graphity.yaml"),
         "storage:\n  path: ../outside.db\n",
     )
     .unwrap();

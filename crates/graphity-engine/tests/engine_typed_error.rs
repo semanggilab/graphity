@@ -25,7 +25,7 @@ fn search_opts(repo: &Path) -> SearchOptions {
     }
 }
 
-/// No `.groundgraph.yaml` is a *user* error — the caller must `init` first,
+/// No `.graphity.yaml` is a *user* error — the caller must `init` first,
 /// not an internal/store failure.
 #[test]
 fn run_search_without_workspace_is_a_user_error_no_workspace() {
@@ -54,7 +54,7 @@ fn no_workspace_message_keeps_the_init_hint() {
 fn run_search_malformed_config_is_a_config_error() {
     let tmp = tempfile::tempdir().unwrap();
     std::fs::write(
-        tmp.path().join(".groundgraph.yaml"),
+        tmp.path().join(".graphity.yaml"),
         "repo:\n  root: [unclosed\n",
     )
     .unwrap();
@@ -106,7 +106,7 @@ fn run_search_unopenable_db_is_a_store_error() {
     std::fs::write(&blocker, b"x").unwrap();
     let db_path = blocker.join("sub").join("graph.db");
     std::fs::write(
-        tmp.path().join(".groundgraph.yaml"),
+        tmp.path().join(".graphity.yaml"),
         format!("storage:\n  path: {}\n", db_path.display()),
     )
     .unwrap();

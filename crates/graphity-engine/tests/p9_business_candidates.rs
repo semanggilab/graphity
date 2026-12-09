@@ -1,5 +1,5 @@
 //! P9 acceptance: AI-authored business candidates loaded from
-//! `.groundgraph/candidates/business_logic.yaml` appear in the graph
+//! `.graphity/candidates/business_logic.yaml` appear in the graph
 //! view as `business_candidate` nodes on the Candidate layer, with
 //! `derives_from` edges to every cited code-fact node.
 //!

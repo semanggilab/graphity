@@ -1,4 +1,4 @@
-//! Atomic file writer for engine-authored artifacts (`.groundgraph/links.yaml`,
+//! Atomic file writer for engine-authored artifacts (`.graphity/links.yaml`,
 //! `business_logic.yaml` review results).
 //!
 //! These are user-facing products of expensive flows (AI candidate review,

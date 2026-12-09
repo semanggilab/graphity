@@ -10,7 +10,7 @@ fn watch_snapshot_ignores_generated_and_cache_directories() {
     let repo = tempfile::TempDir::new().unwrap();
     for path in [
         ".git/config",
-        ".groundgraph/graph.db",
+        ".graphity/graph.db",
         "target/debug/app",
         "node_modules/pkg/index.js",
         "build/out.txt",
@@ -25,7 +25,7 @@ fn watch_snapshot_ignores_generated_and_cache_directories() {
 
     assert!(snapshot.files.contains_key("src/lib.rs"));
     assert!(!snapshot.files.contains_key(".git/config"));
-    assert!(!snapshot.files.contains_key(".groundgraph/graph.db"));
+    assert!(!snapshot.files.contains_key(".graphity/graph.db"));
     assert!(!snapshot.files.contains_key("target/debug/app"));
     assert!(!snapshot.files.contains_key("node_modules/pkg/index.js"));
     assert!(!snapshot.files.contains_key("build/out.txt"));

@@ -38,5 +38,5 @@ fn cli_backup_and_restore_are_scoped_and_do_not_overwrite() {
         .failure();
     let result = Registry::open_read_only(restore.join("registry.sqlite")).unwrap();
     assert_eq!(result.resolve_workspace("pilot").unwrap().id, ws.id);
-    assert!(!root.path().join(".groundgraph").exists());
+    assert!(!root.path().join(".graphity").exists());
 }

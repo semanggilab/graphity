@@ -50,7 +50,7 @@ pub fn route_tables() -> u32 {
         "# 战略定位\n\n与 CodeGraph 的关系是错位竞争：内化检索层，对外讲意图对齐层。\n",
     );
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     index_rust(
         &mut store,

@@ -1726,7 +1726,7 @@ fn is_skipped_dir(name: &str) -> bool {
 ///
 /// 1. Its name is a never-scan directory ([`SKIP_DIRS`]).
 /// 2. It is a **nested Graphity workspace** — a sub-directory (depth > 0) that
-///    holds its own `.groundgraph.yaml`. Vendored/reference repos (e.g. tailorx
+///    holds its own `.graphity.yaml`. Vendored/reference repos (e.g. tailorx
 ///    bundling the Java `platform` under `docs/references/source-repos/`) are
 ///    self-contained workspaces indexed by *their own* `index`; folding their
 ///    routes/tables/mappers into the parent graph creates thousands of phantom
@@ -5483,7 +5483,7 @@ class ApiEndpoints {
 
     #[test]
     fn schema_index_skips_nested_groundgraph_workspaces() {
-        // A vendored reference repo carries its *own* `.groundgraph.yaml`; it is a
+        // A vendored reference repo carries its *own* `.graphity.yaml`; it is a
         // separate Graphity workspace, indexed by its own `index`, never folded
         // into the parent graph. Without this, a repo that vendors reference
         // source (e.g. tailorx bundling the Java `platform` under
@@ -5492,7 +5492,7 @@ class ApiEndpoints {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         // The parent workspace's own schema + its own config.
-        std::fs::write(root.join(".groundgraph.yaml"), "repo:\n  root: .\n").unwrap();
+        std::fs::write(root.join(".graphity.yaml"), "repo:\n  root: .\n").unwrap();
         std::fs::write(
             root.join("schema.sql"),
             "CREATE TABLE own_table (id INTEGER PRIMARY KEY);",
@@ -5501,7 +5501,7 @@ class ApiEndpoints {
         // A nested, self-contained workspace (vendored reference) with schema.
         let nested = root.join("docs/references/vendored");
         std::fs::create_dir_all(&nested).unwrap();
-        std::fs::write(nested.join(".groundgraph.yaml"), "repo:\n  root: .\n").unwrap();
+        std::fs::write(nested.join(".graphity.yaml"), "repo:\n  root: .\n").unwrap();
         std::fs::write(
             nested.join("vendored_schema.sql"),
             "CREATE TABLE vendored_table (id INTEGER PRIMARY KEY);",

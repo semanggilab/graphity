@@ -24,13 +24,13 @@ fn write(root: &Path, rel: &str, body: &str) {
     fs::write(p, body).unwrap();
 }
 
-/// Write a minimal `.groundgraph.yaml` enabling only the unified
+/// Write a minimal `.graphity.yaml` enabling only the unified
 /// tree-sitter backend, plus the storage dir the engine writes into.
 fn enable_treesitter(root: &Path, languages_csv: &str) {
-    fs::create_dir_all(root.join(".groundgraph")).unwrap();
+    fs::create_dir_all(root.join(".graphity")).unwrap();
     write(
         root,
-        ".groundgraph.yaml",
+        ".graphity.yaml",
         &format!("treesitter:\n  enabled: true\n  languages: [{languages_csv}]\n  paths: [src]\n"),
     );
 }
@@ -57,7 +57,7 @@ fn fixture_dirs_are_never_indexed() {
     enable_treesitter(root, "rust");
     index(root);
 
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let nodes = store.list_all_nodes().unwrap();
     assert!(
         nodes.iter().any(|n| n.name.as_deref() == Some("real")),
@@ -132,7 +132,7 @@ fn unified_pass_indexes_all_six_languages() {
     }
 
     // Inspect the persisted graph: each language's flagship kinds landed.
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let nodes = store.list_all_nodes().unwrap();
     let has = |kind: NodeKind, name: &str| {
@@ -206,7 +206,7 @@ fn unified_pass_indexes_wave3_languages() {
         assert_eq!(entry.resolver_used, format!("{want}_treesitter"));
     }
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let nodes = store.list_all_nodes().unwrap();
     let has = |kind: NodeKind, name: &str| {
@@ -254,10 +254,10 @@ fn unified_languages_typescript_indexes_js_and_vue_without_lsp() {
         "<template>\n  <div>{{ 列表 }}</div>\n</template>\n\n<script>\nimport { getOrders } from '../api/order'\nexport default {\n  name: 'List',\n  methods: {\n    async load() {\n      this.rows = await getOrders()\n    },\n  },\n}\n</script>\n\n<style>\n.a{}\n</style>\n",
     );
     // Mirror `init`'s output for a JS/Vue project: unified selector + lsp off.
-    fs::create_dir_all(root.join(".groundgraph")).unwrap();
+    fs::create_dir_all(root.join(".graphity")).unwrap();
     write(
         root,
-        ".groundgraph.yaml",
+        ".graphity.yaml",
         "languages:\n- id: typescript\n  paths: [src]\n  exclude: ['**/node_modules/**']\nenrichment:\n  lsp: false\n  analyzer: true\n",
     );
 
@@ -270,7 +270,7 @@ fn unified_languages_typescript_indexes_js_and_vue_without_lsp() {
         "both the .js module and the .vue SFC must be indexed: {ts:?}"
     );
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let nodes = store.list_all_nodes().unwrap();
     let names: BTreeSet<&str> = nodes.iter().filter_map(|n| n.name.as_deref()).collect();
@@ -307,7 +307,7 @@ fn cpp_header_h_is_routed_to_cpp_not_c() {
     enable_treesitter(root, "c, cpp");
     let _ = index(root);
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let nodes = store.list_all_nodes().unwrap();
     let has = |kind: NodeKind, name: &str| {
@@ -357,7 +357,7 @@ fn extern_c_header_routes_to_cpp_and_recovers_symbols() {
     enable_treesitter(root, "c, cpp");
     let _ = index(root);
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let nodes = store.list_all_nodes().unwrap();
     let has = |kind: NodeKind, name: &str| {
@@ -422,7 +422,7 @@ fn rust_macro_in_use_is_not_a_dead_code_false_positive() {
     enable_treesitter(root, "rust");
     index(root);
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let nodes = store.list_all_nodes().unwrap();
     let edges = store.list_all_edges().unwrap();

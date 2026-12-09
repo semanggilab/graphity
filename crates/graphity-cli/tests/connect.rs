@@ -20,7 +20,7 @@ fn copy_fixture_without_manifest(dest: &std::path::Path) {
     // The fixture ships with a pre-baked links manifest so that other
     // commands have something to inspect. P1 verifies the *generation* of
     // that manifest, so we wipe it before exercising connect.
-    let manifest = dest.join(".groundgraph/links.yaml");
+    let manifest = dest.join(".graphity/links.yaml");
     if manifest.exists() {
         std::fs::remove_file(&manifest).unwrap();
     }
@@ -114,7 +114,7 @@ fn connect_apply_writes_links_manifest_from_validated_candidates() {
         .success()
         .stdout(contains("1 accepted"));
 
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(manifest.contains("REQ-WATERMARK-001"));
     assert!(manifest.contains("auto_placement_service.dart#AutoPlacementService"));
 }
@@ -142,7 +142,7 @@ fn connect_apply_dry_run_emits_json_outcome_without_writing() {
     assert_eq!(v["dry_run"], true);
     assert_eq!(v["accepted"].as_array().unwrap().len(), 1);
 
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(!manifest.contains("AutoPlacementService"));
 }
 
@@ -170,7 +170,7 @@ fn connect_apply_mixed_outcome_exits_nonzero_and_prints_rejected_section() {
     assert!(stdout.contains("REQ-NOPE-001"), "{stdout}");
 
     // Accepted REQ landed despite the rejected sibling.
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(manifest.contains("REQ-WATERMARK-001"));
 }
 

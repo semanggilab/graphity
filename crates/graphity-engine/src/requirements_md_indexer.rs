@@ -1,8 +1,8 @@
 //! Markdown requirements indexer (P23.9).
 //!
 //! Graphity stays non-invasive: requirement↔code/doc/test relationships live
-//! under `.groundgraph/requirements/*.md`, never in the target source. This is
-//! the recommended, human-friendly successor to `.groundgraph/links.yaml`
+//! under `.graphity/requirements/*.md`, never in the target source. This is
+//! the recommended, human-friendly successor to `.graphity/links.yaml`
 //! (which keeps working — see [`crate::links_indexer`]).
 //!
 //! ## File format (Chinese-friendly, language-agnostic)
@@ -43,7 +43,7 @@ use serde::{Deserialize, Serialize};
 
 pub const REQUIREMENTS_MD_INDEXER_NAME: &str = "requirements_md";
 /// Default directory (relative to the repo root) scanned for requirement docs.
-pub const DEFAULT_REQUIREMENTS_DIR: &str = ".groundgraph/requirements";
+pub const DEFAULT_REQUIREMENTS_DIR: &str = ".graphity/requirements";
 
 #[derive(Debug, Clone)]
 pub struct RequirementsMdIndexOptions {
@@ -482,7 +482,7 @@ mod tests {
         // overwrites first). Indexing must surface the collision. (#264)
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
-        let reqdir = root.join(".groundgraph/requirements");
+        let reqdir = root.join(".graphity/requirements");
         std::fs::create_dir_all(&reqdir).unwrap();
         std::fs::write(reqdir.join("a.md"), "# REQ-001 Alpha\n\nbody\n").unwrap();
         std::fs::write(reqdir.join("b.md"), "# REQ-001 Bravo\n\nbody\n").unwrap();
@@ -491,7 +491,7 @@ mod tests {
         store.migrate().unwrap();
         let opts = RequirementsMdIndexOptions {
             repo_root: root.to_path_buf(),
-            requirements_dir: PathBuf::from(".groundgraph/requirements"),
+            requirements_dir: PathBuf::from(".graphity/requirements"),
         };
         let result = index_requirements_md(&mut store, &opts).unwrap();
         assert_eq!(
@@ -508,7 +508,7 @@ mod tests {
         // cross-file collision. (#264)
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
-        let reqdir = root.join(".groundgraph/requirements");
+        let reqdir = root.join(".graphity/requirements");
         std::fs::create_dir_all(&reqdir).unwrap();
         std::fs::write(
             reqdir.join("a.md"),
@@ -520,7 +520,7 @@ mod tests {
         store.migrate().unwrap();
         let opts = RequirementsMdIndexOptions {
             repo_root: root.to_path_buf(),
-            requirements_dir: PathBuf::from(".groundgraph/requirements"),
+            requirements_dir: PathBuf::from(".graphity/requirements"),
         };
         let result = index_requirements_md(&mut store, &opts).unwrap();
         assert!(

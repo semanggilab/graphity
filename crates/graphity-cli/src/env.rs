@@ -139,7 +139,7 @@ pub static REGISTRY: &[EnvSpec] = &[
         default: "unset (do NOT trust)",
         category: EnvCategory::Safety,
         help: "When set (any value), allow executing command strings read from \
-               the target repo's .groundgraph.yaml (#187 RCE gate). Off by \
+               the target repo's .graphity.yaml (#187 RCE gate). Off by \
                default so indexing an untrusted clone cannot run attacker-specified \
                binaries.",
     },

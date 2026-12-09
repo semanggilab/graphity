@@ -203,7 +203,7 @@ pub fn analyze_questions_with_store(
     // --- 2. pending business candidates ---------------------------
     //
     // Real-world candidates live in
-    // `.groundgraph/candidates/business_logic.yaml` (graph.rs merges them
+    // `.graphity/candidates/business_logic.yaml` (graph.rs merges them
     // into the in-memory graph view; they are not persisted as
     // `BusinessCandidate` nodes). We therefore load the YAML directly.
     // For backward compatibility we also keep the store-node path —
@@ -629,14 +629,14 @@ mod tests {
     }
 
     /// Real-world path: candidates only ever live in
-    /// `.groundgraph/candidates/business_logic.yaml` (`graph.rs` merges
+    /// `.graphity/candidates/business_logic.yaml` (`graph.rs` merges
     /// them into the in-memory graph view but never persists nodes).
     /// `questions` must therefore consult the YAML directly — the
     /// store-node path alone misses every real-repo pending candidate.
     #[test]
     fn pending_business_candidate_is_loaded_from_yaml() {
         let dir = TempDir::new().unwrap();
-        let candidates_dir = dir.path().join(".groundgraph").join("candidates");
+        let candidates_dir = dir.path().join(".graphity").join("candidates");
         std::fs::create_dir_all(&candidates_dir).unwrap();
         let yaml = r#"
 schema_version: 1

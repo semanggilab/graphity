@@ -140,10 +140,10 @@ fn p23_full_pipeline_reindex_is_idempotent_via_unified_config() {
     // Dart indexes structure-only (no SDK), Python routes to the generic
     // tree-sitter driver (no LSP), Rust/C are always tree-sitter.
     std::fs::write(
-        root.join(".groundgraph.yaml"),
+        root.join(".graphity.yaml"),
         concat!(
             "repo:\n  root: .\n  default_branch: main\n",
-            "storage:\n  path: .groundgraph/graph.db\n",
+            "storage:\n  path: .graphity/graph.db\n",
             "docs:\n  paths: []\n",
             "languages:\n",
             "  - id: dart\n    paths: [lib]\n",
@@ -155,7 +155,7 @@ fn p23_full_pipeline_reindex_is_idempotent_via_unified_config() {
     )
     .unwrap();
 
-    let db = root.join(".groundgraph/graph.db");
+    let db = root.join(".graphity/graph.db");
     index_repository(IndexOptions::all(root.to_path_buf())).unwrap();
     let first = snapshot(&Store::open(&db).unwrap());
     index_repository(IndexOptions::all(root.to_path_buf())).unwrap();

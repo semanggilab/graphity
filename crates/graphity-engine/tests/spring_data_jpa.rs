@@ -13,7 +13,7 @@ fn write(root: &Path, path: &str, source: &str) {
 }
 
 fn fixture(root: &Path, namespace: &str) {
-    write(root, ".groundgraph.yaml", "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\njava_semantics:\n  enabled: true\n");
+    write(root, ".graphity.yaml", "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\njava_semantics:\n  enabled: true\n");
     for (name, body) in [
         ("Entity", "String name() default \"\";"),
         (
@@ -35,7 +35,7 @@ fn fixture(root: &Path, namespace: &str) {
 
 fn index(root: &Path) -> Store {
     index_repository(IndexOptions::all(root)).unwrap();
-    Store::open(root.join(".groundgraph/graph.db")).unwrap()
+    Store::open(root.join(".graphity/graph.db")).unwrap()
 }
 
 #[test]

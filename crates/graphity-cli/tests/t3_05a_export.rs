@@ -155,7 +155,7 @@ fn nothing_renders_automatically_during_ingest_or_update() {
         .unwrap();
     assert!(status.success());
     assert!(
-        !root.path().join(".groundgraph/export").exists(),
+        !root.path().join(".graphity/export").exists(),
         "ingest/update must never create export artifacts"
     );
     // Explicit command only.
@@ -166,7 +166,7 @@ fn nothing_renders_automatically_during_ingest_or_update() {
         .unwrap();
     assert!(status.success());
     assert!(
-        root.path().join(".groundgraph/export/graph.svg").is_file(),
+        root.path().join(".graphity/export/graph.svg").is_file(),
         "explicit `graphity graph` writes the export"
     );
 }

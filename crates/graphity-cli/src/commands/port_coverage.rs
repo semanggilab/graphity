@@ -4,8 +4,8 @@
 //! ported from a source project into a target rewrite, and what is missing.
 //!
 //! ```text
-//! graphity port-coverage --source-db old/.groundgraph/graph.db \
-//!                         --target-db new/.groundgraph/graph.db
+//! graphity port-coverage --source-db old/.graphity/graph.db \
+//!                         --target-db new/.graphity/graph.db
 //! graphity port-coverage --source-db a.db --target-db b.db --json
 //! ```
 

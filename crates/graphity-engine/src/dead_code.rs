@@ -410,7 +410,7 @@ pub fn analyze_dead_code_with_store(
             "未匹配到任何入口点：dead_code.entrypoints 未命中本仓库的任何文件，\
              也没有发现语言内置入口（main / 测试 / 框架路由）。没有入口点时，\
              所有符号都会被判为“可能死代码”，本报告不可用。\
-             请在 .groundgraph.yaml 的 dead_code.entrypoints 配置真实入口文件。"
+             请在 .graphity.yaml 的 dead_code.entrypoints 配置真实入口文件。"
                 .to_string(),
         );
     }

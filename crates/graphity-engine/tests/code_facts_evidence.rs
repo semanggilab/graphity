@@ -53,7 +53,7 @@ fn workspace_with_evidence_and_noise() -> TempDir {
     // evidence, so it must exercise that path regardless of whether a Dart
     // analyzer sidecar happens to be installed on the host (with the sidecar
     // enabled the resolver would be `dart_analyzer`, not `dart_lightweight`).
-    let cfg_path = tmp.path().join(".groundgraph.yaml");
+    let cfg_path = tmp.path().join(".graphity.yaml");
     let cfg = std::fs::read_to_string(&cfg_path).unwrap();
     let cfg = cfg
         .replace("analyzer: true", "analyzer: false")

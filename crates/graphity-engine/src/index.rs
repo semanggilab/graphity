@@ -25,14 +25,14 @@ use crate::treesitter::{self, TsIndexOptions};
 use crate::typescript_indexer::{index_typescript, TypescriptIndexOptions, TypescriptIndexResult};
 
 /// #187: opt-in to executing commands that came from the *repo's*
-/// `.groundgraph.yaml`. Off by default so pointing `graphity index` at an
+/// `.graphity.yaml`. Off by default so pointing `graphity index` at an
 /// untrusted clone can never run an attacker-chosen binary.
 pub const TRUST_CONFIG_COMMANDS_ENV: &str = "GROUNDGRAPH_TRUST_CONFIG_COMMANDS";
 
 /// Decide whether a command string that originated in the repo-controlled
 /// config should be honoured (#187).
 ///
-/// `.groundgraph.yaml` is part of the *target* repository, so a poisoned
+/// `.graphity.yaml` is part of the *target* repository, so a poisoned
 /// `swift.lsp_command: /tmp/payload.sh` would otherwise run on `index`. We
 /// honour such a value only when the operator explicitly trusts the workspace
 /// (`trusted == true`); otherwise we drop it and return a human-readable notice
@@ -53,7 +53,7 @@ pub(crate) fn resolve_config_command(
         Some(v) => (
             None,
             Some(format!(
-                "ignoring `{field}: {v}` from .groundgraph.yaml — repo-provided commands are not \
+                "ignoring `{field}: {v}` from .graphity.yaml — repo-provided commands are not \
                  executed by default; set {TRUST_CONFIG_COMMANDS_ENV}=1 to trust this workspace, \
                  or pass the command via its operator env var instead"
             )),
@@ -119,11 +119,11 @@ pub struct IndexResult {
     pub docs: Option<DocsIndexResult>,
     pub code: Option<crate::dart_indexer::DartIndexResult>,
     pub links: Option<LinksIndexResult>,
-    /// P23.9 — Markdown requirements (`.groundgraph/requirements/*.md`). `None`
+    /// P23.9 — Markdown requirements (`.graphity/requirements/*.md`). `None`
     /// when the links phase was skipped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub requirements_md: Option<RequirementsMdIndexResult>,
-    /// P11 — when the Swift adapter is enabled in `.groundgraph.yaml`,
+    /// P11 — when the Swift adapter is enabled in `.graphity.yaml`,
     /// this holds the stats from the LSP-driven indexer. `None` when
     /// the adapter is disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -151,7 +151,7 @@ pub struct IndexResult {
     /// language that produced output (in `treesitter.languages` order).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub treesitter: Vec<TreeSitterLangResult>,
-    /// ADR-0001 R1 — offline SCIP overlay (`.groundgraph/scip/*.scip`). `None`
+    /// ADR-0001 R1 — offline SCIP overlay (`.graphity/scip/*.scip`). `None`
     /// when code indexing is skipped or `enrichment.scip = false`; present with
     /// zero counts when enabled but no `.scip` file is on disk.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -406,7 +406,7 @@ fn index_run(
                 code_roots: swift_paths.iter().map(PathBuf::from).collect(),
                 exclude_globs: config.swift.exclude.clone(),
                 // Operator env var is trusted; a command from the repo's
-                // `.groundgraph.yaml` is gated behind `GROUNDGRAPH_TRUST_CONFIG_COMMANDS` (#187).
+                // `.graphity.yaml` is gated behind `GROUNDGRAPH_TRUST_CONFIG_COMMANDS` (#187).
                 lsp_command: swift_lsp_command_env().or_else(|| {
                     config_command("swift.lsp_command", config.swift.lsp_command.as_deref())
                 }),
@@ -570,7 +570,7 @@ fn index_run(
         // ADR-0001 R1/R2 — SCIP is the single precision layer. First
         // auto-invoke each indexed language's installed SCIP indexer
         // (`rust-analyzer scip`, `scip-go`, …) to regenerate
-        // `.groundgraph/scip/<lang>.scip` — a one-shot batch, silently skipped
+        // `.graphity/scip/<lang>.scip` — a one-shot batch, silently skipped
         // when the binary is absent — then overlay every `.scip` as
         // high-confidence `Calls`/`References` edges. Runs *last*, after every
         // structural pass, so the precise edges bind to symbols that already
@@ -612,7 +612,7 @@ fn index_run(
 
         // P23.9 — Markdown requirements. Runs after the manifest so both
         // sources contribute requirement→artifact edges into the same graph;
-        // `links.yaml` stays supported but `.groundgraph/requirements/*.md` is
+        // `links.yaml` stays supported but `.graphity/requirements/*.md` is
         // the recommended, human-friendly format.
         store
             .clear_indexer_outputs(REQUIREMENTS_MD_INDEXER_NAME)
@@ -751,7 +751,7 @@ pub fn unindexed_present_languages(repo_root: &Path) -> EngineResult<Vec<String>
 }
 
 /// Pure set-difference half of [`unindexed_present_languages`], split out so it
-/// can be unit-tested without a real `.groundgraph.yaml` on disk.
+/// can be unit-tested without a real `.graphity.yaml` on disk.
 fn unindexed_languages_against_config(repo_root: &Path, config: &EngineConfig) -> Vec<String> {
     let detected: std::collections::BTreeSet<String> =
         crate::init::detect_language_selections(repo_root)
@@ -805,7 +805,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir(root.join("src")).unwrap();
-        std::fs::write(root.join(".groundgraph.yaml"), "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n").unwrap();
+        std::fs::write(root.join(".graphity.yaml"), "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n").unwrap();
         std::fs::write(root.join("src/A.java"), "class A { void original() {} }").unwrap();
         std::fs::write(
             root.join("schema.sql"),
@@ -813,7 +813,7 @@ mod tests {
         )
         .unwrap();
         index_repository(IndexOptions::all(root)).unwrap();
-        let db = root.join(".groundgraph/graph.db");
+        let db = root.join(".graphity/graph.db");
         let before = Store::open(&db).unwrap().list_all_nodes().unwrap();
         assert!(
             before

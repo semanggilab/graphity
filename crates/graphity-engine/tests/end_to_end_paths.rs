@@ -62,7 +62,7 @@ fn setup_repo() -> TempDir {
     run_git(tmp.path(), &["config", "user.name", "T"]);
     std::fs::write(
         tmp.path().join(".gitignore"),
-        ".groundgraph/graph.db\n.groundgraph/export/\n",
+        ".graphity/graph.db\n.graphity/export/\n",
     )
     .unwrap();
     run_git(tmp.path(), &["add", "."]);
@@ -252,7 +252,7 @@ fn index_repository_missing_workspace_errors_with_message() {
 #[test]
 fn init_rejects_corrupted_existing_config() {
     let tmp = TempDir::new().unwrap();
-    std::fs::write(tmp.path().join(".groundgraph.yaml"), "not: [valid").unwrap();
+    std::fs::write(tmp.path().join(".graphity.yaml"), "not: [valid").unwrap();
     let err = init_repository(InitOptions {
         repo_root: tmp.path().into(),
     })
@@ -264,7 +264,7 @@ fn init_rejects_corrupted_existing_config() {
 #[test]
 fn index_rejects_corrupted_config() {
     let tmp = TempDir::new().unwrap();
-    std::fs::write(tmp.path().join(".groundgraph.yaml"), "not: [valid").unwrap();
+    std::fs::write(tmp.path().join(".graphity.yaml"), "not: [valid").unwrap();
     let err = index_repository(IndexOptions::all(tmp.path().to_path_buf()))
         .unwrap_err()
         .to_string();
@@ -280,7 +280,7 @@ fn export_writes_blob_columns_as_jsonl_arrays() {
     .unwrap();
     // Insert a node with a BLOB metadata_json column to exercise the
     // sqlite_value_to_json BLOB branch.
-    let db_path = tmp.path().join(".groundgraph/graph.db");
+    let db_path = tmp.path().join(".graphity/graph.db");
     let conn = rusqlite::Connection::open(&db_path).unwrap();
     conn.execute(
         "INSERT INTO nodes (id, kind, metadata_json) VALUES ('blob_node', 'file', ?1)",

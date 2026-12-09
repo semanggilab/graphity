@@ -49,7 +49,7 @@ fn fresh_store_with_index() -> (TempDir, Store) {
         &mut store,
         &LinksIndexOptions {
             repo_root: fixture,
-            manifest_path: PathBuf::from(".groundgraph/links.yaml"),
+            manifest_path: PathBuf::from(".graphity/links.yaml"),
         },
     )
     .unwrap();

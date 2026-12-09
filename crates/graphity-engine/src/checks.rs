@@ -484,7 +484,7 @@ fn classify_code_ref(span: &str) -> Option<CodeRef> {
     if has_template_tokens(s) {
         return None; // `round-XX-report-YYYY-MM-DD.md` names a pattern
     }
-    if s.starts_with(".groundgraph/") || s.starts_with(".groundgraph\\") {
+    if s.starts_with(".graphity/") || s.starts_with(".graphity\\") {
         return None; // Graphity's own runtime workspace — docs cite outputs
     }
     if s.contains('/') && !s.starts_with('/') {

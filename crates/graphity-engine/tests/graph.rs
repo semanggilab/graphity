@@ -39,7 +39,7 @@ fn fixture_with_manifest() -> TempDir {
         "void main() {\n  test('places watermark outside face region', () {});\n}\n",
     );
     write(
-        &tmp.path().join(".groundgraph/links.yaml"),
+        &tmp.path().join(".graphity/links.yaml"),
         "requirements:\n  REQ-WATERMARK-001:\n    docs:\n      - docs/watermark.md#auto-watermark-placement\n    implementations:\n      - lib/domain/watermark/auto_placement_service.dart#AutoPlacementService\n    tests:\n      - test/watermark/auto_placement_service_test.dart#places-watermark-outside-face-region\n",
     );
     init_repository(InitOptions {
@@ -69,7 +69,7 @@ fn fixture_with_missing_test() -> TempDir {
         "void main() {\n  test('unrelated', () {});\n}\n",
     );
     write(
-        &tmp.path().join(".groundgraph/links.yaml"),
+        &tmp.path().join(".graphity/links.yaml"),
         "requirements:\n  REQ-WATERMARK-001:\n    implementations:\n      - lib/domain/watermark/auto_placement_service.dart#AutoPlacementService\n",
     );
     init_repository(InitOptions {
@@ -109,7 +109,7 @@ fn second_requirement_workspace() -> TempDir {
         "void main() {\n  test('records audit events', () {});\n}\n",
     );
     write(
-        &tmp.path().join(".groundgraph/links.yaml"),
+        &tmp.path().join(".graphity/links.yaml"),
         "requirements:\n  REQ-WATERMARK-001:\n    docs:\n      - docs/watermark.md#auto-watermark-placement\n    implementations:\n      - lib/domain/watermark/auto_placement_service.dart#AutoPlacementService\n    tests:\n      - test/watermark/auto_placement_service_test.dart#places-watermark-outside-face-region\n  REQ-AUDIT-001:\n    docs:\n      - docs/audit.md#audit-log\n    implementations:\n      - lib/domain/audit/audit_log_service.dart#AuditLogService\n    tests:\n      - test/audit/audit_log_service_test.dart#records-audit-events\n",
     );
     init_repository(InitOptions {

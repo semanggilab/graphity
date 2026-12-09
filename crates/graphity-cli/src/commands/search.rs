@@ -53,7 +53,7 @@ pub struct SearchRunArgs {
     pub kinds: Vec<String>,
     pub format: SearchFormat,
     /// File to write `Html` output to. When `None`, HTML lands in
-    /// `<repo_root>/.groundgraph/export/search-<slug>.html`. JSON / Text
+    /// `<repo_root>/.graphity/export/search-<slug>.html`. JSON / Text
     /// always go to stdout.
     pub output: Option<PathBuf>,
     pub include_noise: bool,
@@ -191,7 +191,7 @@ fn resolve_html_output(
     } else {
         format!("search-{slug}.html")
     };
-    Ok(repo_root.join(".groundgraph/export").join(name))
+    Ok(repo_root.join(".graphity/export").join(name))
 }
 
 fn slugify(s: &str) -> String {

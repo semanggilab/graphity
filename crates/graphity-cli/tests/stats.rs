@@ -1,6 +1,6 @@
 //! CLI e2e tests for `graphity stats` (P26).
 //!
-//! Every invocation appends one record to `.groundgraph/stats.jsonl`; `stats`
+//! Every invocation appends one record to `.graphity/stats.jsonl`; `stats`
 //! aggregates that ledger. We drive the real binary so the timing wrapper,
 //! metric collection and exit-code path stay covered.
 
@@ -33,7 +33,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -156,7 +156,7 @@ fn stats_reset_reports_when_ledger_absent() {
     // Resetting a non-existent ledger must not claim it was cleared (#92).
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
-    let ledger = tmp.path().join(".groundgraph").join("stats.jsonl");
+    let ledger = tmp.path().join(".graphity").join("stats.jsonl");
     if ledger.exists() {
         std::fs::remove_file(&ledger).unwrap();
     }

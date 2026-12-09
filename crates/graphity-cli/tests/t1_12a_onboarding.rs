@@ -5,7 +5,7 @@ fn new_operator_can_register_index_query_and_recover_a_workspace() {
     let home = root.path().join("home");
     let source = root.path().join("docs");
     std::fs::create_dir(&source).unwrap();
-    let legacy = root.path().join(".groundgraph");
+    let legacy = root.path().join(".graphity");
     std::fs::create_dir(&legacy).unwrap();
     std::fs::write(legacy.join("stats.jsonl"), b"sentinel\n").unwrap();
     let file = source.join("guide.md");

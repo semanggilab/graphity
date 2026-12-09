@@ -1,12 +1,12 @@
 # GroundGraph 对自身仓库的工作区配置（中文 dogfood）。
-# 非侵入式：所有产物都写入 .groundgraph/，不修改任何源代码。
+# 非侵入式：所有产物都写入 .graphity/，不修改任何源代码。
 schema_version: 1
 repo:
   root: .
   default_branch: main
 
 storage:
-  path: .groundgraph/graph.db
+  path: .graphity/graph.db
 
 docs:
   paths:

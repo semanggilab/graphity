@@ -35,7 +35,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }

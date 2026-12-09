@@ -2,7 +2,7 @@
 //!
 //! The product goal is *building business documentation from code*. The
 //! P9 layer already defines the on-disk shape for AI-authored business
-//! claims (`.groundgraph/candidates/business_logic.yaml`) and the human
+//! claims (`.graphity/candidates/business_logic.yaml`) and the human
 //! review loop (`graphity candidate review`), but the *generation* of
 //! those candidates was manual: an analyst had to trawl the graph by
 //! hand. `connect propose` (P1) only emits a flat, link-oriented pack
@@ -271,7 +271,7 @@ pub struct ModuleDependency {
     pub weight: usize,
 }
 
-/// Open the store from `.groundgraph.yaml` and build the pack.
+/// Open the store from `.graphity.yaml` and build the pack.
 pub fn propose_business_pack(options: BusinessPackOptions) -> EngineResult<BusinessPack> {
     let config = load_config(&options.repo_root)?;
     let db_path = resolve_storage_path(&options.repo_root, &config)?;
@@ -2329,7 +2329,7 @@ candidates:
 2. 信息不足时，写入 `open_questions` 或调低 `confidence`，不要编造高置信描述。
 3. 描述聚焦"业务做什么、为什么"，不是"代码怎么写"；用产品/领域语言。
 4. 所有候选 `status: proposed`；是否确认由人工 `graphity candidate review` 决定，绝不冒充人工确认。
-5. 把生成结果写入 `.groundgraph/candidates/business_logic.yaml`。"#
+5. 把生成结果写入 `.graphity/candidates/business_logic.yaml`。"#
         .to_string()
 }
 

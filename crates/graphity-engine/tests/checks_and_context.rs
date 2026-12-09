@@ -52,7 +52,7 @@ fn fresh_store_with_index() -> (TempDir, Store) {
         &mut store,
         &LinksIndexOptions {
             repo_root: fixture_path(),
-            manifest_path: PathBuf::from(".groundgraph/links.yaml"),
+            manifest_path: PathBuf::from(".graphity/links.yaml"),
         },
     )
     .unwrap();
@@ -61,11 +61,11 @@ fn fresh_store_with_index() -> (TempDir, Store) {
 
 fn write_workspace(tmp: &std::path::Path) {
     std::fs::write(
-        tmp.join(".groundgraph.yaml"),
+        tmp.join(".graphity.yaml"),
         serde_norway::to_string(&EngineConfig::default()).unwrap(),
     )
     .unwrap();
-    std::fs::create_dir_all(tmp.join(".groundgraph")).unwrap();
+    std::fs::create_dir_all(tmp.join(".graphity")).unwrap();
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn context_pack_includes_slice_snippets_and_edges() {
     write_workspace(tmp.path());
 
     // Index into the workspace graph database used by build_context.
-    let db_path = tmp.path().join(".groundgraph/graph.db");
+    let db_path = tmp.path().join(".graphity/graph.db");
     let mut store = Store::open(&db_path).unwrap();
     store.migrate().unwrap();
     index_docs(
@@ -193,7 +193,7 @@ fn context_pack_includes_slice_snippets_and_edges() {
         &mut store,
         &LinksIndexOptions {
             repo_root: tmp.path().into(),
-            manifest_path: PathBuf::from(".groundgraph/links.yaml"),
+            manifest_path: PathBuf::from(".graphity/links.yaml"),
         },
     )
     .unwrap();
@@ -237,7 +237,7 @@ fn context_pack_exposes_files_to_read_and_tests_to_run() {
     copy_dir(&fixture, tmp.path());
     write_workspace(tmp.path());
 
-    let db_path = tmp.path().join(".groundgraph/graph.db");
+    let db_path = tmp.path().join(".graphity/graph.db");
     let mut store = Store::open(&db_path).unwrap();
     store.migrate().unwrap();
     index_docs(
@@ -262,7 +262,7 @@ fn context_pack_exposes_files_to_read_and_tests_to_run() {
         &mut store,
         &LinksIndexOptions {
             repo_root: tmp.path().into(),
-            manifest_path: PathBuf::from(".groundgraph/links.yaml"),
+            manifest_path: PathBuf::from(".graphity/links.yaml"),
         },
     )
     .unwrap();

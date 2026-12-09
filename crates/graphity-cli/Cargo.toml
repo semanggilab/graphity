@@ -12,10 +12,10 @@ name = "graphity"
 path = "src/bin/graphity.rs"
 
 [dependencies]
-graphity-core = { package = "graphity-core", path = "../graphity-core", version = "0.2.0" }
-graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.0" }
-graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.2.0" }
-graphity-lang-dart = { package = "graphity-lang-dart", path = "../graphity-lang-dart", version = "0.2.0" }
+graphity-core = { package = "graphity-core", path = "../graphity-core", version = "1.0.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "1.0.0" }
+graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "1.0.0" }
+graphity-lang-dart = { package = "graphity-lang-dart", path = "../graphity-lang-dart", version = "1.0.0" }
 anyhow = { workspace = true }
 clap = { workspace = true }
 clap_complete = { workspace = true }

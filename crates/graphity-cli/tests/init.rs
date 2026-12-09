@@ -5,7 +5,7 @@ use assert_fs::prelude::*;
 use predicates::str::contains;
 
 /// Running `graphity init` in an empty directory generates the Graphity
-/// config file and graph database under the primary `.groundgraph` namespace.
+/// config file and graph database under the primary `.graphity` namespace.
 #[test]
 fn init_creates_config_and_graph_db_in_empty_directory() {
     let repo = assert_fs::TempDir::new().expect("create tempdir");
@@ -15,17 +15,16 @@ fn init_creates_config_and_graph_db_in_empty_directory() {
         .arg("init")
         .assert()
         .success()
-        .stdout(contains(".groundgraph.yaml"))
-        .stdout(contains(".groundgraph/links.yaml"))
-        .stdout(contains(".groundgraph/graph.db"));
+        .stdout(contains(".graphity.yaml"))
+        .stdout(contains(".graphity/links.yaml"))
+        .stdout(contains(".graphity/graph.db"));
 
-    repo.child(".groundgraph.yaml")
+    repo.child(".graphity.yaml")
         .assert(predicates::path::is_file());
-    repo.child(".groundgraph")
-        .assert(predicates::path::is_dir());
-    repo.child(".groundgraph/graph.db")
+    repo.child(".graphity").assert(predicates::path::is_dir());
+    repo.child(".graphity/graph.db")
         .assert(predicates::path::is_file());
-    repo.child(".groundgraph/links.yaml")
+    repo.child(".graphity/links.yaml")
         .assert(predicates::path::is_file());
 }
 
@@ -40,9 +39,9 @@ repo:
   root: .
   default_branch: trunk
 storage:
-  path: .groundgraph/graph.db
+  path: .graphity/graph.db
 ";
-    repo.child(".groundgraph.yaml")
+    repo.child(".graphity.yaml")
         .write_str(custom_config)
         .expect("seed existing config");
 
@@ -53,8 +52,8 @@ storage:
         .success()
         .stdout(contains("kept"));
 
-    repo.child(".groundgraph.yaml")
+    repo.child(".graphity.yaml")
         .assert(predicates::str::contains("default_branch: trunk"));
-    repo.child(".groundgraph/graph.db")
+    repo.child(".graphity/graph.db")
         .assert(predicates::path::is_file());
 }

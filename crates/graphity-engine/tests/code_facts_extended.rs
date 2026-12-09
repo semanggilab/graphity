@@ -79,7 +79,7 @@ fn rich_fixture() -> TempDir {
     // w.r.t. whether a Dart analyzer sidecar is installed on the host. With the
     // sidecar enabled the resolution path differs and field-typed-access edges
     // are emitted differently.
-    let cfg_path = tmp.path().join(".groundgraph.yaml");
+    let cfg_path = tmp.path().join(".graphity.yaml");
     let cfg = std::fs::read_to_string(&cfg_path).unwrap();
     let cfg = cfg
         .replace("analyzer: true", "analyzer: false")

@@ -235,10 +235,9 @@ mod tests {
     /// upstream `declares_verification` test edge.
     fn hub_store() -> (tempfile::TempDir, ArtifactId) {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
-        std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
-        let mut store =
-            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity")).unwrap();
+        std::fs::write(dir.path().join(".graphity.yaml"), "{}\n").unwrap();
+        let mut store = graphity_store::Store::open(dir.path().join(".graphity/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let hub = ArtifactId::new("java::Hub.java#Hub.equals".to_string());
@@ -304,10 +303,9 @@ mod tests {
     /// Calls + References), used to pin the full `explain_symbol` JSON shape.
     fn diverse_store() -> (tempfile::TempDir, ArtifactId) {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
-        std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
-        let mut store =
-            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity")).unwrap();
+        std::fs::write(dir.path().join(".graphity.yaml"), "{}\n").unwrap();
+        let mut store = graphity_store::Store::open(dir.path().join(".graphity/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let hub = ArtifactId::new("java::Hub.java#Hub.work".to_string());

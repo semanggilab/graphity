@@ -88,7 +88,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 }
 
 fn open_temp_store(repo: &Path) -> (Store, PathBuf) {
-    let db = repo.join(".groundgraph/graph.db");
+    let db = repo.join(".graphity/graph.db");
     std::fs::create_dir_all(db.parent().unwrap()).unwrap();
     let mut store = Store::open(&db).unwrap();
     store.migrate().unwrap();

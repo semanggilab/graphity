@@ -129,7 +129,7 @@ pub fn run_profile(profile: &LspProfile, options: &LspIndexOptions) -> Result<Ls
     if !binary_on_path(&command) {
         return Ok(LspIndexOutcome::Skipped {
             reason: format!(
-                "未在 PATH 中找到 `{command}`（可设置 `{env}` 或 `.groundgraph.yaml` 的 `{lang}.lsp_command`）",
+                "未在 PATH 中找到 `{command}`（可设置 `{env}` 或 `.graphity.yaml` 的 `{lang}.lsp_command`）",
                 env = profile.command_env_var,
                 lang = profile.language
             ),
@@ -990,7 +990,7 @@ fn visit_symbols(
 ///
 /// Implemented as a small recursive descent matcher so the
 /// `*` vs `**` distinction is explicit. Backtracking is fine for the
-/// patterns operators put in `.groundgraph.yaml` (a handful of segments
+/// patterns operators put in `.graphity.yaml` (a handful of segments
 /// at most).
 /// Single-pattern convenience over [`glob_match_chars`]. Production discovery
 /// uses the compiled [`ExcludeGlobs`] (#142); this remains as the readable

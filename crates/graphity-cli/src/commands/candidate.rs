@@ -4,7 +4,7 @@
 //! - `graphity candidate list`     list pending / reviewed candidates (numbered)
 //! - `graphity candidate show <id>` show one candidate's full business description, evidence, risks, open questions
 //! - `graphity candidate review <id> --accept|--reject|--needs-changes|--pending [--note "..."] [--answer "Q…"]`
-//!   and write review verdicts back to `.groundgraph/candidates/business_logic.yaml`.
+//!   and write review verdicts back to `.graphity/candidates/business_logic.yaml`.
 
 use std::path::Path;
 

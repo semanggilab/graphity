@@ -163,7 +163,7 @@ fn render_markdown(pack: &BusinessPack) -> String {
 
     // the AI prompt
     s.push_str("## Prompt to feed the AI\n\n");
-    s.push_str("Hand this file (or the `--format json` evidence pack) together with the prompt below to a model you trust, so it produces `.groundgraph/candidates/business_logic.yaml`:\n\n");
+    s.push_str("Hand this file (or the `--format json` evidence pack) together with the prompt below to a model you trust, so it produces `.graphity/candidates/business_logic.yaml`:\n\n");
     // Four-backtick fence: the prompt template may legitimately contain
     // ``` blocks (yaml examples), which would otherwise close the outer
     // fence early (issues2.md #59).
@@ -305,7 +305,7 @@ fn render_text(pack: &BusinessPack) -> String {
                 .join(", ")
         ));
     }
-    s.push_str("\nNext: `graphity propose --format markdown --out .groundgraph/export/business-pack.md`, then feed it to an AI to generate business_logic.yaml.\n");
+    s.push_str("\nNext: `graphity propose --format markdown --out .graphity/export/business-pack.md`, then feed it to an AI to generate business_logic.yaml.\n");
     s
 }
 

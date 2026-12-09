@@ -12,7 +12,7 @@ fn write(root: &Path, path: &str, text: &str) {
 fn fixture(extra: &str) -> tempfile::TempDir {
     let d = tempfile::tempdir().unwrap();
     let root = d.path();
-    write(root,".groundgraph.yaml", "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\njava_semantics:\n  enabled: true\n  dispatch_contracts:\n    - name: synthetic_bus\n      dispatcher_methods: [demo.Bus.invoke]\n      registration_methods: [demo.Factory.command]\n      handler_type: demo.Handler\n      registration_annotation: demo.Register\n");
+    write(root,".graphity.yaml", "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\njava_semantics:\n  enabled: true\n  dispatch_contracts:\n    - name: synthetic_bus\n      dispatcher_methods: [demo.Bus.invoke]\n      registration_methods: [demo.Factory.command]\n      handler_type: demo.Handler\n      registration_annotation: demo.Register\n");
     write(root,"src/demo/Types.java", "package demo; interface Handler {} @interface Register {} class Factory { static Handler command(String id, Runnable run) {return null;} } class Bus { void invoke(String id) {} } class Fake { void invoke(String id) {} } class Keys { static final String ID = \"stock.\" + \"receive@1\"; }");
     write(root,"src/demo/Config.java", "package demo; class Config { @Register Handler stock() { return Factory.command(Keys.ID, () -> {}); } }");
     write(root,"src/demo/Caller.java", &format!("package demo; class Caller {{ Bus bus; Fake fake; void run(String dynamic) {{ bus.invoke(Keys.ID); bus.invoke(Keys.ID); bus.invoke(dynamic); fake.invoke(Keys.ID); }} }} {extra}"));
@@ -20,7 +20,7 @@ fn fixture(extra: &str) -> tempfile::TempDir {
 }
 fn index(root: &Path) -> Store {
     index_repository(IndexOptions::all(root)).unwrap();
-    Store::open(root.join(".groundgraph/graph.db")).unwrap()
+    Store::open(root.join(".graphity/graph.db")).unwrap()
 }
 fn dispatch_edges(store: &Store) -> Vec<graphity_core::EdgeAssertion> {
     store
@@ -106,7 +106,7 @@ fn dynamic_registration_is_reported_and_not_invented() {
 #[test]
 fn without_opt_in_contracts_no_dispatch_edges_are_projected() {
     let d = fixture("");
-    let path = d.path().join(".groundgraph.yaml");
+    let path = d.path().join(".graphity.yaml");
     let cfg = std::fs::read_to_string(&path).unwrap();
     std::fs::write(path, cfg.split("  dispatch_contracts:").next().unwrap()).unwrap();
     let s = index(d.path());

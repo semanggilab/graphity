@@ -21,7 +21,7 @@ use crate::structured_extract::{content_hash, detect_format};
 pub(crate) const SKIP_DIRS: &[&str] = &[
     ".git",
     ".graphity",
-    ".groundgraph",
+    ".graphity",
     "node_modules",
     "target",
     "build",

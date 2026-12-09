@@ -11,12 +11,12 @@ fn write(root: &Path, path: &str, source: &str) {
 }
 
 fn config(root: &Path, extra: &str) {
-    write(root, ".groundgraph.yaml", &format!("repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n{extra}"));
+    write(root, ".graphity.yaml", &format!("repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n{extra}"));
 }
 
 fn index(root: &Path) -> Store {
     index_repository(IndexOptions::all(root)).unwrap();
-    Store::open(root.join(".groundgraph/graph.db")).unwrap()
+    Store::open(root.join(".graphity/graph.db")).unwrap()
 }
 
 fn calls(store: &Store) -> Vec<Value> {

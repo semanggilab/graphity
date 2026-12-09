@@ -1,7 +1,7 @@
 //! CLI e2e tests for `graphity graph` (P6).
 //!
 //! All tests share one fixture: the bundled watermark Flutter app, which
-//! already ships with a fully-linked `.groundgraph/links.yaml` manifest. The CLI is
+//! already ships with a fully-linked `.graphity/links.yaml` manifest. The CLI is
 //! exercised through the real `graphity` binary so flag parsing and exit
 //! codes stay covered.
 
@@ -38,7 +38,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
     // Drop the pre-baked SQLite database so we re-index inside the temp dir.
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -195,7 +195,7 @@ fn graph_html_writes_self_contained_file_to_default_path() {
         .assert()
         .success();
 
-    let out = tmp.path().join(".groundgraph/export/graph.html");
+    let out = tmp.path().join(".graphity/export/graph.html");
     assert!(
         out.exists(),
         "default export path missing: {}",
@@ -264,7 +264,7 @@ fn graph_json_business_view_emits_no_business_finding_when_pixcraft_style() {
     // Bootstrap fixture but wipe links.yaml so no requirements exist.
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
-    let manifest = tmp.path().join(".groundgraph/links.yaml");
+    let manifest = tmp.path().join(".graphity/links.yaml");
     std::fs::write(&manifest, "requirements: {}\n").unwrap();
     // Re-index to reflect the change.
     Command::cargo_bin("graphity")
@@ -305,7 +305,7 @@ fn graph_html_renders_three_pane_explorer_with_tree_canvas_detail() {
         .args(["graph", "--format", "html"])
         .assert()
         .success();
-    let html = std::fs::read_to_string(tmp.path().join(".groundgraph/export/graph.html")).unwrap();
+    let html = std::fs::read_to_string(tmp.path().join(".graphity/export/graph.html")).unwrap();
     assert!(html.contains("class=\"tree\""));
     assert!(html.contains("class=\"canvas\""));
     assert!(html.contains("class=\"detail\""));
@@ -325,7 +325,7 @@ fn graph_html_business_view_embeds_no_business_finding_when_empty() {
     let tmp = tempfile::TempDir::new().unwrap();
     bootstrap(tmp.path());
     std::fs::write(
-        tmp.path().join(".groundgraph/links.yaml"),
+        tmp.path().join(".graphity/links.yaml"),
         "requirements: {}\n",
     )
     .unwrap();
@@ -342,7 +342,7 @@ fn graph_html_business_view_embeds_no_business_finding_when_empty() {
         .args(["graph", "--format", "html", "--view", "business"])
         .assert()
         .success();
-    let html = std::fs::read_to_string(tmp.path().join(".groundgraph/export/graph.html")).unwrap();
+    let html = std::fs::read_to_string(tmp.path().join(".graphity/export/graph.html")).unwrap();
     assert!(html.contains("no_business_logic"));
     assert!(html.contains("\"view\":\"business\""));
 }
@@ -375,7 +375,7 @@ fn bootstrap_pixcraft(tmp_root: &Path) {
         .lock()
         .expect("pixcraft bootstrap mutex poisoned");
     copy_dir(&pixcraft_fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -601,7 +601,7 @@ fn graph_focus_unknown_id_emits_focus_not_found_finding() {
 #[test]
 fn graph_command_fails_when_no_groundgraph_workspace_present() {
     let tmp = tempfile::TempDir::new().unwrap();
-    // Do NOT init or index — there's no .groundgraph/ directory.
+    // Do NOT init or index — there's no .graphity/ directory.
 
     let output = Command::cargo_bin("graphity")
         .unwrap()

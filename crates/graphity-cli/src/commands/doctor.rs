@@ -100,7 +100,7 @@ fn check_scip_indexers() -> DoctorCheck {
 }
 
 fn check_graph_db(repo_root: &Path) -> DoctorCheck {
-    let db = repo_root.join(".groundgraph").join("graph.db");
+    let db = repo_root.join(".graphity").join("graph.db");
     if db.is_file() {
         DoctorCheck {
             name: "graph.db — indexed graph store".into(),
@@ -111,28 +111,28 @@ fn check_graph_db(repo_root: &Path) -> DoctorCheck {
         DoctorCheck {
             name: "graph.db — indexed graph store".into(),
             ok: false,
-            detail: "no .groundgraph/graph.db — run `graphity index`".into(),
+            detail: "no .graphity/graph.db — run `graphity index`".into(),
         }
     }
 }
 
 fn check_config(repo_root: &Path) -> DoctorCheck {
-    let cfg = repo_root.join(".groundgraph.yaml");
+    let cfg = repo_root.join(".graphity.yaml");
     if !cfg.is_file() {
         return DoctorCheck {
-            name: ".groundgraph.yaml — workspace config".into(),
+            name: ".graphity.yaml — workspace config".into(),
             ok: false,
-            detail: "no .groundgraph.yaml — run `graphity init`".into(),
+            detail: "no .graphity.yaml — run `graphity init`".into(),
         };
     }
     match graphity_engine::config::load_config(repo_root) {
         Ok(_) => DoctorCheck {
-            name: ".groundgraph.yaml — workspace config".into(),
+            name: ".graphity.yaml — workspace config".into(),
             ok: true,
             detail: String::new(),
         },
         Err(e) => DoctorCheck {
-            name: ".groundgraph.yaml — workspace config".into(),
+            name: ".graphity.yaml — workspace config".into(),
             ok: false,
             detail: format!("failed to parse: {e}"),
         },

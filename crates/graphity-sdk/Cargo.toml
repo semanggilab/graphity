@@ -13,9 +13,9 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-graphity-api = { package = "graphity-api", path = "../graphity-api", version = "0.2.0" }
-graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "0.2.0" }
-graphity-store = { package = "graphity-store", path = "../graphity-store", version = "0.2.0" }
+graphity-api = { package = "graphity-api", path = "../graphity-api", version = "1.0.0" }
+graphity-engine = { package = "graphity-engine", path = "../graphity-engine", version = "1.0.0" }
+graphity-store = { package = "graphity-store", path = "../graphity-store", version = "1.0.0" }
 tempfile = "3"
 
 [lints]

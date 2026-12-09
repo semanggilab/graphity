@@ -1,5 +1,5 @@
 //! Code-graph search — `grep` replacement for code that lives in
-//! `.groundgraph/graph.db`.
+//! `.graphity/graph.db`.
 //!
 //! ```text
 //! 关键词 / 代码片段 / 文件行号 / symbol id
@@ -2577,8 +2577,8 @@ mod tests {
         // sane to find candidates (not strictly required since
         // load_business_candidates falls back gracefully).
         std::fs::write(
-            dir.path().join(".groundgraph.yaml"),
-            "schema_version: 1\nstorage:\n  backend: sqlite\n  path: \".groundgraph/graph.db\"\n",
+            dir.path().join(".graphity.yaml"),
+            "schema_version: 1\nstorage:\n  backend: sqlite\n  path: \".graphity/graph.db\"\n",
         )
         .unwrap();
 
@@ -2635,10 +2635,9 @@ mod tests {
     #[test]
     fn code_search_prefers_direct_code_symbols_over_candidate_text_mentions() {
         let (mut store, dir) = empty_store();
-        std::fs::create_dir_all(dir.path().join(".groundgraph/candidates")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity/candidates")).unwrap();
         std::fs::write(
-            dir.path()
-                .join(".groundgraph/candidates/business_logic.yaml"),
+            dir.path().join(".graphity/candidates/business_logic.yaml"),
             r#"
 schema_version: 1
 candidates:
@@ -2806,8 +2805,8 @@ candidates:
 
     fn write_workspace(dir: &std::path::Path) {
         std::fs::write(
-            dir.join(".groundgraph.yaml"),
-            "schema_version: 1\nstorage:\n  backend: sqlite\n  path: \".groundgraph/graph.db\"\n",
+            dir.join(".graphity.yaml"),
+            "schema_version: 1\nstorage:\n  backend: sqlite\n  path: \".graphity/graph.db\"\n",
         )
         .unwrap();
     }
@@ -2947,10 +2946,9 @@ candidates:
     fn html_payload_attaches_candidate_card_for_accepted_business_candidate() {
         let (mut store, dir) = empty_store();
         write_workspace(dir.path());
-        std::fs::create_dir_all(dir.path().join(".groundgraph/candidates")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity/candidates")).unwrap();
         std::fs::write(
-            dir.path()
-                .join(".groundgraph/candidates/business_logic.yaml"),
+            dir.path().join(".graphity/candidates/business_logic.yaml"),
             r#"
 schema_version: 1
 candidates:

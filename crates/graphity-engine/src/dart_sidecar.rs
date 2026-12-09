@@ -358,7 +358,7 @@ fn probe_locations(repo_root: &Path) -> Vec<PathBuf> {
     // User-scoped install location for ad-hoc setups.
     if let Some(home) = home_dir() {
         out.push(
-            home.join(".groundgraph")
+            home.join(".graphity")
                 .join("dart_analyzer")
                 .join("bin")
                 .join("groundgraph_dart_analyzer.dart"),
@@ -817,8 +817,8 @@ mod tests {
             "must probe repo root:\n{joined}"
         );
         assert!(
-            joined.contains(".groundgraph/dart_analyzer"),
-            "must probe ~/.groundgraph/dart_analyzer:\n{joined}"
+            joined.contains(".graphity/dart_analyzer"),
+            "must probe ~/.graphity/dart_analyzer:\n{joined}"
         );
         assert!(
             !joined.contains(".specslice/dart_analyzer"),

@@ -339,7 +339,7 @@ fn p4_logic_confidence_report_reflects_review_outcomes() {
     )
     .unwrap();
 
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let report = compute_logic_confidence(&store, tmp.path()).unwrap();
 
     // Sanity: every item is a BusinessCandidate (no Requirements in
@@ -574,7 +574,7 @@ fn p4_impact_surfaces_accepted_candidate_when_its_evidence_changes() {
         }],
     }];
 
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let mut report = compute_impact_with_policy(
         &store,
         &changed,

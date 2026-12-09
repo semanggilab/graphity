@@ -1,7 +1,7 @@
 //! `graphity export` behaviour.
 //!
 //! MVP-0 ships the JSONL backend. The export bundle lives at
-//! `<repo_root>/.groundgraph/export/<table>.jsonl`. Each row is serialised as a
+//! `<repo_root>/.graphity/export/<table>.jsonl`. Each row is serialised as a
 //! single JSON object on its own line. An empty graph still produces empty
 //! `<table>.jsonl` files so downstream tools can rely on the layout.
 

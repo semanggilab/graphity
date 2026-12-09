@@ -130,9 +130,7 @@ fn candidate_review_writes_status_and_round_trips_through_list() {
         .success()
         .stdout(contains("state = needs_changes"));
 
-    let yaml_path = tmp
-        .path()
-        .join(".groundgraph/candidates/business_logic.yaml");
+    let yaml_path = tmp.path().join(".graphity/candidates/business_logic.yaml");
     let yaml = std::fs::read_to_string(&yaml_path).unwrap();
     assert!(
         yaml.contains("status: needs_changes"),

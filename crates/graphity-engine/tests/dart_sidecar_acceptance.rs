@@ -31,7 +31,7 @@ fn p7_fallback_path_still_indexes_when_sidecar_disabled() {
     })
     .unwrap();
     common::copy_fixture_into(&common::fixture_dir("pixcraft_iap"), tmp.path());
-    let mut store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let mut store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let result = index_dart(
         &mut store,
@@ -97,7 +97,7 @@ fn p7_sidecar_runs_when_enabled_and_tags_edges_dart_analyzer() {
         Some(&format!("dart run {}", common::sidecar_path().display())),
     );
 
-    let mut store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let mut store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     let result = index_dart(
         &mut store,

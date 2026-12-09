@@ -292,7 +292,7 @@ fn is_well_known_root_doc(file_name: &str) -> bool {
 
 /// Directories the docs walk must never descend into. Mirrors the tree-sitter
 /// drivers' `skip_dirs`: vendored dependencies, VCS, build output and our own
-/// `.groundgraph/` workspace would otherwise flood the graph with thousands of
+/// `.graphity/` workspace would otherwise flood the graph with thousands of
 /// third-party `README.md` sections (real dogfood bug: a checked-in
 /// `node_modules` under a doc root produced 1.5k phantom doc sections).
 fn is_pruned_dir(entry: &walkdir::DirEntry) -> bool {
@@ -300,7 +300,7 @@ fn is_pruned_dir(entry: &walkdir::DirEntry) -> bool {
         return false;
     }
     // A nested Graphity workspace (a sub-directory, depth > 0, holding its
-    // own `.groundgraph.yaml`) is a separate project — vendored reference repos
+    // own `.graphity.yaml`) is a separate project — vendored reference repos
     // carry their own config — indexed by its own `index`, never folded into
     // the parent doc graph. The doc root itself (depth 0) is exempt.
     if entry.depth() > 0 && crate::config::has_config_file(entry.path()) {
@@ -324,7 +324,7 @@ fn is_pruned_dir(entry: &walkdir::DirEntry) -> bool {
             | "__pycache__"
             | ".next"
             | ".svelte-kit"
-            | ".groundgraph"
+            | ".graphity"
             | "release-scans"
             | "vendor"
             | ".idea"
@@ -794,7 +794,7 @@ mod tests {
     }
 
     /// A vendored reference repo under a doc root carries its *own*
-    /// `.groundgraph.yaml`; it is a separate workspace, indexed by its own
+    /// `.graphity.yaml`; it is a separate workspace, indexed by its own
     /// `index`, and must not flood the parent graph with its README sections
     /// (real dogfood bug: tailorx bundling the Java `platform` + `bp-web` under
     /// `docs/references/source-repos/` leaked their READMEs into the doc graph).
@@ -805,7 +805,7 @@ mod tests {
         let vendored = root.join("docs/references/vendored");
         std::fs::create_dir_all(&vendored).unwrap();
         std::fs::write(root.join("docs/guide.md"), "# Guide\n\nbody\n").unwrap();
-        std::fs::write(vendored.join(".groundgraph.yaml"), "repo:\n  root: .\n").unwrap();
+        std::fs::write(vendored.join(".graphity.yaml"), "repo:\n  root: .\n").unwrap();
         std::fs::write(vendored.join("README.md"), "# Vendor\n\nnoise\n").unwrap();
 
         let mut store = Store::open(root.join("graph.db")).unwrap();

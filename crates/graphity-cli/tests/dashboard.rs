@@ -35,7 +35,7 @@ fn copy_dir(src: &Path, dst: &Path) {
 
 fn bootstrap(tmp_root: &Path) {
     copy_dir(&fixture_path(), tmp_root);
-    let db = tmp_root.join(".groundgraph/graph.db");
+    let db = tmp_root.join(".graphity/graph.db");
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
@@ -77,7 +77,7 @@ fn dashboard_writes_self_contained_html_with_all_sections() {
         "dashboard writes a file; stdout must stay empty, got: {stdout:?}"
     );
 
-    let out = tmp.path().join(".groundgraph/export/dashboard.html");
+    let out = tmp.path().join(".graphity/export/dashboard.html");
     assert!(out.exists(), "default output file must exist");
     let html = std::fs::read_to_string(&out).unwrap();
 

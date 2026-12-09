@@ -88,7 +88,7 @@ C/C++ 裸头文件名 `archive.h` 与 `zlib.h` 通常指系统/第三方头，�
 多词裸调用 `engine_start_helper()` 信息量足够，图中与源码内容都没有时应当报告。
 多词平台 API `computeLuminance()` 虽无定义节点，但源码体内有调用点，不应报告。
 省略前缀的路径 `core/util.rs` 能按后缀对齐到已索引的 `src/core/util.rs`，不应报告。
-    Graphity 运行时产物 `.groundgraph/candidates/business_logic.yaml` 不应报告。
+    Graphity 运行时产物 `.graphity/candidates/business_logic.yaml` 不应报告。
 
 ```text
 围栏代码块里的 `src/fake_in_fence.rs` 是示例，不应报告。
@@ -97,7 +97,7 @@ C/C++ 裸头文件名 `archive.h` 与 `zlib.h` 通常指系统/第三方头，�
     );
     write(
         root,
-        ".groundgraph/requirements/reqs.md",
+        ".graphity/requirements/reqs.md",
         r#"# REQ-001 engine start flow
 
 引擎启动流程。
@@ -109,12 +109,12 @@ C/C++ 裸头文件名 `archive.h` 与 `zlib.h` 通常指系统/第三方头，�
     );
 
     init_repository(InitOptions::new(root)).unwrap();
-    let cfg_path = root.join(".groundgraph.yaml");
+    let cfg_path = root.join(".graphity.yaml");
     let mut cfg: graphity_engine::config::EngineConfig =
         serde_norway::from_str(&std::fs::read_to_string(&cfg_path).unwrap()).unwrap();
     cfg.checks.doc_drift_ignore = vec!["legacy/**".into()];
     std::fs::write(&cfg_path, serde_norway::to_string(&cfg).unwrap()).unwrap();
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     index_rust(
         &mut store,
@@ -138,7 +138,7 @@ C/C++ 裸头文件名 `archive.h` 与 `zlib.h` 通常指系统/第三方头，�
         &mut store,
         &RequirementsMdIndexOptions {
             repo_root: root.to_path_buf(),
-            requirements_dir: PathBuf::from(".groundgraph/requirements"),
+            requirements_dir: PathBuf::from(".graphity/requirements"),
         },
     )
     .unwrap();
@@ -224,7 +224,7 @@ fn stale_doc_refs_are_reported_with_precision() {
         "`.js↔.ts`",
         "Cargo.toml",
         "core/util.rs",
-        ".groundgraph/candidates/business_logic.yaml",
+        ".graphity/candidates/business_logic.yaml",
         "links.yaml",
         "schema.sql",
         "CHANGELOG.md",
@@ -331,7 +331,7 @@ fn gitignored_referenced_paths_are_not_flagged_as_drift() {
     // The repo's own .gitignore — written after init so it is authoritative.
     write(root, ".gitignore", "/artifacts/\n/data/\n");
 
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     index_rust(
         &mut store,

@@ -47,9 +47,9 @@ fn copy_fixture(name: &str, dst: &Path) {
 /// repo (`paths: [.]`) so whatever sub-layout a fixture uses (App/, lib/,
 /// src/, flat) is indexed.
 fn enable_treesitter(root: &Path, langs: &str) {
-    fs::create_dir_all(root.join(".groundgraph")).unwrap();
+    fs::create_dir_all(root.join(".graphity")).unwrap();
     fs::write(
-        root.join(".groundgraph.yaml"),
+        root.join(".graphity.yaml"),
         format!("treesitter:\n  enabled: true\n  languages: [{langs}]\n  paths: [.]\n"),
     )
     .unwrap();
@@ -60,7 +60,7 @@ fn index(root: &Path) -> IndexResult {
 }
 
 fn opened_store(root: &Path) -> Store {
-    let mut store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let mut store = Store::open(root.join(".graphity/graph.db")).unwrap();
     store.migrate().unwrap();
     store
 }

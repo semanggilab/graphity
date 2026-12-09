@@ -6,7 +6,7 @@
 //!   business logic; without confirmed links, requirements remain empty.
 //! - `apply` reads a candidates YAML, validates each reference against the
 //!   graph (existence / locatability) and merges accepted entries into
-//!   `.groundgraph/links.yaml`. No rule matching may invent business links.
+//!   `.graphity/links.yaml`. No rule matching may invent business links.
 
 use std::path::Path;
 
@@ -104,7 +104,7 @@ fn apply_writes_validated_candidates_into_links_manifest() {
     assert!(outcome.rejected.is_empty(), "{:?}", outcome.rejected);
     assert!(!outcome.dry_run);
 
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(manifest.contains("REQ-WATERMARK-001"));
     assert!(manifest.contains("auto_placement_service.dart#AutoPlacementService"));
     assert!(
@@ -147,7 +147,7 @@ fn apply_rejects_candidates_whose_targets_are_not_locatable() {
 
     // The manifest is left at its init-time state (no candidates accepted means
     // no write).
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(
         !manifest.contains("REQ-WATERMARK-001"),
         "manifest unexpectedly mutated: {manifest}"
@@ -173,7 +173,7 @@ fn apply_dry_run_validates_without_writing_manifest() {
 
     assert!(outcome.dry_run);
     assert_eq!(outcome.accepted.len(), 1);
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(
         !manifest.contains("REQ-WATERMARK-001"),
         "dry-run mutated manifest: {manifest}"
@@ -184,7 +184,7 @@ fn apply_dry_run_validates_without_writing_manifest() {
 fn apply_merges_into_existing_manifest_without_clobbering_other_requirements() {
     let tmp = workspace_without_links();
     write(
-        &tmp.path().join(".groundgraph/links.yaml"),
+        &tmp.path().join(".graphity/links.yaml"),
         "requirements:\n  REQ-OTHER-001:\n    docs:\n      - docs/watermark.md#auto-watermark-placement\n",
     );
     let candidates = tmp.path().join("ai_candidates.yaml");
@@ -202,7 +202,7 @@ fn apply_merges_into_existing_manifest_without_clobbering_other_requirements() {
     .unwrap();
     assert_eq!(outcome.accepted.len(), 1);
 
-    let manifest = std::fs::read_to_string(tmp.path().join(".groundgraph/links.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(tmp.path().join(".graphity/links.yaml")).unwrap();
     assert!(manifest.contains("REQ-OTHER-001"));
     assert!(manifest.contains("REQ-WATERMARK-001"));
 }

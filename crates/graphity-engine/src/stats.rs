@@ -2,7 +2,7 @@
 //!
 //! Every CLI invocation records one [`CommandStat`] (command name, wall-clock
 //! duration, success flag, and any command-specific metrics) appended as a JSON
-//! line to `<repo_root>/.groundgraph/stats.jsonl`. `graphity stats` then
+//! line to `<repo_root>/.graphity/stats.jsonl`. `graphity stats` then
 //! aggregates the ledger into per-command call counts / total+avg+max duration /
 //! error counts / summed metrics.
 //!
@@ -20,7 +20,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-/// File name (under `.groundgraph/`) of the append-only stats ledger.
+/// File name (under `.graphity/`) of the append-only stats ledger.
 pub const STATS_REL_PATH: &str = "stats.jsonl";
 
 /// Rotate the ledger once it reaches this size so an append-only file on a

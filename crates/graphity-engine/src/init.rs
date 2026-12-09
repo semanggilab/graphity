@@ -34,12 +34,12 @@ pub struct InitOutcome {
     pub links_already_existed: bool,
     pub graph_db_path: PathBuf,
     pub graph_db_already_existed: bool,
-    /// P23.9 — `.groundgraph/requirements/` (Markdown requirements).
+    /// P23.9 — `.graphity/requirements/` (Markdown requirements).
     pub requirements_dir: PathBuf,
     pub requirements_already_existed: bool,
 }
 
-/// Chinese-first starter file written into `.groundgraph/requirements/` on a
+/// Chinese-first starter file written into `.graphity/requirements/` on a
 /// fresh init so users have a copyable template.
 /// Scaffolded `README.md` explaining the Markdown requirements format. It is
 /// intentionally *not* indexed as a requirement (the indexer skips `README.md`)
@@ -48,7 +48,7 @@ pub struct InitOutcome {
 /// requirement.
 const SAMPLE_REQUIREMENT_MD: &str = "# Graphity 需求映射（Markdown）\n\n\
 在本目录新增 `*.md` 文件，声明“需求 → 文档 / 实现 / 测试”的映射。\n\
-    索引时 Graphity 会读取它们并写入图谱；本目录非侵入，只属于 `.groundgraph/`，不改业务代码。\n\
+    索引时 Graphity 会读取它们并写入图谱；本目录非侵入，只属于 `.graphity/`，不改业务代码。\n\
 （`README.md` 仅为说明文档，不会被当作需求解析。）\n\n\
 ## 文件格式\n\n\
 - 每个需求以一级标题开头：`# <编号> <标题>`，`<编号>` 为首个空白前的标记（如 `REQ-001`）。\n\
@@ -70,9 +70,9 @@ const SAMPLE_REQUIREMENT_MD: &str = "# Graphity 需求映射（Markdown）\n\n\
 /// Initialise a Graphity workspace at `options.repo_root`.
 ///
 /// Behaviour:
-/// - If `.groundgraph.yaml` is missing, write a default config. Existing config
+/// - If `.graphity.yaml` is missing, write a default config. Existing config
 ///   files are left untouched (idempotent re-init).
-/// - Ensure `.groundgraph/` exists and open the SQLite database. The database
+/// - Ensure `.graphity/` exists and open the SQLite database. The database
 ///   file is created if it is missing.
 /// - Ensure the external links manifest exists. This is the only place where
 ///   users declare requirement-to-code/test relationships.

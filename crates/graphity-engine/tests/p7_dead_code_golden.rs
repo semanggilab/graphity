@@ -36,7 +36,7 @@ fn p7_dead_code_lists_unreached_pixcraft_symbols_with_confidence() {
     let Some(tmp) = setup_indexed_repo() else {
         return;
     };
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let report = analyze_dead_code_with_store(
         &store,
         DeadCodeOptions {
@@ -107,7 +107,7 @@ fn p7_dead_code_respects_ignore_glob_for_codegen_files() {
         "// Generated file — should be ignored by default.\nclass _FakeGen {\n  void neverUsed() {}\n}\n",
     )
     .unwrap();
-    let mut store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let mut store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let _ = index_dart(
         &mut store,
         &DartIndexOptions {
@@ -147,7 +147,7 @@ fn p7_public_api_roots_demote_high_to_medium() {
     let Some(tmp) = setup_indexed_repo() else {
         return;
     };
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let cfg_no_public = default_config();
     let mut cfg_public = default_config();
     cfg_public.public_api_roots = vec!["lib/**".into()];

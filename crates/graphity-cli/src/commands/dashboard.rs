@@ -456,7 +456,7 @@ mod tests {
     fn collect_embeds_repo_name_not_host_absolute_path() {
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path().join("acme-app");
-        std::fs::create_dir_all(repo.join(".groundgraph")).unwrap();
+        std::fs::create_dir_all(repo.join(".graphity")).unwrap();
         let data = collect(&repo);
         let payload = serde_json::to_string(&data).unwrap();
         assert_eq!(data["meta"]["repo"], "acme-app");

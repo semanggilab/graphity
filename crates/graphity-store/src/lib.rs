@@ -52,7 +52,7 @@ pub enum StoreError {
 
     #[error(
         "database schema version {found} is newer than this build supports (max {supported}); \
-         upgrade graphity, or delete .groundgraph/graph.db to rebuild the index"
+         upgrade graphity, or delete .graphity/graph.db to rebuild the index"
     )]
     SchemaTooNew { found: i32, supported: i32 },
 
@@ -63,7 +63,7 @@ pub enum StoreError {
 
     /// `SQLITE_CORRUPT` / `SQLITE_NOTADB`: the file is malformed. Not
     /// retryable — the (rebuildable) index must be deleted and re-indexed (#215).
-    #[error("database file is corrupt; delete .groundgraph/graph.db and re-index: {0}")]
+    #[error("database file is corrupt; delete .graphity/graph.db and re-index: {0}")]
     Corrupt(#[source] rusqlite::Error),
 
     /// `SQLITE_READONLY` / `SQLITE_CANTOPEN` / `SQLITE_PERM` / `SQLITE_AUTH`:

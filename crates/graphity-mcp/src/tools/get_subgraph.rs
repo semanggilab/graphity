@@ -314,10 +314,9 @@ mod tests {
     #[test]
     fn subgraph_preserves_candidate_assertion_and_absent_provenance_fields() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
-        std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
-        let mut store =
-            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity")).unwrap();
+        std::fs::write(dir.path().join(".graphity.yaml"), "{}\n").unwrap();
+        let mut store = graphity_store::Store::open(dir.path().join(".graphity/graph.db")).unwrap();
         store.migrate().unwrap();
         for id in ["a", "b", "c"] {
             store
@@ -376,10 +375,9 @@ mod tests {
     #[test]
     fn bfs_stops_at_the_node_budget_and_reports_truncation() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".groundgraph")).unwrap();
-        std::fs::write(dir.path().join(".groundgraph.yaml"), "{}\n").unwrap();
-        let mut store =
-            graphity_store::Store::open(dir.path().join(".groundgraph/graph.db")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".graphity")).unwrap();
+        std::fs::write(dir.path().join(".graphity.yaml"), "{}\n").unwrap();
+        let mut store = graphity_store::Store::open(dir.path().join(".graphity/graph.db")).unwrap();
         store.migrate().unwrap();
 
         let anchor = ArtifactId::new("dart_fn::lib/hub.dart#hub".to_string());

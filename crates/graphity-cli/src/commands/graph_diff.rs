@@ -14,7 +14,7 @@ pub struct GraphDiffRunArgs {
     /// Optional repo root for the base snapshot. When both
     /// `base_repo_root` and `head_repo_root` are supplied, graph-diff
     /// also reports candidate added / removed / status-changed
-    /// pulled from `.groundgraph/candidates/business_logic.yaml`.
+    /// pulled from `.graphity/candidates/business_logic.yaml`.
     pub base_repo_root: Option<PathBuf>,
     pub head_repo_root: Option<PathBuf>,
     pub format: TextJsonFormat,
@@ -98,7 +98,7 @@ fn print_text(r: &GraphDiff) {
         || !r.candidates_status_changed.is_empty()
     {
         println!(
-            "\nbusiness candidates (.groundgraph/candidates/business_logic.yaml): base {} -> head {} (+{} / -{} / state {})",
+            "\nbusiness candidates (.graphity/candidates/business_logic.yaml): base {} -> head {} (+{} / -{} / state {})",
             r.stats.base_candidates,
             r.stats.head_candidates,
             r.stats.candidates_added,

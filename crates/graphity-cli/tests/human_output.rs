@@ -51,7 +51,7 @@ fn setup_full(tmp: &Path) {
     run_git(tmp, &["init", "-q", "-b", "main"]);
     run_git(tmp, &["config", "user.email", "t@t"]);
     run_git(tmp, &["config", "user.name", "T"]);
-    std::fs::write(tmp.join(".gitignore"), ".groundgraph/\n").unwrap();
+    std::fs::write(tmp.join(".gitignore"), ".graphity/\n").unwrap();
     run_git(tmp, &["add", "."]);
     run_git(tmp, &["commit", "-q", "-m", "baseline"]);
     Command::cargo_bin("graphity")
@@ -193,7 +193,7 @@ fn init_human_output_reports_paths() {
         .arg("init")
         .assert()
         .success()
-        .stdout(contains(".groundgraph"));
+        .stdout(contains(".graphity"));
 }
 
 #[test]
@@ -228,7 +228,7 @@ fn check_human_output_includes_error_severity_marker() {
     let tmp = tempfile::TempDir::new().unwrap();
     copy_dir(&fixture_path(), tmp.path());
     // Break the external links manifest target.
-    let links_path = tmp.path().join(".groundgraph/links.yaml");
+    let links_path = tmp.path().join(".graphity/links.yaml");
     let s = std::fs::read_to_string(&links_path).unwrap();
     std::fs::write(
         &links_path,
@@ -267,7 +267,7 @@ fn check_human_output_includes_warn_severity_marker() {
     // on the orphan-requirement warning path without relying on Markdown
     // frontmatter inference.
     std::fs::write(
-        tmp.path().join(".groundgraph/links.yaml"),
+        tmp.path().join(".graphity/links.yaml"),
         "requirements:\n  REQ-WATERMARK-001:\n    docs:\n      - docs/watermark.md#auto-watermark-placement\n",
     )
     .unwrap();

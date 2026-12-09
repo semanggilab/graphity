@@ -1,7 +1,7 @@
 //! P19 — `graphity graph-diff`: compare two Graphity graph
 //! snapshots and report what changed.
 //!
-//! The MVP works on two `.groundgraph/graph.db` files (typically
+//! The MVP works on two `.graphity/graph.db` files (typically
 //! `--base-db path/to/old/graph.db` and `--head-db path/to/new/graph.db`).
 //! We compare:
 //!
@@ -10,7 +10,7 @@
 //!   (e.g. a `confirmed` edge becoming `deprecated`).
 //! - Business candidates: added / removed / status changed. Reviewers
 //!   need a way to see which AI candidates are new in a PR; the
-//!   candidates live in `.groundgraph/candidates/business_logic.yaml`
+//!   candidates live in `.graphity/candidates/business_logic.yaml`
 //!   (never persisted to the SQLite store) so the diff only happens
 //!   when both `base_repo_root` and `head_repo_root` are supplied. If
 //!   either is missing we keep the three `candidates_*` vectors empty
@@ -44,7 +44,7 @@ pub struct GraphDiffOptions {
     pub head_db: PathBuf,
     /// Optional repo root for the *base* snapshot. When supplied (and
     /// the matching `head_repo_root` is too), `graph-diff` loads each
-    /// repo's `.groundgraph/candidates/business_logic.yaml` and reports
+    /// repo's `.graphity/candidates/business_logic.yaml` and reports
     /// candidate-level changes. When omitted the candidate vectors are
     /// left empty for backward compatibility with `--base-db only`
     /// callers.
@@ -451,7 +451,7 @@ mod tests {
     }
 
     fn write_candidates(dir: &TempDir, contents: &str) {
-        let candidates_dir = dir.path().join(".groundgraph").join("candidates");
+        let candidates_dir = dir.path().join(".graphity").join("candidates");
         std::fs::create_dir_all(&candidates_dir).unwrap();
         std::fs::write(candidates_dir.join("business_logic.yaml"), contents).unwrap();
     }

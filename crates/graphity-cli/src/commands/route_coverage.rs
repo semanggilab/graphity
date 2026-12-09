@@ -6,8 +6,8 @@
 //! `port-coverage` (which diffs symbol names).
 //!
 //! ```text
-//! graphity route-coverage --source-db client/.groundgraph/graph.db \
-//!                          --target-db server/.groundgraph/graph.db
+//! graphity route-coverage --source-db client/.graphity/graph.db \
+//!                          --target-db server/.graphity/graph.db
 //! graphity route-coverage --source-db a.db --target-db b.db --include-extra --json
 //! ```
 

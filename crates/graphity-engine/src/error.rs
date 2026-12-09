@@ -3,7 +3,7 @@
 //! Before this module every public workflow returned `anyhow::Result<T>`.
 //! `anyhow::Error` is type-erased, so callers (the CLI, the MCP server) could
 //! only `format!("{err}")` a flat string — they could not tell *"the repo has
-//! no `.groundgraph.yaml`, run `init`"* (a user error) from *"the SQLite db is
+//! no `.graphity.yaml`, run `init`"* (a user error) from *"the SQLite db is
 //! corrupt, rebuild it"* (an operator error) from *"the indexer hit an
 //! invariant violation"* (a bug). The MCP `tools/call` path folded all of
 //! them into a single `ToolCallResult::err(message)`, dropping the
@@ -46,7 +46,7 @@ pub type EngineResult<T> = Result<T, EngineError>;
 ///   result code (busy / corrupt / read-only / disk-full / …).
 /// - [`Io`](EngineError::Io) — filesystem I/O *outside* the SQLite layer
 ///   (reading source/doc bytes, atomic writes).
-/// - [`NoWorkspace`](EngineError::NoWorkspace) — no `.groundgraph.yaml`; the
+/// - [`NoWorkspace`](EngineError::NoWorkspace) — no `.graphity.yaml`; the
 ///   user must `graphity init` first.
 /// - [`Config`](EngineError::Config) — the config file is present but invalid
 ///   (YAML parse failure, forbidden `storage.path` escape, …).
@@ -220,7 +220,7 @@ mod tests {
         // must survive the `Internal(#[from] anyhow::Error)` wrap so CLI/MCP
         // output does not regress.
         let inner = anyhow::Error::msg("indexing Dart sources")
-            .context("opening SQLite database at /r/.groundgraph/graph.db");
+            .context("opening SQLite database at /r/.graphity/graph.db");
         let err: EngineError = inner.into();
         assert!(matches!(err, EngineError::Internal(_)));
         let rendered = format!("{err:#}");

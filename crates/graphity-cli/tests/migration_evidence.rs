@@ -5,7 +5,7 @@ use std::path::Path;
 
 fn index(root: &Path, files: &[(&str, &str)]) {
     std::fs::create_dir_all(root.join("src")).unwrap();
-    std::fs::write(root.join(".groundgraph.yaml"), "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n").unwrap();
+    std::fs::write(root.join(".graphity.yaml"), "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\nlanguages:\n  - id: java\n    paths: [src]\nenrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n").unwrap();
     for (name, source) in files {
         std::fs::write(root.join("src").join(name), source).unwrap();
     }
@@ -111,9 +111,9 @@ fn identical_names_never_claim_behavioral_equivalence() {
             &[
                 command,
                 "--source-db",
-                source.join(".groundgraph/graph.db").to_str().unwrap(),
+                source.join(".graphity/graph.db").to_str().unwrap(),
                 "--target-db",
-                target.join(".groundgraph/graph.db").to_str().unwrap(),
+                target.join(".graphity/graph.db").to_str().unwrap(),
                 "--json",
             ],
         );
@@ -142,10 +142,10 @@ fn unavailable_source_and_bounded_evidence_are_explicit() {
 #[test]
 fn invalid_workspace_config_cannot_reset_a_different_stats_ledger() {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::create_dir(dir.path().join(".groundgraph")).unwrap();
-    let ledger = dir.path().join(".groundgraph/stats.jsonl");
+    std::fs::create_dir(dir.path().join(".graphity")).unwrap();
+    let ledger = dir.path().join(".graphity/stats.jsonl");
     std::fs::write(&ledger, "must survive\n").unwrap();
-    std::fs::write(dir.path().join(".groundgraph.yaml"), "storage: [invalid").unwrap();
+    std::fs::write(dir.path().join(".graphity.yaml"), "storage: [invalid").unwrap();
     Command::cargo_bin("graphity")
         .unwrap()
         .current_dir(dir.path())

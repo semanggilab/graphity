@@ -49,7 +49,7 @@ const FILE_LINES: usize = 50;
 /// exercised rather than short-circuited by a missing file.
 fn synthetic_repo(n: usize) -> (Store, TempDir) {
     let dir = tempfile::tempdir().unwrap();
-    let db = dir.path().join(".groundgraph").join("graph.db");
+    let db = dir.path().join(".graphity").join("graph.db");
     std::fs::create_dir_all(db.parent().unwrap()).unwrap();
     let mut store = Store::open(&db).unwrap();
     store.migrate().unwrap();

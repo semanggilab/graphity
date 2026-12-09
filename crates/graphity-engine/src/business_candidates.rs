@@ -9,7 +9,7 @@
 //! reviewed by a human.
 //!
 //! Storage shape: a single YAML document at
-//! `.groundgraph/candidates/business_logic.yaml`. Each candidate carries:
+//! `.graphity/candidates/business_logic.yaml`. Each candidate carries:
 //!
 //! - `id`: stable slug, used as the `business_candidate::<id>` node id.
 //! - `name`: short human-readable title.
@@ -49,7 +49,7 @@ use crate::error::EngineResult;
 pub const BUSINESS_CANDIDATES_SCHEMA_VERSION: u32 = 1;
 
 /// Relative path under the repo root.
-pub const BUSINESS_CANDIDATES_REL_PATH: &str = ".groundgraph/candidates/business_logic.yaml";
+pub const BUSINESS_CANDIDATES_REL_PATH: &str = ".graphity/candidates/business_logic.yaml";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct BusinessCandidatesDocument {
@@ -484,7 +484,7 @@ mod tests {
     #[test]
     fn load_parses_full_document() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -523,7 +523,7 @@ candidates:
         // bare f32 and clamped ad hoc downstream (graph.rs). The `Confidence`
         // newtype folds them into [0, 1] at deserialisation time.
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -560,7 +560,7 @@ candidates:
         // `apply_review` the field must still be in the YAML so the
         // newer AI keeps working when the human is using an older CLI.
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -617,7 +617,7 @@ candidates:
     #[test]
     fn invalid_slug_is_dropped_with_warning() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -638,7 +638,7 @@ candidates:
     #[test]
     fn duplicate_id_drops_second_occurrence() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -661,7 +661,7 @@ candidates:
     #[test]
     fn empty_name_is_dropped() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -725,7 +725,7 @@ candidates:
     #[test]
     fn review_block_round_trips_through_yaml() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -926,7 +926,7 @@ candidates:
     }
 
     fn write_minimal_candidates_yaml(tmp: &tempfile::TempDir) {
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("business_logic.yaml"),
@@ -1013,7 +1013,7 @@ candidates:
         use std::sync::{Arc, Barrier};
 
         let tmp = tempfile::TempDir::new().unwrap();
-        let dir = tmp.path().join(".groundgraph/candidates");
+        let dir = tmp.path().join(".graphity/candidates");
         std::fs::create_dir_all(&dir).unwrap();
         const N: usize = 8;
         let mut yaml = String::from("schema_version: 1\ncandidates:\n");

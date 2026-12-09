@@ -130,7 +130,7 @@ class MigrationGateTest(unittest.TestCase):
             SimpleNamespace(stdout=json.dumps(pack)),
         ]):
             migration.prepare(self.root / "graphity", self.source, ["Old.java"], out)
-        self.assertIn("java_semantics:\n  enabled: false", (out / "source/.groundgraph.yaml").read_text())
+        self.assertIn("java_semantics:\n  enabled: false", (out / "source/.graphity.yaml").read_text())
 
 
 if __name__ == "__main__":

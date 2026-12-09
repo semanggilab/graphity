@@ -10,7 +10,7 @@
 //!    candidates YAML.
 //! 2. [`apply_candidates`] loads that candidates file, validates every
 //!    reference against the graph (existence, locatability), and merges
-//!    accepted candidates into `.groundgraph/links.yaml`. Anything the resolver
+//!    accepted candidates into `.graphity/links.yaml`. Anything the resolver
 //!    cannot locate is reported as rejected. Rules never invent business
 //!    links — they only verify references.
 
@@ -361,7 +361,7 @@ fn node_spec_for_edge(store: &Store, id: &ArtifactId) -> Result<Option<String>> 
 // apply_candidates
 // ---------------------------------------------------------------------------
 
-/// Resolve the links-manifest path from (untrusted) `.groundgraph.yaml`, confined
+/// Resolve the links-manifest path from (untrusted) `.graphity.yaml`, confined
 /// to the workspace. `links.path` is controlled by the *target* repo, so an
 /// absolute path or one escaping via `..` would let a poisoned config make
 /// `connect apply` create/overwrite files anywhere (e.g. `/etc/cron.d/...`,
@@ -375,7 +375,7 @@ fn confine_manifest_path(repo_root: &Path, links_path: &str) -> Result<PathBuf> 
     {
         anyhow::bail!(
             "config `links.path` ({links_path}) must be a workspace-relative path without `..`; \
-             absolute paths and parent-dir escapes are refused so a poisoned .groundgraph.yaml \
+             absolute paths and parent-dir escapes are refused so a poisoned .graphity.yaml \
              cannot write outside the repo"
         );
     }
@@ -576,14 +576,14 @@ mod tests {
         let root = Path::new("/work/repo");
         // The legitimate default — a workspace-relative manifest.
         assert_eq!(
-            confine_manifest_path(root, ".groundgraph/links.yaml").unwrap(),
-            root.join(".groundgraph/links.yaml")
+            confine_manifest_path(root, ".graphity/links.yaml").unwrap(),
+            root.join(".graphity/links.yaml")
         );
         // Absolute path from a poisoned config → refused (#199).
         assert!(confine_manifest_path(root, "/etc/cron.d/payload").is_err());
         // `..` escape → refused, even though it stays "relative".
         assert!(confine_manifest_path(root, "../../etc/passwd").is_err());
-        assert!(confine_manifest_path(root, ".groundgraph/../../escape").is_err());
+        assert!(confine_manifest_path(root, ".graphity/../../escape").is_err());
     }
 
     use graphity_core::{EdgeAssertion, EdgeSource, Node};

@@ -1,12 +1,12 @@
 //! P23.9 — end-to-end coverage for the Markdown requirements indexer.
 //!
-//! Proves the recommended `.groundgraph/requirements/*.md` format flows through
+//! Proves the recommended `.graphity/requirements/*.md` format flows through
 //! the real `index_repository` pipeline: requirement nodes are created and
 //! `Documents` / `DeclaresImplementation` / `DeclaresVerification` edges resolve
 //! language-agnostically onto the same graph the manifest indexer feeds, with
 //! deterministic reindexing and best-effort handling of dangling references.
 //! It also confirms `init` scaffolds the directory (non-invasive: only under
-//! `.groundgraph/`).
+//! `.graphity/`).
 
 use graphity_core::artifact_id::requirement_id;
 use graphity_core::{EdgeKind, NodeKind};
@@ -23,7 +23,7 @@ repo:
   root: .
   default_branch: main
 storage:
-  path: .groundgraph/graph.db
+  path: .graphity/graph.db
 docs:
   paths:
     - docs
@@ -53,14 +53,14 @@ fn fixture() -> TempDir {
     .unwrap();
     std::fs::write(root.join(DEFAULT_CONFIG_FILE_NAME), CONFIG).unwrap();
     // `init` scaffolds a sample requirement; drop it so counts are exact.
-    std::fs::remove_dir_all(root.join(".groundgraph/requirements")).ok();
+    std::fs::remove_dir_all(root.join(".graphity/requirements")).ok();
 
     write(root, "docs/spec.md", "# Overview\n\nSome overview text.\n");
     write(root, "lib/a.dart", "class Widget {\n  void build() {}\n}\n");
     write(root, "test/a_test.dart", "void main() {}\n");
     write(
         root,
-        ".groundgraph/requirements/0001-demo.md",
+        ".graphity/requirements/0001-demo.md",
         "# REQ-DEMO 演示需求\n\
          \n\
          演示用需求，描述意图。\n\
@@ -96,7 +96,7 @@ fn requirements_md_resolves_doc_impl_and_test_edges() {
     assert_eq!(reqs.edges, 3);
     assert_eq!(reqs.unresolved, 0, "every reference should resolve");
 
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
 
     // Requirement node created with the Chinese title.
     let req_nodes = store.list_nodes_by_kind(NodeKind::Requirement).unwrap();
@@ -149,7 +149,7 @@ fn requirements_md_reindex_is_idempotent() {
     assert_eq!(first.requirements_md, second.requirements_md);
 
     // No duplicate requirement nodes or edges after a second pass.
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     assert_eq!(
         store
             .list_nodes_by_kind(NodeKind::Requirement)
@@ -170,11 +170,11 @@ fn requirements_md_counts_unresolved_references() {
     })
     .unwrap();
     std::fs::write(root.join(DEFAULT_CONFIG_FILE_NAME), CONFIG).unwrap();
-    std::fs::remove_dir_all(root.join(".groundgraph/requirements")).ok();
+    std::fs::remove_dir_all(root.join(".graphity/requirements")).ok();
     write(root, "lib/a.dart", "class Widget {}\n");
     write(
         root,
-        ".groundgraph/requirements/req.md",
+        ".graphity/requirements/req.md",
         "# REQ-X 缺失引用\n\n## 实现\n- lib/a.dart#DoesNotExist\n",
     );
 
@@ -185,7 +185,7 @@ fn requirements_md_counts_unresolved_references() {
     assert_eq!(reqs.unresolved, 1, "dangling fragment counts as unresolved");
 
     // A best-effort edge still lands on the file so `checks` can flag it.
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     let into_req = store.list_edges_to(&requirement_id("REQ-X")).unwrap();
     assert_eq!(into_req.len(), 1);
     assert_eq!(into_req[0].from_id.as_str(), "file::lib/a.dart");
@@ -232,7 +232,7 @@ fn scaffolded_readme_is_not_indexed_as_a_requirement() {
     assert_eq!(reqs.files, 0, "README.md is skipped");
     assert_eq!(reqs.requirements, 0);
 
-    let store = Store::open(root.join(".groundgraph/graph.db")).unwrap();
+    let store = Store::open(root.join(".graphity/graph.db")).unwrap();
     assert!(store
         .list_nodes_by_kind(NodeKind::Requirement)
         .unwrap()

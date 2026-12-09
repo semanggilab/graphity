@@ -208,7 +208,7 @@ fn innermost_containing<'a>(ranges: &[&'a SymbolRange], line: u32) -> Option<&'a
 /// Stats from one [`ingest_scip_overlay`] run, surfaced in the index result.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ScipOverlayResult {
-    /// `.scip` files ingested under `.groundgraph/scip/`.
+    /// `.scip` files ingested under `.graphity/scip/`.
     pub scip_files: usize,
     /// SCIP documents seen across those files.
     pub documents: usize,
@@ -219,7 +219,7 @@ pub struct ScipOverlayResult {
     pub suppressed: usize,
 }
 
-/// Ingest every `.groundgraph/scip/*.scip` under `repo_root` as a high-confidence
+/// Ingest every `.graphity/scip/*.scip` under `repo_root` as a high-confidence
 /// overlay onto the symbol ranges already in `store`.
 ///
 /// This runs *after* the structural passes (so every symbol range exists) and
@@ -628,7 +628,7 @@ mod tests {
             ],
             ..Default::default()
         };
-        let scip_dir = repo.join(".groundgraph").join("scip");
+        let scip_dir = repo.join(".graphity").join("scip");
         std::fs::create_dir_all(&scip_dir).expect("mkdir scip");
         std::fs::write(scip_dir.join("index.scip"), index.encode_to_vec()).expect("write scip");
 
@@ -726,7 +726,7 @@ mod tests {
             ],
             ..Default::default()
         };
-        let scip_dir = repo.join(".groundgraph").join("scip");
+        let scip_dir = repo.join(".graphity").join("scip");
         std::fs::create_dir_all(&scip_dir).expect("mkdir scip");
         std::fs::write(scip_dir.join("go.scip"), index.encode_to_vec()).expect("write scip");
 
@@ -818,7 +818,7 @@ mod tests {
             ],
             ..Default::default()
         };
-        let scip_dir = repo.join(".groundgraph").join("scip");
+        let scip_dir = repo.join(".graphity").join("scip");
         std::fs::create_dir_all(&scip_dir).expect("mkdir scip");
         std::fs::write(scip_dir.join("index.scip"), index.encode_to_vec()).expect("write scip");
 

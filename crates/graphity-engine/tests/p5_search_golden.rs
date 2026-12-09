@@ -32,7 +32,7 @@ fn p5_keyword_search_purchase_surfaces_paywall_and_pro_with_reasons() {
         return;
     };
 
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let result = run_search_with_store(
         &store,
         SearchOptions {
@@ -121,7 +121,7 @@ fn p5_code_snippet_input_finds_targets_via_deterministic_token_extraction() {
         return;
     };
 
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let snippet = r#"
         // Imagine the operator pasted this fragment from a code review:
         proNotifier.applyPurchase(productId);
@@ -172,7 +172,7 @@ fn p5_file_line_input_resolves_to_enclosing_symbol() {
         return;
     };
 
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     // Find the actual line range of PaywallScreen.listenToPurchaseUpdates
     // in the index so the test stays robust against fixture line drift.
     let ranges = store
@@ -237,7 +237,7 @@ fn p5_path_segment_match_scores_above_weak_substring() {
     let Some(tmp) = setup_indexed_repo() else {
         return;
     };
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let result = run_search_with_store(
         &store,
         SearchOptions {
@@ -289,7 +289,7 @@ fn p6_html_payload_for_purchase_keeps_canvas_readable_and_carries_business_signa
     )
     .unwrap();
 
-    let store = graphity_store::Store::open(tmp.path().join(".groundgraph/graph.db")).unwrap();
+    let store = graphity_store::Store::open(tmp.path().join(".graphity/graph.db")).unwrap();
     let result = run_search_with_store(
         &store,
         SearchOptions {

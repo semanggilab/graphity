@@ -61,13 +61,13 @@ def prepare(binary, source, paths, out):
     # Graphity language adapters only see the selected snapshot.
     languages = {".java": "java", ".ts": "typescript", ".tsx": "typescript", ".py": "python", ".go": "go", ".rs": "rust"}
     ids = sorted({languages[Path(p["path"]).suffix] for p in pins if Path(p["path"]).suffix in languages})
-    config = "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .groundgraph/graph.db\nlanguages:\n"
+    config = "repo:\n  root: .\n  default_branch: main\nstorage:\n  path: .graphity/graph.db\nlanguages:\n"
     config += "".join(f"  - id: {lang}\n    paths: [src]\n" for lang in ids)
     config += "enrichment:\n  scip: false\n  analyzer: false\n  lsp: false\n"
     # A selected slice has no verified build/module context. Retain inventory;
     # full-workspace javac analysis belongs to the explicitly configured source repo.
     config += "java_semantics:\n  enabled: false\n"
-    (stage / ".groundgraph.yaml").write_text(config)
+    (stage / ".graphity.yaml").write_text(config)
     binary = str(Path(binary).resolve())
     index = subprocess.run([binary, "--repo-root", str(stage), "index"], capture_output=True, text=True, timeout=300)
     (out / "index.log").write_text(index.stdout + index.stderr)
@@ -244,7 +244,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "prepare":
-            result = prepare(args.groundgraph, args.source_root.resolve(), args.source_file, args.out.resolve())
+            result = prepare(args.graphity, args.source_root.resolve(), args.source_file, args.out.resolve())
             code = 0
         else:
             manifest_bytes = args.manifest.read_bytes()

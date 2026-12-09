@@ -8,7 +8,7 @@
 //!   outside the workspace — honoured verbatim (by design);
 //! - a **relative** path joins under the root;
 //! - a relative path containing `..` is **refused**: a poisoned
-//!   `.groundgraph.yaml` must not relocate the SQLite store (or any other
+//!   `.graphity.yaml` must not relocate the SQLite store (or any other
 //!   GroundGraph-owned file) outside the analysed repository (#242).
 
 use std::path::{Component, Path, PathBuf};
@@ -58,7 +58,7 @@ mod tests {
         let cases: &[(&str, &str)] = &[
             // Plain relative paths join under the root.
             ("graph.db", "/work/repo/graph.db"),
-            (".groundgraph/graph.db", "/work/repo/.groundgraph/graph.db"),
+            (".graphity/graph.db", "/work/repo/.graphity/graph.db"),
             ("sub/dir/file.db", "/work/repo/sub/dir/file.db"),
             // Empty string resolves to the root itself (`join("")`).
             ("", "/work/repo"),
@@ -76,8 +76,8 @@ mod tests {
             ),
             // An absolute path already under the root is likewise verbatim.
             (
-                "/work/repo/.groundgraph/graph.db",
-                "/work/repo/.groundgraph/graph.db",
+                "/work/repo/.graphity/graph.db",
+                "/work/repo/.graphity/graph.db",
             ),
         ];
         for (configured, expected) in cases {
@@ -96,7 +96,7 @@ mod tests {
             "..",
             "../evil.db",
             "../../etc/evil.db",
-            ".groundgraph/../../escape.db",
+            ".graphity/../../escape.db",
             "a/../../b.db",
         ];
         for configured in cases {

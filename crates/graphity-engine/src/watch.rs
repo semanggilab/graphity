@@ -117,7 +117,7 @@ pub fn is_ignored_watch_path(path: &Path) -> bool {
         matches!(
             name.to_string_lossy().as_ref(),
             ".git"
-                | ".groundgraph"
+                | ".graphity"
                 | ".dart_tool"
                 | ".gradle"
                 | ".cache"
@@ -206,7 +206,7 @@ mod tests {
     fn tooling_and_build_directories_are_ignored() {
         for p in [
             ".git/config",
-            "x/.groundgraph/graph.db",
+            "x/.graphity/graph.db",
             "target/debug/a",
             "a/node_modules/b.js",
             "ios/Pods/x",
