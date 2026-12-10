@@ -106,6 +106,27 @@ The worker runs sandboxed with network allowed and a cleared environment (only
 `PATH`, `HOME` and the model are passed), so backends needing credentials from
 environment variables (e.g. `OPENAI_API_KEY`) must use a stored login instead.
 
+### Graphify backend worker (optional, pinned)
+
+`skills/graphity/scripts/graphify-worker.py` wraps the upstream Graphify
+package (`graphifyy`, Apache-2.0 + MIT; install the pinned revision yourself)
+as another semantic worker with the same protocol. Offline validation uses a
+frozen Graphify-shaped result:
+
+```bash
+graphity ingest --workspace my-workspace --source docs --mode semantic \
+  --semantic-worker "$PWD/skills/graphity/scripts/graphify-worker.py" \
+  --worker-arg "GRAPHITY_GRAPHIFY_RESULT_JSON=/path/to/result.json"
+```
+
+Without the frozen file it calls `graphify.llm.extract_corpus_parallel` with
+`$GRAPHITY_GRAPHIFY_BACKEND/_API_KEY/_MODEL`. Node/edge output is translated
+into verbatim-grounded concepts (ungrounded ones dropped, relations mapped to
+Graphity's vocabulary); workers run sandboxed, so pass
+`--worker-write-root` when a backend needs a temp directory. See
+`audit/T1.06-graphify-integration-2026-12-10.md` in the specification for the
+license review and mapping validation.
+
 Safety and cost contract: the engine treats document text as untrusted data,
 validates every concept quote verbatim against the source and drops ungrounded
 ones; replies are cached per section (identical sections never re-call the

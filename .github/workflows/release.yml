@@ -253,6 +253,64 @@ jobs:
           name: ip-audit-linux-${{ matrix.arch }}
           path: reports/ip-audit/
 
+  # Windows x86_64: native MSVC build on a GitHub-hosted runner (bundled
+  # rusqlite + the 13 tree-sitter grammar C deps compile clean — see
+  # scripts/release_windows.ps1). Ships the same zip layout as the macOS/Linux
+  # packages minus the POSIX shell wrappers; Windows users run the .exe files
+  # in bin\ directly and keep runtime data in %USERPROFILE%\.graphity.
+  build-windows:
+    name: Windows x86_64
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag must match the workspace version
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' |
+            Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "tag $($env:GITHUB_REF_NAME) does not match Cargo.toml version $version"
+          }
+
+      # `rust-toolchain.toml` pins the toolchain; `rustup show` installs + selects it.
+      - name: Install pinned toolchain
+        run: rustup show
+
+      - name: Cache cargo + target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build + package (cli + mcp)
+        shell: pwsh
+        run: ./scripts/release_windows.ps1
+
+      - name: Smoke test (--help)
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem dist -Directory |
+            Where-Object Name -like 'graphity-*-windows-*' | Select-Object -First 1
+          & "$($pkg.FullName)\bin\graphity.exe" --help | Out-Null
+          & "$($pkg.FullName)\bin\graphity-mcp.exe" --help | Out-Null
+
+      - name: Verify checksum
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter 'graphity-*-windows-*.zip' | Select-Object -First 1
+          $expected = ((Get-Content "$($zip.FullName).sha256" -First 1) -split '\s+')[0].ToLower()
+          $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) {
+            throw "checksum mismatch: expected $expected, got $actual"
+          }
+          Write-Host "checksum OK: $actual"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: dist/graphity-*-windows-*.zip*
+
   # IP matrix path "build/publisher pipeline": a standard-format SBOM resolved
   # from the committed Cargo.lock. Gated off by default — see the owner
   # decision at the top of this file.
@@ -286,7 +344,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [build-macos, build-linux, sbom]
+    needs: [build-macos, build-linux, build-windows, sbom]
     # Only a real tag push creates a Release; workflow_dispatch is a dry run.
     # `!cancelled()` lets this run when an IP check job was skipped by its
     # `if:` (owner gate) instead of inheriting the skip.
@@ -322,7 +380,7 @@ jobs:
           set -euo pipefail
           ls -la dist/
           gh release create "${{ github.ref_name }}" \
-            dist/*.tar.gz dist/*.sha256 \
+            dist/*.tar.gz dist/*.sha256 dist/*.zip \
             --generate-notes \
             --title "Graphity ${{ github.ref_name }}"
 

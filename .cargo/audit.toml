@@ -1,0 +1,13 @@
+# cargo-audit configuration — keep in sync with deny.toml's [advisories.ignore].
+# cargo-audit does not read deny.toml, so the same owner-justified advisory
+# ignores are mirrored here.
+
+[advisories]
+ignore = [
+    # RUSTSEC-2026-0620 (curve25519-dalek 1.1.0–5.0.0, AVX-512 backend): pulled in
+    # by `age` (backup encryption) via `x25519-dalek`. Graphity only uses age's
+    # passphrase (scrypt) wrap — the x25519 path is never exercised — and the
+    # vulnerable AVX-512 backend requires a nightly-only cfg no build sets.
+    # No non-breaking 4.x fix exists; re-check when age upgrades.
+    "RUSTSEC-2026-0620",
+]

@@ -100,7 +100,9 @@ Interfaces include CLI, MCP, REST and the Rust SDK. The first diagram lists "SQL
 | T2 | v0.2.0 | PDF/Office/media, concurrent branch/worktree views of indexed projects, history, deeper engineering intelligence |
 | T3 | v1.0.0 | Provider ecosystem, production security, observability, on-demand visualization, installer, REST and public SDK |
 
-T1–T3 development has been completed, and v1.0.0 is being prepared for release. Guides cover [documents and media](docs/graphity-office-media.md), [revision views](docs/graphity-revision-views.md), [history](docs/graphity-history.md), [engineering intelligence](docs/graphity-intelligence.md), and [integration](docs/graphity-integration.md).
+T1–T3 development is complete and shipped: v1.0.0 (2026-12-09), v1.0.1 and
+v1.0.2 (2026-12-10) are published on the
+[releases page](https://github.com/semanggilab/graphity/releases). Guides cover [documents and media](docs/graphity-office-media.md), [revision views](docs/graphity-revision-views.md), [history](docs/graphity-history.md), [engineering intelligence](docs/graphity-intelligence.md), and [integration](docs/graphity-integration.md).
 
 ### Current status of code and claim ingestion
 
@@ -117,8 +119,9 @@ Resolver and semantic ingest records can also carry source-owned claim evidence.
 Removing a supporting file invalidates only its evidence; another source can
 continue to support the same claim. Conflicting comparable values are
 contradiction candidates, and an explicit review is not a passing test result.
-The reconciliation API is internal; CLI and MCP query support is not yet
-provided by this change.
+Reconciliation state is queryable through the CLI (`graphity query`, `check`,
+`logic`) and the MCP tools; the low-level reconciliation API itself remains
+internal to the engine.
 
 ### Inherited code-intelligence capabilities
 
@@ -163,7 +166,11 @@ Battle-tested on large codebases across languages: Redis (C, ~200k lines) indexe
 curl -fsSL https://raw.githubusercontent.com/semanggilab/graphity/main/scripts/install.sh | sh
 ```
 
-The script downloads the latest release archive for your platform (Linux x86_64 or aarch64, macOS universal), verifies its SHA-256 checksum, unpacks it into `~/.local/opt/graphity/<version>/` and links `graphity` and `graphity-mcp` into `~/.local/bin`. It needs no root access and never edits your shell profile; if `~/.local/bin` is not on your `PATH`, it prints the line to add. Runtime data stays in `~/.graphity`, outside the install directory. Windows is not supported.
+The script downloads the latest release archive for your platform (Linux x86_64 or aarch64, macOS universal), verifies its SHA-256 checksum, unpacks it into `~/.local/opt/graphity/<version>/` and links `graphity` and `graphity-mcp` into `~/.local/bin`. It needs no root access and never edits your shell profile; if `~/.local/bin` is not on your `PATH`, it prints the line to add. Runtime data stays in `~/.graphity`, outside the install directory.
+
+#### Windows (x86_64)
+
+Windows ships as a zip of the same release, built on the GitHub-hosted `windows-latest` runner and attached to every release as `graphity-<version>-windows-x86_64.zip` (+ `.sha256`): download it from the release page, verify the checksum (`Get-FileHash`), extract anywhere and add the extracted `bin\` directory to your `PATH`. Run `graphity.exe` / `graphity-mcp.exe` directly — there is no installer script or shell wrapper on Windows, and runtime data lives in `%USERPROFILE%\.graphity`. Inside WSL2 (Ubuntu), use the POSIX installer above with the Linux x86_64 archive instead. The Windows build is not code-signed.
 
 Pin a version, or change the locations, with arguments and environment variables:
 
