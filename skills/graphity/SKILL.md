@@ -63,6 +63,33 @@ and `docs/graphity-history.md` for their commands and scope. For REST, SDK,
 provider configuration, installation and integration, consult `docs/README.md`
 and the installed command's `--help` before choosing a workflow.
 
+## Semantic Worker (optional LLM layer)
+
+By default `graphity ingest` is deterministic (`model calls 0`): no LLM is
+invoked. To add an LLM concept-extraction layer, pass the bundled worker:
+
+```bash
+graphity ingest --workspace my-workspace --source docs \
+  --semantic-worker "$PWD/skills/graphity/scripts/semantic-worker.sh" \
+  --mode semantic --max-calls 50        # or --mode adaptive / deep
+```
+
+The worker (`skills/graphity/scripts/semantic-worker.sh`) reads the prompt on
+stdin and writes one JSON object with a `concepts` array on stdout. Backend is
+picked by first argument or `$GRAPHITY_SEMANTIC_BACKEND`, then auto-detected:
+
+- `claude` — `claude -p` headless (`$GRAPHITY_CLAUDE_MODEL` optional);
+- `chatgpt` — `codex exec` headless (`$GRAPHITY_CODEX_MODEL` optional);
+- `openai` — any OpenAI-compatible `chat/completions` endpoint via
+  `$OPENAI_API_KEY`, `$OPENAI_BASE_URL` (default
+  `https://api.openai.com/v1`) and `$GRAPHITY_OPENAI_MODEL`.
+
+Safety and cost contract: the engine treats document text as untrusted data,
+validates every concept quote verbatim against the source and drops ungrounded
+ones; replies are cached per section (identical sections never re-call the
+model); `--max-calls` bounds the budget; a failed or malformed reply marks the
+section stale for retry instead of writing unverified concepts into the graph.
+
 ## Command Resolution
 
 Use `graphity` if it is on PATH:

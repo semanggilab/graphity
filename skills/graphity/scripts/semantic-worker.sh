@@ -1,0 +1,139 @@
+#!/bin/sh
+# semantic-worker.sh — Graphity semantic worker (stdin: prompt, stdout: JSON).
+#
+# Wraps a headless LLM agent or an OpenAI-compatible chat/completions API and
+# speaks the worker protocol `graphity ingest --semantic-worker` expects:
+# the prompt arrives on stdin, the reply on stdout must be a single JSON
+# object with a "concepts" array ({"concepts":[{"name","quote",…}]}; the
+# engine validates quotes verbatim against the document and rejects the rest,
+# so a slightly imperfect model answer degrades safely instead of poisoning
+# the graph).
+#
+# Usage (invoked by graphity; can also be tested standalone):
+#   graphity ingest --workspace WS --source SRC \
+#     --semantic-worker "$PWD/skills/graphity/scripts/semantic-worker.sh" \
+#     --mode semantic --max-calls 50
+#
+# Backend selection, in order:
+#   1. first argument:            claude | chatgpt | openai
+#   2. $GRAPHITY_SEMANTIC_BACKEND same values
+#   3. auto-detect:               claude -> codex -> openai (needs OPENAI_API_KEY)
+#
+# Backends:
+#   claude   `claude -p` headless;            $GRAPHITY_CLAUDE_MODEL  optional model
+#   chatgpt  `codex exec` headless;           $GRAPHITY_CODEX_MODEL   optional model
+#   openai   POST $OPENAI_BASE_URL/chat/completions (default
+#            https://api.openai.com/v1) with $OPENAI_API_KEY and
+#            $GRAPHITY_OPENAI_MODEL (default gpt-4o-mini). Works with any
+#            OpenAI-compatible endpoint (vLLM, Ollama, proxies): set
+#            $OPENAI_BASE_URL accordingly.
+#
+# Contract honoured (see crates/graphity-engine/src/command_provider.rs):
+#   - the prompt is read from stdin and is NEVER echoed to stderr or logs;
+#   - stdout carries ONLY the JSON reply (diagnostics go to stderr);
+#   - any failure exits non-zero with a short, prompt-free message — Graphity
+#     then marks the section stale and retries on the next ingest run;
+#   - a wall-clock timeout is enforced by Graphity itself (whole process
+#     group), so no retry logic lives here.
+set -u
+
+err() { printf 'semantic-worker: %s\n' "$*" >&2; exit 1; }
+
+BACKEND="${1:-${GRAPHITY_SEMANTIC_BACKEND:-}}"
+[ -n "$BACKEND" ] || {
+  if command -v claude >/dev/null 2>&1; then BACKEND=claude
+  elif command -v codex >/dev/null 2>&1; then BACKEND=chatgpt
+  elif [ -n "${OPENAI_API_KEY:-}" ]; then BACKEND=openai
+  else err "no backend: pass claude|chatgpt|openai, set GRAPHITY_SEMANTIC_BACKEND, or install claude/codex/OPENAI_API_KEY"
+  fi
+}
+
+PROMPT="$(cat)"
+[ -n "$PROMPT" ] || err "empty prompt on stdin"
+
+case "$BACKEND" in
+  claude)
+    command -v claude >/dev/null 2>&1 || err "claude CLI not on PATH"
+    REPLY_TEXT=$(claude -p "$PROMPT" ${GRAPHITY_CLAUDE_MODEL:+--model "$GRAPHITY_CLAUDE_MODEL"} 2>/dev/null) \
+      || err "claude exited non-zero"
+    ;;
+  chatgpt)
+    command -v codex >/dev/null 2>&1 || err "codex CLI not on PATH"
+    REPLY_TEXT=$(codex exec ${GRAPHITY_CODEX_MODEL:+-m "$GRAPHITY_CODEX_MODEL"} \
+      --skip-git-repo-check "$PROMPT" 2>/dev/null | tail -n +2) \
+      || err "codex exited non-zero"
+    ;;
+  openai)
+    [ -n "${OPENAI_API_KEY:-}" ] || err "openai backend needs OPENAI_API_KEY"
+    command -v curl >/dev/null 2>&1 || err "curl is required for the openai backend"
+    BASE="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+    MODEL="${GRAPHITY_OPENAI_MODEL:-gpt-4o-mini}"
+    PAYLOAD=$(PROMPT="$PROMPT" MODEL="$MODEL" python3 - <<'PY'
+import json, os
+print(json.dumps({
+    "model": os.environ["MODEL"],
+    "temperature": 0,
+    "messages": [
+        {"role": "system", "content": "You extract knowledge-graph concepts. Reply with JSON only."},
+        {"role": "user", "content": os.environ["PROMPT"]},
+    ],
+}))
+PY
+) || err "cannot build request payload"
+    BODY=$(curl -sS -w '\n%{http_code}' \
+      -H "Authorization: Bearer $OPENAI_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d "$PAYLOAD" "$BASE/chat/completions" 2>/dev/null) || err "request to $BASE failed"
+    CODE=$(printf '%s' "$BODY" | tail -n 1)
+    REPLY_TEXT=$(printf '%s' "$BODY" | sed '$d' | python3 -c '
+import json, sys
+try:
+    r = json.load(sys.stdin)
+    print(r["choices"][0]["message"]["content"])
+except Exception as e:
+    sys.exit(f"unexpected API response shape: {e}")
+') || err "cannot read choices[0].message.content (check model name / quota)"
+    [ "$CODE" = "200" ] || err "API returned HTTP $CODE"
+    ;;
+  *)
+    err "unknown backend '$BACKEND' (use claude | chatgpt | openai)"
+    ;;
+esac
+
+[ -n "${REPLY_TEXT:-}" ] || err "empty reply from backend"
+
+# The model may wrap the JSON in prose or markdown fences. Pull out the first
+# JSON object that carries a "concepts" array and re-emit it compactly, so the
+# engine's strict parser sees exactly one clean JSON document on stdout.
+printf '%s' "$REPLY_TEXT" | REPLY_TEXT="$REPLY_TEXT" python3 - <<'PY'
+import json, os, re, sys
+text = os.environ.get("REPLY_TEXT", "")
+text = re.sub(r"```(?:json)?|```", "", text).strip()
+start = text.find("{")
+obj = None
+while start != -1:
+    try:
+        candidate = json.loads(text[start:text.rfind("}") + 1])
+    except Exception:
+        candidate = None
+    if isinstance(candidate, dict) and isinstance(candidate.get("concepts"), list):
+        obj = candidate
+        break
+    start = text.find("{", start + 1)
+if obj is None:
+    sys.exit("reply does not contain a {\"concepts\": [...]} JSON object")
+concepts = []
+for c in obj["concepts"]:
+    if not isinstance(c, dict):
+        continue
+    concepts.append({
+        "name": str(c.get("name", "")),
+        "quote": str(c.get("quote", "")),
+        "relations": [
+            {"relation": str(rel.get("relation", "")), "target": str(rel.get("target", ""))}
+            for rel in c.get("relations", []) or []
+            if isinstance(rel, dict)
+        ],
+    })
+print(json.dumps({"concepts": concepts}))
+PY
