@@ -22,6 +22,7 @@ pub mod graph_svg;
 pub mod impact;
 pub mod intel;
 pub mod index;
+pub mod auto_worker;
 pub mod ingest;
 pub mod install;
 pub mod init;

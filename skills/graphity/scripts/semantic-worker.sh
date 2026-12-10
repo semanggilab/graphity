@@ -20,6 +20,7 @@
 #   3. auto-detect:               claude -> codex -> openai (needs OPENAI_API_KEY)
 #
 # Backends:
+#   All backends honour $GRAPHITY_SEMANTIC_MODEL (graphity sets it from the config).
 #   claude   `claude -p` headless;            $GRAPHITY_CLAUDE_MODEL  optional model
 #   chatgpt  `codex exec` headless;           $GRAPHITY_CODEX_MODEL   optional model
 #   openai   POST $OPENAI_BASE_URL/chat/completions (default
@@ -48,18 +49,25 @@ BACKEND="${1:-${GRAPHITY_SEMANTIC_BACKEND:-}}"
   fi
 }
 
+# $GRAPHITY_SEMANTIC_MODEL (set from `semantic.model` in .graphity.yaml) wins.
+case "$BACKEND" in
+  claude)  MODEL_OVERRIDE="${GRAPHITY_SEMANTIC_MODEL:-${GRAPHITY_CLAUDE_MODEL:-}}" ;;
+  chatgpt) MODEL_OVERRIDE="${GRAPHITY_SEMANTIC_MODEL:-${GRAPHITY_CODEX_MODEL:-}}" ;;
+  *)       MODEL_OVERRIDE="" ;;
+esac
+
 PROMPT="$(cat)"
 [ -n "$PROMPT" ] || err "empty prompt on stdin"
 
 case "$BACKEND" in
   claude)
     command -v claude >/dev/null 2>&1 || err "claude CLI not on PATH"
-    REPLY_TEXT=$(claude -p "$PROMPT" ${GRAPHITY_CLAUDE_MODEL:+--model "$GRAPHITY_CLAUDE_MODEL"} 2>/dev/null) \
+    REPLY_TEXT=$(claude -p "$PROMPT" ${MODEL_OVERRIDE:+--model "$MODEL_OVERRIDE"} 2>/dev/null) \
       || err "claude exited non-zero"
     ;;
   chatgpt)
     command -v codex >/dev/null 2>&1 || err "codex CLI not on PATH"
-    REPLY_TEXT=$(codex exec ${GRAPHITY_CODEX_MODEL:+-m "$GRAPHITY_CODEX_MODEL"} \
+    REPLY_TEXT=$(codex exec ${MODEL_OVERRIDE:+-m "$MODEL_OVERRIDE"} \
       --skip-git-repo-check "$PROMPT" 2>/dev/null | tail -n +2) \
       || err "codex exited non-zero"
     ;;
@@ -67,7 +75,7 @@ case "$BACKEND" in
     [ -n "${OPENAI_API_KEY:-}" ] || err "openai backend needs OPENAI_API_KEY"
     command -v curl >/dev/null 2>&1 || err "curl is required for the openai backend"
     BASE="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
-    MODEL="${GRAPHITY_OPENAI_MODEL:-gpt-4o-mini}"
+    MODEL="${GRAPHITY_SEMANTIC_MODEL:-${GRAPHITY_OPENAI_MODEL:-gpt-4o-mini}}"
     PAYLOAD=$(PROMPT="$PROMPT" MODEL="$MODEL" python3 - <<'PY'
 import json, os
 print(json.dumps({

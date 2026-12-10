@@ -84,6 +84,28 @@ picked by first argument or `$GRAPHITY_SEMANTIC_BACKEND`, then auto-detected:
   `$OPENAI_API_KEY`, `$OPENAI_BASE_URL` (default
   `https://api.openai.com/v1`) and `$GRAPHITY_OPENAI_MODEL`.
 
+### Automatic worker (opt-in, `.graphity.yaml`)
+
+Instead of passing `--semantic-worker` every time, opt in once. `graphity ingest`
+(any mode except `structural`, so `adaptive` by default) then runs the worker
+installed at `.agents/skills/graphity/scripts/semantic-worker.sh` (looked up in
+the current directory, then `$HOME`):
+
+```yaml
+# ./.graphity.yaml (per project) or $GRAPHITY_HOME/config.yaml (~/.graphity, global)
+semantic:
+  enabled: true          # without this, ingest makes zero model calls
+  model: claude-sonnet-5-5   # recorded in provenance/cache keys; sent as $GRAPHITY_SEMANTIC_MODEL
+  backend: claude        # optional: claude | chatgpt | openai
+  write_roots: []        # extra dirs the sandboxed worker may write
+```
+
+`./.graphity.yaml` overrides the global file per field; the config of the
+indexed repository is never read. An explicit `--semantic-worker` always wins.
+The worker runs sandboxed with network allowed and a cleared environment (only
+`PATH`, `HOME` and the model are passed), so backends needing credentials from
+environment variables (e.g. `OPENAI_API_KEY`) must use a stored login instead.
+
 Safety and cost contract: the engine treats document text as untrusted data,
 validates every concept quote verbatim against the source and drops ungrounded
 ones; replies are cached per section (identical sections never re-call the

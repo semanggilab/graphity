@@ -58,7 +58,7 @@ pub(crate) fn default_registry() -> Result<PathBuf> {
     Ok(home.join("registry.sqlite"))
 }
 
-pub fn run(args: IngestRunArgs) -> Result<()> {
+pub fn run(mut args: IngestRunArgs) -> Result<()> {
     let reg_path = match &args.registry {
         Some(p) => p.clone(),
         None => default_registry()?,
@@ -109,6 +109,38 @@ pub fn run(args: IngestRunArgs) -> Result<()> {
             args.mode
         )
     })?;
+    // Opt-in config worker (`semantic.enabled` in config.yaml / .graphity.yaml).
+    // An explicit --semantic-worker always wins; structural mode never calls a model.
+    if args.semantic_worker.is_none() && mode != Mode::Structural {
+        let graphity_home = reg_path.parent().map(PathBuf::from);
+        let user_home = std::env::var_os("HOME").map(PathBuf::from);
+        let graphity_home = std::env::var_os("GRAPHITY_HOME")
+            .map(PathBuf::from)
+            .or_else(|| user_home.as_ref().map(|h| h.join(".graphity")))
+            .or(graphity_home);
+        if let Some(home) = graphity_home {
+            let path_env = std::env::var("PATH").unwrap_or_default();
+            if let Some(w) = super::auto_worker::resolve(
+                &home,
+                &std::env::current_dir().context("current directory")?,
+                user_home.as_deref(),
+                &path_env,
+            )? {
+                args.semantic_worker = Some(w.program);
+                args.worker_args = w.args;
+                if args.model == "worker" {
+                    if let Some(m) = w.model {
+                        args.model = m;
+                    }
+                }
+                // the worker reaches a model: external + network, consented by the opt-in
+                args.worker_external = true;
+                args.allow_external = true;
+                args.worker_network = true;
+                args.worker_write_roots.extend(w.write_roots);
+            }
+        }
+    }
     if let Some(program) = &args.media_worker {
         if mode == Mode::Structural {
             return Err(anyhow!(

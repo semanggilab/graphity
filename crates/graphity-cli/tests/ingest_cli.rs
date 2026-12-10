@@ -154,3 +154,87 @@ fn modes_budget_and_invalid_options() {
     assert!(marker.exists());
     let _ = std::fs::remove_file(&marker);
 }
+
+/// A cwd that carries the bundled-skill worker path plus a `.graphity.yaml`.
+#[cfg(unix)]
+fn long_prose(root: &tempfile::TempDir) {
+    // adaptive routing only sends prose of at least 8 words to a model
+    std::fs::write(
+        root.path().join("c.md"),
+        "# C\nThe billing service stores every issued invoice and notifies the ledger service nightly.\n",
+    )
+    .unwrap();
+}
+
+#[cfg(unix)]
+fn skill_cwd(yaml: &str, with_worker: bool) -> tempfile::TempDir {
+    use std::os::unix::fs::PermissionsExt;
+    let cwd = tempfile::tempdir().unwrap();
+    std::fs::write(cwd.path().join(".graphity.yaml"), yaml).unwrap();
+    if with_worker {
+        let dir = cwd.path().join(".agents/skills/graphity/scripts");
+        std::fs::create_dir_all(&dir).unwrap();
+        let w = dir.join("semantic-worker.sh");
+        std::fs::write(&w, "#!/bin/sh\ncat >/dev/null\necho '{\"concepts\":[]}'\n").unwrap();
+        std::fs::set_permissions(&w, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    cwd
+}
+
+#[cfg(unix)]
+fn ingest_in(home: &tempfile::TempDir, cwd: &tempfile::TempDir) -> assert_cmd::assert::Assert {
+    Command::cargo_bin("graphity")
+        .unwrap()
+        .current_dir(cwd.path())
+        .env("GRAPHITY_HOME", home.path())
+        .env("HOME", cwd.path()) // keep the real ~/.agents out of the lookup
+        .args(["ingest", "--workspace", "ws", "--source", "docs", "--json"])
+        .assert()
+}
+
+#[cfg(unix)]
+#[test]
+fn adaptive_calls_skill_worker_from_cwd_when_enabled_in_config() {
+    let (home, root) = setup();
+    long_prose(&root);
+    let cwd = skill_cwd("semantic:\n  enabled: true\n  model: test-model\n", true);
+    let v = json(&ingest_in(&home, &cwd).success());
+    assert_eq!(v["model_calls"], 1, "one prose section reached the worker");
+}
+
+#[cfg(unix)]
+#[test]
+fn adaptive_never_calls_a_model_without_opt_in() {
+    let (home, _root) = setup();
+    for yaml in ["{}\n", "semantic:\n  enabled: false\n"] {
+        let cwd = skill_cwd(yaml, true);
+        let v = json(&ingest_in(&home, &cwd).success());
+        assert_eq!(v["model_calls"], 0, "{yaml}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn enabled_without_installed_skill_worker_fails_closed() {
+    let (home, _root) = setup();
+    let cwd = skill_cwd("semantic:\n  enabled: true\n", false);
+    ingest_in(&home, &cwd)
+        .failure()
+        .stderr(predicates::str::contains("semantic-worker.sh"));
+}
+
+#[cfg(unix)]
+#[test]
+fn global_config_enables_and_cwd_config_overrides() {
+    let (home, root) = setup();
+    long_prose(&root);
+    std::fs::write(
+        home.path().join("config.yaml"),
+        "semantic:\n  enabled: true\n  model: global-model\n",
+    )
+    .unwrap();
+    let cwd = skill_cwd("{}\n", true);
+    assert_eq!(json(&ingest_in(&home, &cwd).success())["model_calls"], 1);
+    let off = skill_cwd("semantic:\n  enabled: false\n", true);
+    assert_eq!(json(&ingest_in(&home, &off).success())["model_calls"], 0);
+}
