@@ -16,8 +16,17 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 # itself as unsound + archived, so we moved to `serde_norway` (0.9, the
 # serde_yaml fork the RustSec advisory recommends first, backed by the
 # maintained `unsafe-libyaml-norway`). `serde_yaml_ng` was rejected: it still
-# depends on the unmaintained `unsafe-libyaml`. No advisories ignored.
-ignore = []
+# depends on the unmaintained `unsafe-libyaml`.
+#
+# RUSTSEC-2026-0620 (curve25519-dalek 1.1.0–5.0.0, AVX-512 backend): pulled in
+# by `age` (backup encryption) via `x25519-dalek`. Graphity only uses age's
+# passphrase (scrypt) wrap — the x25519 path is never exercised — and the
+# vulnerable AVX-512 backend requires a nightly-only
+# `--cfg curve25519_dalek_backend="unstable_avx512"` that no build here sets.
+# No non-breaking fix exists: `age` 0.11 pins curve25519-dalek ^4, and the
+# advisory affects every 4.x. Re-evaluate when `age` upgrades to a version
+# that pulls a patched curve25519-dalek.
+ignore = [{ id = "RUSTSEC-2026-0620", reason = "age's scrypt-only usage; vulnerable backend is nightly-only and never compiled" }]
 
 [bans]
 # issues.md #223/#224/#225: duplicate transitive versions are upstream-driven
