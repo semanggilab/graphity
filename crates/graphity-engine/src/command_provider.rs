@@ -1,11 +1,12 @@
 //! T1.06.A gap closure: a bounded subprocess [`SemanticProvider`].
 //!
 //! The prompt is written to the worker's stdin; stdout is the reply. The worker
-//! runs with a **cleared environment** (no inherited secrets), in its own
-//! process group, with a hard wall-clock timeout (the whole group is killed),
-//! a stdout cap and a stderr cap. The program must be an absolute path (no PATH
-//! lookup). Stderr is truncated and never contains the prompt. This is the seam
-//! for a pinned Graphify worker once it has been audited.
+//! runs with a **cleared environment** (no inherited secrets; only `PATH` and
+//! `HOME` are re-provided, #272), in its own process group, with a hard
+//! wall-clock timeout (the whole group is killed), a stdout cap and a stderr
+//! cap. The program must be an absolute path (no PATH lookup). Stderr is
+//! truncated and never contains the prompt. This is the seam for a pinned
+//! Graphify worker once it has been audited.
 //!
 //! T3.02.A: the declared permissions are enforced by the OS sandbox
 //! (`graphity-sandbox`) before the worker starts. `network = false` denies
@@ -60,6 +61,11 @@ impl SemanticProvider for CommandProvider {
         let mut cmd = Command::new(&self.program);
         cmd.args(&self.args)
             .env_clear()
+            // Cleared on purpose (no inherited secrets). Only PATH and HOME are
+            // re-provided so script workers can locate backend binaries and
+            // their own config (#272); everything else stays unset.
+            .env("PATH", std::env::var("PATH").unwrap_or_default())
+            .env("HOME", std::env::var("HOME").unwrap_or_default())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -185,6 +191,33 @@ mod tests {
             .complete("", T)
             .unwrap();
         assert_eq!(out.trim(), "[]");
+    }
+
+    #[test]
+    fn path_and_home_are_provided_but_secrets_are_not() {
+        // #272: script workers (e.g. skills/graphity/scripts/semantic-worker.sh)
+        // autodetect their backend binary via PATH and read their own config
+        // under HOME, so those two must be re-provided after the security
+        // env_clear — while nothing else (secrets) may leak through.
+        std::env::set_var("GRAPHITY_TEST_SECRET", "s3cret");
+        let mut worker = sh(
+            "printf 'PATH=%s|HOME=%s|SECRET=[%s]' \"${PATH:-}\" \"${HOME:-}\" \"${GRAPHITY_TEST_SECRET:-}\"",
+        );
+        worker.max_output_bytes = 64 * 1024; // PATH alone can exceed the 1 KiB default
+        let out = worker.complete("", T).unwrap();
+        assert!(
+            out.contains("SECRET=[]"),
+            "secrets must stay cleared: {out}"
+        );
+        let (path, home) = out.split_once('|').expect("separator in output");
+        assert!(
+            path.starts_with("PATH=/") && path.len() > "PATH=/".len(),
+            "PATH must be provided to the worker: {out}"
+        );
+        assert!(
+            home.starts_with("HOME=/") && home.len() > "HOME=/".len(),
+            "HOME must be provided to the worker: {out}"
+        );
     }
 
     #[test]
