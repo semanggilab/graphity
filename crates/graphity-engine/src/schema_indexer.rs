@@ -105,6 +105,12 @@ pub struct SchemaIndexStats {
     /// Spring Data JPA mappings remain candidates even with javac bindings.
     #[serde(default)]
     pub inherited_crud_table_edges: usize,
+    /// `callable --persists_to--> DbTable` edges linked from Prisma-client
+    /// delegate calls (`prisma.user.findMany()`) in TypeScript/JS callables,
+    /// resolved through the `schema.prisma` model→table mapping (honouring
+    /// `@@map`).
+    #[serde(default)]
+    pub prisma_client_table_edges: usize,
     /// `HttpRoute` nodes indexed from Spring MVC controller mapping annotations
     /// (`@GetMapping`/`@PostMapping`/…/`@RequestMapping`). Lets a query for the
     /// *URL path* tailorx calls resolve to its handler method.
@@ -475,6 +481,7 @@ pub fn index_schema_into(store: &mut Store, root: &Path) -> EngineResult<SchemaI
     index_java_annotation_stmts(store, &mut stats)?;
     link_data_layer_edges(store, root, &mut stats)?;
     link_inline_sql_edges(store, root, &mut stats)?;
+    link_prisma_client_edges(store, root, &mut stats)?;
     link_mybatis_plus_crud_edges(store, &mut stats)?;
     link_spring_data_jpa_crud_edges(store, &mut stats)?;
     link_http_route_edges(store, &mut stats)?;
@@ -1144,6 +1151,201 @@ fn link_inline_sql_edges(
         })?;
     }
     Ok(())
+}
+
+/// Link Prisma-client delegate calls to their tables. A TypeScript/JS
+/// callable whose body calls `prisma.<model>.<op>(…)` (any receiver name in
+/// front of the delegate — `this.prisma`, `db`, `tx`, …) gets a
+/// `callable --persists_to--> DbTable` edge to the table its `schema.prisma`
+/// model maps to (honouring `@@map`). The delegate set is restricted to real
+/// Prisma CRUD/aggregate operations and models that actually exist in the
+/// indexed schemas, so ordinary receiver chains cannot invent links.
+///
+/// Edges are `Candidate`/`Proposed`: the delegate is static evidence the code
+/// touches the model, but runtime persistence stays unverified (per spec,
+/// a linked table is not a passing migration). Idempotent (upsert).
+fn link_prisma_client_edges(store: &mut Store, root: &Path, stats: &mut SchemaIndexStats) -> Result<()> {
+    use std::collections::{HashMap, HashSet};
+
+    // model name (as declared and camelCase) -> table name(s).
+    let mut table_by_model: HashMap<String, Vec<String>> = HashMap::new();
+    for entry in WalkDir::new(root)
+        .follow_links(true)
+        .into_iter()
+        .filter_entry(|e| !is_skipped_walk_entry(e))
+    {
+        let Ok(entry) = entry else { continue };
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let path = entry.path();
+        if path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("prisma"))
+            != Some(true)
+        {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        for m in parse_prisma_models(&text) {
+            let table = m.table.clone();
+            let entry = table_by_model.entry(m.model.clone()).or_default();
+            if !entry.contains(&table) {
+                entry.push(table.clone());
+            }
+            let camel = to_camel_case(&m.model);
+            if camel != m.model {
+                let entry = table_by_model.entry(camel).or_default();
+                if !entry.contains(&table) {
+                    entry.push(table);
+                }
+            }
+        }
+    }
+    if table_by_model.is_empty() {
+        return Ok(());
+    }
+
+    // Table node ids by name, mirroring [`link_inline_sql_edges`].
+    let mut table_ids: HashMap<String, Vec<ArtifactId>> = HashMap::new();
+    for t in store.list_nodes_by_kind(NodeKind::DbTable)? {
+        if let Some(name) = &t.name {
+            table_ids
+                .entry(name.to_ascii_lowercase())
+                .or_default()
+                .push(t.id.clone());
+        }
+    }
+    if table_ids.is_empty() {
+        return Ok(());
+    }
+
+    let mut edges: Vec<EdgeAssertion> = Vec::new();
+    for &kind in NodeKind::ALL {
+        if kind.language() != Some("typescript") || !kind.is_callable() {
+            continue;
+        }
+        for node in store.list_nodes_by_kind(kind)? {
+            let Some(src) = read_node_source(root, &node) else {
+                        continue;
+            };
+            let mut linked: HashSet<String> = HashSet::new();
+            for (model, op) in scan_prisma_delegate_calls(&src.raw) {
+                let Some(tables) = table_by_model.get(&model) else {
+                    continue;
+                };
+                let operation = prisma_operation_kind(&op);
+                for table in tables {
+                    if !linked.insert(format!("{model}:{table}")) {
+                        continue; // one edge per (callable, model)
+                    }
+                    let Some(ids) = table_ids.get(&table.to_ascii_lowercase()) else {
+                        continue;
+                    };
+                    for tid in ids {
+                        let mut edge = EdgeAssertion::fact(
+                            node.id.clone(),
+                            tid.clone(),
+                            EdgeKind::PersistsTo,
+                            EdgeSource::LanguageAdapter,
+                        );
+                        edge.source_file = node.path.clone();
+                        edge.certainty = graphity_core::EdgeCertainty::Candidate;
+                        edge.status = graphity_core::EdgeStatus::Proposed;
+                        edge.confidence = graphity_core::Confidence::new(0.8);
+                        edge.metadata_json = Some(
+                            serde_json::json!({"operation":operation,"model":model,"resolver":"prisma_client_delegate","binding_unverified":true})
+                                .to_string(),
+                        );
+                        edges.push(edge);
+                        stats.prisma_client_table_edges += 1;
+                    }
+                }
+            }
+        }
+    }
+    store.upsert_edges_bulk(&edges)?;
+    Ok(())
+}
+
+/// `(model, operation)` pairs for `… <recv>.<model>.<op>(` occurrences in a
+/// callable body, where `<op>` is a real Prisma delegate operation and
+/// `<model>` a candidate identifier. Receiver and model are not validated
+/// here — the caller matches models against the indexed schemas.
+fn scan_prisma_delegate_calls(body: &str) -> Vec<(String, String)> {
+    const OPS: &[&str] = &[
+        "findMany",
+        "findUnique",
+        "findUniqueOrThrow",
+        "findFirst",
+        "findFirstOrThrow",
+        "create",
+        "createMany",
+        "createManyAndReturn",
+        "update",
+        "updateMany",
+        "upsert",
+        "delete",
+        "deleteMany",
+        "count",
+        "aggregate",
+        "groupBy",
+    ];
+    let bytes = body.as_bytes();
+    let mut out = Vec::new();
+    for op in OPS {
+        let needle = format!(".{op}(");
+        for (pos, _) in body.match_indices(&needle) {
+            // `pos` points at the dot; the model identifier ends right before it.
+            let mut end = pos;
+            while end > 0 && bytes[end - 1].is_ascii_whitespace() {
+                end -= 1;
+            }
+            let mut start = end;
+            while start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_')
+            {
+                start -= 1;
+            }
+            let model = &body[start..end];
+            if model.is_empty()
+                || model.starts_with(|c: char| c.is_ascii_digit())
+                || matches!(model, "then" | "catch" | "json" | "forEach" | "map")
+            {
+                continue;
+            }
+            out.push((model.to_string(), (*op).to_string()));
+        }
+    }
+    out
+}
+
+/// `findMany` → `read`, `createMany` → `create`, … — coarse operation class
+/// for edge metadata and search surfaces.
+fn prisma_operation_kind(op: &str) -> &'static str {
+    match op {
+        "findMany" | "findUnique" | "findUniqueOrThrow" | "findFirst" | "findFirstOrThrow"
+        | "count" | "aggregate" | "groupBy" => "read",
+        "create" | "createMany" | "createManyAndReturn" => "insert",
+        "update" | "updateMany" | "upsert" => "update",
+        "delete" | "deleteMany" => "delete",
+        _ => "",
+    }
+}
+
+/// `User` → `user` (Prisma's client delegate property convention).
+fn to_camel_case(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for (i, c) in s.chars().enumerate() {
+        if i == 0 {
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Stitch each `HttpRoute` into the call graph with a `route --references-->
@@ -4464,6 +4666,33 @@ fn ts_entity_field_name(line: &str) -> Option<String> {
 /// model name. Fields come from non-attribute body lines
 /// (`email String @unique`); the column name honours `@map("col")`.
 pub fn parse_prisma_tables(text: &str) -> Vec<ParsedTable> {
+    parse_prisma_models(text)
+        .into_iter()
+        .map(|m| ParsedTable {
+            name: m.table,
+            columns: m.columns,
+            source: "orm",
+            line: m.line,
+        })
+        .collect()
+}
+
+/// One parsed `model X { … }` block: the model name as declared (the Prisma
+/// client delegate property is its camelCase form) and the mapped table name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedPrismaModel {
+    /// `model User` → `User`.
+    pub model: String,
+    /// `@@map("users")` → `users`, else the model name (Prisma's default).
+    pub table: String,
+    pub columns: Vec<ParsedColumn>,
+    pub line: u32,
+}
+
+/// Prisma schema models with both the declared model name and the table name,
+/// so Prisma-client call sites (`prisma.user.findMany()`) can be linked to
+/// the `DbTable` node the schema produced.
+pub fn parse_prisma_models(text: &str) -> Vec<ParsedPrismaModel> {
     let mut out = Vec::new();
     let mut lines = text.lines().enumerate().peekable();
     while let Some((idx, raw)) = lines.next() {
@@ -4517,10 +4746,10 @@ pub fn parse_prisma_tables(text: &str) -> Vec<ParsedTable> {
         if table.is_empty() {
             table = model.to_string();
         }
-        out.push(ParsedTable {
-            name: table,
+        out.push(ParsedPrismaModel {
+            model: model.to_string(),
+            table,
             columns,
-            source: "orm",
             line: model_line,
         });
     }
@@ -8090,5 +8319,156 @@ data class TaskRow(
         assert_eq!(tables[1].source, "orm");
         let cols: Vec<&str> = tables[1].columns.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(cols, vec!["id", "task_name"], "{cols:?}");
+    }
+
+    #[test]
+    fn scan_prisma_delegate_calls_finds_model_op_pairs() {
+        let body = r#"
+async findAll() {
+  const users = await this.prisma.user.findMany();
+  await db.post.create({ data });
+  await tx.user.deleteMany();
+  return items.map((u) => u.id); // .map( is not a delegate op
+}
+promise.then(() => {});          // .then( rejected
+"#;
+        let calls = scan_prisma_delegate_calls(body);
+        assert!(calls.contains(&("user".into(), "findMany".into())), "{calls:?}");
+        assert!(calls.contains(&("post".into(), "create".into())), "{calls:?}");
+        assert!(calls.contains(&("user".into(), "deleteMany".into())), "{calls:?}");
+        assert!(
+            calls.iter().all(|(m, _)| m != "items" && m != "promise"),
+            "{calls:?}"
+        );
+        assert_eq!(prisma_operation_kind("findMany"), "read");
+        assert_eq!(prisma_operation_kind("createMany"), "insert");
+        assert_eq!(prisma_operation_kind("upsert"), "update");
+        assert_eq!(prisma_operation_kind("deleteMany"), "delete");
+        assert_eq!(to_camel_case("UserAccount"), "userAccount");
+    }
+
+    #[test]
+    fn parse_prisma_models_keeps_model_and_table_names() {
+        let text = "model User {\n  id Int @id\n  @@map(\"users\")\n}\nmodel Post {}\n";
+        let models = parse_prisma_models(text);
+        assert_eq!(models.len(), 2);
+        assert_eq!(models[0].model, "User");
+        assert_eq!(models[0].table, "users");
+        assert_eq!(models[1].table, "Post");
+    }
+
+    #[test]
+    fn prisma_client_calls_link_to_db_tables() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("prisma")).unwrap();
+        std::fs::write(
+            root.join("prisma/schema.prisma"),
+            r#"
+model User {
+  id    Int    @id
+  email String @unique
+  @@map("users")
+}
+
+model Post {
+  id Int @id
+}
+"#,
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(
+            root.join("src/users.controller.ts"),
+            r#"
+@Controller('users')
+export class UsersController {
+  @Get()
+  findAll() {
+    return this.usersService.findAll();
+  }
+}
+"#,
+        )
+        .unwrap();
+        let service = r#"
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class UsersService {
+  async findAll() {
+    return this.prisma.user.findMany();
+  }
+
+  async createPost() {
+    return this.prisma.post.create({ data });
+  }
+}
+"#;
+        std::fs::write(root.join("src/users.service.ts"), service).unwrap();
+
+        let mut store = Store::open(root.join("graph.db")).unwrap();
+        store.migrate().unwrap();
+        // The TypeScript language indexer normally creates this callable node;
+        // the schema pass only reads its recorded span.
+        let method_id = ArtifactId::new("typescript::src/users.service.ts::UsersService.findAll");
+        let mut method = Node::new(method_id.clone(), NodeKind::TypescriptMethod);
+        method.path = Some("src/users.service.ts".into());
+        method.start_line = Some(4);
+        method.end_line = Some(8);
+        store.upsert_node(&method).unwrap();
+        let create_id = ArtifactId::new("typescript::src/users.service.ts::UsersService.createPost");
+        let mut create = Node::new(create_id.clone(), NodeKind::TypescriptMethod);
+        create.path = Some("src/users.service.ts".into());
+        create.start_line = Some(10);
+        create.end_line = Some(12);
+        store.upsert_node(&create).unwrap();
+
+        let stats = index_schema_into(&mut store, root).unwrap();
+
+        // schema.prisma yields DbTable nodes (mapped + default names).
+        let tables = store.list_nodes_by_kind(NodeKind::DbTable).unwrap();
+        let names: Vec<&str> = tables
+            .iter()
+            .map(|t| t.name.as_deref().unwrap_or(""))
+            .collect();
+        assert!(
+            names.contains(&"users"),
+            "prisma @@map table missing: {names:?}"
+        );
+        assert!(
+            names.contains(&"Post"),
+            "prisma default table missing: {names:?}"
+        );
+
+        // NestJS controller routes are indexed.
+        let routes = store.list_nodes_by_kind(NodeKind::HttpRoute).unwrap();
+        assert!(
+            routes.iter().any(|r| r.path.as_deref() == Some("/users")),
+            "nestjs route missing: {routes:?}"
+        );
+
+        // The Prisma delegate call sites are linked to their tables.
+        assert_eq!(
+            stats.prisma_client_table_edges, 2,
+            "expected findAll->users and createPost->Post edges, got {stats:?}"
+        );
+        let from_method = store.list_edges_from(&method_id).unwrap();
+        let to_user = from_method.iter().find(|e| {
+            e.kind == EdgeKind::PersistsTo
+                && tables.iter().any(|t| {
+                    t.id == e.to_id && t.name.as_deref() == Some("users")
+                })
+        });
+        assert!(
+            to_user.is_some(),
+            "expected persists_to edge UsersService.findAll -> users, got {from_method:?}"
+        );
+        let edge = to_user.unwrap();
+        assert_eq!(edge.certainty, graphity_core::EdgeCertainty::Candidate);
+        let meta: serde_json::Value =
+            serde_json::from_str(edge.metadata_json.as_deref().unwrap_or("{}")).unwrap();
+        assert_eq!(meta["resolver"], "prisma_client_delegate");
+        assert_eq!(meta["operation"], "read");
     }
 }
