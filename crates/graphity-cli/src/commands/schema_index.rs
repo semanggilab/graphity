@@ -43,6 +43,12 @@ pub fn run(args: SchemaIndexRunArgs) -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&stats)?);
     } else {
         println!("Graphity schema index complete (DbTable / SqlMapperStmt nodes)");
+        if stats.skipped_symlink_loops > 0 {
+            println!(
+                "symlink loops skipped: {} (linked directories pointing back into the walk)",
+                stats.skipped_symlink_loops
+            );
+        }
         println!(
             "files scanned {} · SQL tables {} · ORM tables {} (incl. {} inferred from class-name conventions) · external tables (schema-less) {} · columns total {} · mapper statements {}",
             stats.files_scanned,

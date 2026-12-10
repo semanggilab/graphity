@@ -74,6 +74,10 @@ pub struct DbTableMeta {
 pub struct SchemaIndexStats {
     #[serde(default)]
     pub skipped_oversized: usize,
+    /// Symlinked directories that resolve to an ancestor of the walk
+    /// (operator-made loops): skipped, never fatal.
+    #[serde(default)]
+    pub skipped_symlink_loops: usize,
     pub files_scanned: usize,
     pub sql_tables: usize,
     pub orm_tables: usize,
@@ -226,11 +230,27 @@ pub fn index_schema_into(store: &mut Store, root: &Path) -> EngineResult<SchemaI
     // callable kinds.
     let mut dart_consumed_calls: Vec<(String, InlineConsumedCall)> = Vec::new();
     let mut ts_consumed_calls: Vec<(String, InlineConsumedCall)> = Vec::new();
+    // `follow_links` is the point of this walk: a repo whose project/repo
+    // directories are operator symlinks (six linked child repos) must be read
+    // through them. Loops are detected by walkdir and skipped below instead of
+    // aborting the run.
     for entry in WalkDir::new(root)
+        .follow_links(true)
         .into_iter()
         .filter_entry(|e| !is_skipped_walk_entry(e))
     {
-        let entry = entry.context("walking schema sources")?;
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(err) if err.loop_ancestor().is_some() => {
+                stats.skipped_symlink_loops += 1;
+                continue;
+            }
+            Err(err) => {
+                return Err(anyhow::Error::new(err)
+                    .context("walking schema sources")
+                    .into())
+            }
+        };
         if !entry.file_type().is_file() {
             continue;
         }
@@ -240,7 +260,7 @@ pub fn index_schema_into(store: &mut Store, root: &Path) -> EngineResult<SchemaI
             .and_then(|e| e.to_str())
             .unwrap_or("")
             .to_ascii_lowercase();
-        if !matches!(ext.as_str(), "xml" | "sql" | "java" | "dart")
+        if !matches!(ext.as_str(), "xml" | "sql" | "java" | "dart" | "prisma")
             && !is_embedded_sql_source_ext(&ext)
         {
             continue;
@@ -298,7 +318,13 @@ pub fn index_schema_into(store: &mut Store, root: &Path) -> EngineResult<SchemaI
                         rs
                     }
                     "py" => parse_python_routes(&text),
-                    _ => parse_ts_server_routes(&text),
+                    _ => {
+                        let mut rs = parse_ts_server_routes(&text);
+                        // NestJS decorator routes (`@Controller` + `@Get`…)
+                        // alongside the Express/Hono registrations.
+                        rs.extend(parse_nestjs_routes(&text));
+                        rs
+                    }
                 };
                 if !routes.is_empty() {
                     let rel = path
@@ -357,6 +383,62 @@ pub fn index_schema_into(store: &mut Store, root: &Path) -> EngineResult<SchemaI
         let tables = match ext.as_str() {
             "sql" => parse_sql_tables_from_sql_file(&text),
             "java" => parse_java_entity_tables(&text),
+            // TypeORM entities (`.ts`/`.js` decorators) and Prisma schemas
+            // (`.prisma`) land as `orm` tables so a NestJS backend lines up
+            // with its SQL migration by logical table name.
+            "prisma" => parse_prisma_tables(&text),
+            "ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => {
+                let mut tables = parse_typeorm_entity_tables(&text);
+                // Embedded `CREATE TABLE` DDL in migration modules keeps its
+                // existing source (see the embedded-SQL arm this generalises).
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            // Declarative ORM models of the other supported languages
+            // (T4.02/T4.03), each combined with the embedded-DDL scan so
+            // migration string literals keep their existing coverage.
+            "py" => {
+                let mut tables = parse_sqlalchemy_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "go" => {
+                let mut tables = parse_gorm_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "cs" => {
+                let mut tables = parse_efcore_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "php" => {
+                let mut tables = parse_eloquent_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "rb" => {
+                let mut tables = parse_activerecord_tables(&text);
+                // `db/schema.rb` is the authoritative Rails column list.
+                tables.extend(parse_ruby_schema_tables(&text));
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "rs" => {
+                let mut tables = parse_rust_orm_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "dart" => {
+                let mut tables = parse_dart_orm_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
+            "kt" | "kts" => {
+                let mut tables = parse_kotlin_orm_tables(&text);
+                tables.extend(parse_sql_tables(&text));
+                tables
+            }
             // Backends that keep their schema as an embedded string literal
             // (Go `migrations.go`, Rust/Python/TS migration modules, …) define
             // `CREATE TABLE` inside source code, never a `.sql` file. The same
@@ -1742,6 +1824,15 @@ fn is_skipped_walk_entry(e: &walkdir::DirEntry) -> bool {
     }
     if is_skipped_dir(name) {
         return true;
+    }
+    // A symlinked directory is explicit operator intent (a linked project/repo
+    // root, e.g. a parent tree of six linked child repos): follow it even when
+    // the target has its own `.git` or Graphity config — the vendored-clone and
+    // nested-workspace prunes below only make sense for *embedded* directories.
+    // The name rules above still apply, so linked node_modules and friends stay
+    // pruned. Loops are handled by the walk itself.
+    if e.depth() > 0 && e.path_is_symlink() && e.file_type().is_dir() {
+        return false;
     }
     // An embedded git repository (depth>0 dir with its own `.git/`) is a
     // different project — vendored upstream / reference clone — whose source
@@ -4069,6 +4160,16 @@ fn first_quoted(s: &str) -> Option<String> {
     Some(rest[..end].to_string())
 }
 
+/// First single- *or* double-quoted string literal — JS/TS and Prisma permit
+/// both quote styles, unlike the Java/XML sources [`first_quoted`] serves.
+fn first_str_lit(s: &str) -> Option<String> {
+    let quote = s.find(|c| c == '"' || c == '\'')?;
+    let closer = s.as_bytes()[quote];
+    let rest = &s[quote + 1..];
+    let end = rest.find(closer as char)?;
+    Some(rest[..end].to_string())
+}
+
 fn is_ident(s: &str) -> bool {
     !s.is_empty()
         && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
@@ -4107,6 +4208,1253 @@ pub fn normalize_column(name: &str) -> String {
         .filter(|c| c.is_alphanumeric())
         .collect::<String>()
         .to_ascii_lowercase()
+}
+
+// ---------------------------------------------------------------------------
+// NestJS / TypeORM / Prisma (T4.01)
+// ---------------------------------------------------------------------------
+
+/// Recover HTTP routes from NestJS controllers — the decorator-based TS
+/// analogue of [`parse_http_routes`] (Spring) and [`parse_python_routes`]
+/// (FastAPI/Flask). A class-level `@Controller('prefix')` (or
+/// `@Controller({ path: 'prefix' })`) combines with method-level
+/// `@Get('sub')` / `@Post` / `@Put` / `@Patch` / `@Delete` / `@All`
+/// decorators; the handler is the next method declaration after the verb
+/// decorator. `@All` maps to the synthetic verb `ANY`, mirroring Spring's
+/// bare `@RequestMapping`.
+pub fn parse_nestjs_routes(text: &str) -> Vec<ParsedRoute> {
+    if !text.contains("@Controller") {
+        return Vec::new();
+    }
+    let owned = blank_c_like_comments(text);
+    let t = owned.as_str();
+    let mut prefix = String::new();
+    let mut class = String::new();
+    // Verb decorator awaiting its handler method: `(verb, sub_path)`.
+    let mut pending: Option<(String, String)> = None;
+    let mut routes = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (idx, raw) in t.lines().enumerate() {
+        let line = raw.trim();
+        if line.starts_with("@Controller") {
+            prefix = first_str_lit(line).unwrap_or_default();
+            class.clear();
+            pending = None;
+            continue;
+        }
+        if line.starts_with('@') {
+            if let Some(verb) = nestjs_verb_decorator(line) {
+                let path = first_str_lit(line).unwrap_or_default();
+                pending = Some((verb, path));
+            }
+            continue;
+        }
+        if let Some(name) = class_name_from_decl(line) {
+            class = name;
+        }
+        if let Some((verb, sub)) = &pending {
+            if let Some(method) = ts_method_decl_name(line) {
+                let path = normalize_route(&prefix, sub);
+                let verb = if verb == "ALL" { "ANY".to_string() } else { verb.clone() };
+                if seen.insert((verb.clone(), path.clone(), method.clone())) {
+                    routes.push(ParsedRoute {
+                        verb,
+                        path,
+                        class: class.clone(),
+                        method,
+                        line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
+                    });
+                }
+                pending = None;
+            }
+        }
+    }
+    routes
+}
+
+/// Map a NestJS method route decorator to its HTTP verb (`@Get` → `GET`, …).
+fn nestjs_verb_decorator(line: &str) -> Option<String> {
+    const VERBS: &[&str] = &["Get", "Post", "Put", "Patch", "Delete", "All", "Head", "Options"];
+    for v in VERBS {
+        if line.starts_with(&format!("@{v}(")) || line.starts_with(&format!("@{v} ")) {
+            return Some(v.to_ascii_uppercase());
+        }
+    }
+    None
+}
+
+/// The method name of a TS method-declaration line (`findAll() {`,
+/// `async findOne(@Param('id') id: string) {`, `private create(dto: Dto) {}`).
+fn ts_method_decl_name(line: &str) -> Option<String> {
+    let mut t = line.trim();
+    for kw in ["public", "private", "protected", "static", "async", "abstract"] {
+        loop {
+            match t.strip_prefix(&format!("{kw} ")) {
+                Some(rest) => t = rest.trim_start(),
+                None => break,
+            }
+        }
+    }
+    let ident: String = t
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    if ident.is_empty() || ident.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    let rest = t[ident.len()..].trim_start();
+    rest.starts_with('(').then_some(ident)
+}
+
+/// Extract TypeORM entity tables: `@Entity('x')` / `@Entity({ name: 'x' })`
+/// above `class Foo`, with columns from the property-level decorators
+/// (`@Column`, `@PrimaryGeneratedColumn`, `@PrimaryColumn`, `@CreateDateColumn`,
+/// `@UpdateDateColumn`, `@DeleteDateColumn`, `@VersionColumn`). The column name
+/// comes from `@Column({ name: 'col' })` when present, else the property name
+/// verbatim (TypeORM's default). Without an explicit `@Entity` name the table
+/// defaults to the class name (TypeORM's convention), tagged `orm-implicit`.
+pub fn parse_typeorm_entity_tables(text: &str) -> Vec<ParsedTable> {
+    if !text.contains("@Entity") {
+        return Vec::new();
+    }
+    let owned = blank_c_like_comments(text);
+    let t = owned.as_str();
+    let mut out = Vec::new();
+    for (pos, _) in t.match_indices("@Entity") {
+        // Decorator must start its line (not `Foo@Entity` inside an identifier).
+        let line_start = t[..pos].rfind('\n').map(|i| i + 1).unwrap_or(0);
+        if !t[line_start..pos].trim().is_empty() {
+            continue;
+        }
+        let line_end = t[pos..].find('\n').map(|i| pos + i).unwrap_or(t.len());
+        let anno = &t[line_start..line_end];
+        let explicit = first_str_lit(anno);
+        // The entity class follows within a few lines (doc comments / other
+        // decorators may sit between `@Entity` and `class Foo`).
+        let mut class: Option<(String, u32)> = None;
+        let mut body = "";
+        let mut cursor = line_end + 1;
+        for _ in 0..6 {
+            if cursor >= t.len() {
+                break;
+            }
+            let end = t[cursor..].find('\n').map(|i| cursor + i).unwrap_or(t.len());
+            let line = t[cursor..end].trim();
+            if let Some(name) = class_name_from_decl(line) {
+                class = Some((
+                    name,
+                    u32::try_from(t[..cursor].matches('\n').count()).unwrap_or(u32::MAX) + 1,
+                ));
+            }
+            if line.contains('{') {
+                // Class body starts here; scan from the line after. A one-line
+                // `class Foo {` already recorded the name above.
+                body = &t[end + 1..];
+                break;
+            }
+            cursor = end + 1;
+        }
+        let Some((cls, cls_line)) = class else {
+            continue;
+        };
+        let mut columns = Vec::new();
+        let mut explicit_col: Option<String> = None;
+        for raw in body.lines() {
+            let line = raw.trim();
+            let (opens, closes) = brace_counts_outside_strings(line);
+            if opens - closes > 0 {
+                break; // left the class body (method / nested block)
+            }
+            if line.is_empty() || line.starts_with("//") {
+                continue;
+            }
+            if line.starts_with('@') {
+                if typeorm_column_decorator(line) {
+                    // `@Column({ name: 'col' })` / continuation onto next line
+                    // when the options object opens here.
+                    if let Some(v) = typeorm_column_kwarg_name(line) {
+                        explicit_col = Some(v);
+                    }
+                }
+                continue;
+            }
+            if let Some(field) = ts_entity_field_name(line) {
+                let col = explicit_col.take().unwrap_or(field);
+                columns.push(ParsedColumn {
+                    name: col,
+                    definition: String::new(),
+                });
+                continue;
+            }
+            explicit_col = None;
+        }
+        let name = explicit.clone().unwrap_or_else(|| cls.clone());
+        let source = if explicit.is_some() { "orm" } else { "orm-implicit" };
+        out.push(ParsedTable {
+            name,
+            columns,
+            source,
+            line: if explicit.is_some() {
+                u32::try_from(t[..pos].matches('\n').count()).unwrap_or(u32::MAX) + 1
+            } else {
+                cls_line
+            },
+        });
+    }
+    out
+}
+
+/// True for the property decorators that declare a persisted TypeORM column.
+fn typeorm_column_decorator(line: &str) -> bool {
+    const DECORATORS: &[&str] = &[
+        "@Column(",
+        "@PrimaryGeneratedColumn(",
+        "@PrimaryColumn(",
+        "@CreateDateColumn(",
+        "@UpdateDateColumn(",
+        "@DeleteDateColumn(",
+        "@VersionColumn(",
+    ];
+    DECORATORS.iter().any(|d| line.starts_with(d))
+}
+
+/// `name:` kwarg inside a TypeORM decorator's options object
+/// (`@Column({ name: 'col' })` → `col`). Also catches the continuation form
+/// where the object opens on the decorator line and `'col'` lands later.
+fn typeorm_column_kwarg_name(line: &str) -> Option<String> {
+    let mut rest = line;
+    while let Some(idx) = rest.find("name") {
+        rest = &rest[idx + 4..];
+        let rest = rest.trim_start();
+        if let Some(after) = rest.strip_prefix(':') {
+            return first_str_lit(after.trim_start());
+        }
+    }
+    None
+}
+
+/// A TypeORM property declaration's field name: `email: string;` /
+/// `id: number` / `tags?: string[]`. Methods (`foo(): void`), modifiers and
+/// non-fields return `None`.
+fn ts_entity_field_name(line: &str) -> Option<String> {
+    if !line.contains(':') {
+        return None;
+    }
+    let head = line.trim_end_matches(';').split('=').next()?.trim();
+    let (name, ty) = head.split_once(':')?;
+    let name = name.trim().trim_end_matches(['?', '!']).trim();
+    if name.is_empty()
+        || !name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        || name.starts_with(|c: char| c.is_ascii_digit())
+    {
+        return None;
+    }
+    // A method has `(` after the type; readonly modifiers ride along in `ty`.
+    let ty = ty.trim();
+    if ty.is_empty() || ty.contains('(') {
+        return None;
+    }
+    Some(name.to_string())
+}
+
+/// Extract Prisma schema tables from a `.prisma` file: each `model X { … }`
+/// block becomes a `DbTable` named by `@@map("…")` when present, else the
+/// model name. Fields come from non-attribute body lines
+/// (`email String @unique`); the column name honours `@map("col")`.
+pub fn parse_prisma_tables(text: &str) -> Vec<ParsedTable> {
+    let mut out = Vec::new();
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((idx, raw)) = lines.next() {
+        let line = raw.trim();
+        if !(line.starts_with("model ") && line.contains('{')) {
+            continue;
+        }
+        let model = line["model ".len()..]
+            .split(|c: char| c.is_whitespace() || c == '{')
+            .find(|s| !s.is_empty())
+            .unwrap_or("");
+        if model.is_empty() {
+            continue;
+        }
+        let mut table = String::new();
+        let mut columns = Vec::new();
+        let mut depth: i32 = line.matches('{').count() as i32 - line.matches('}').count() as i32;
+        let mut model_line = u32::try_from(idx + 1).unwrap_or(u32::MAX);
+        for (i, raw) in lines.by_ref() {
+            let line = raw.trim();
+            let opens = line.matches('{').count() as i32;
+            let closes = line.matches('}').count() as i32;
+            if closes > 0 && opens == 0 && depth + closes <= 0 {
+                break; // end of model block
+            }
+            depth += opens - closes;
+            if depth <= 0 {
+                break;
+            }
+            if line.is_empty() || line.starts_with("//") || line.starts_with("///") {
+                continue;
+            }
+            if let Some(mapped) = line.strip_prefix("@@map") {
+                if let Some(v) = first_str_lit(mapped) {
+                    table = v;
+                    model_line = u32::try_from(i + 1).unwrap_or(u32::MAX);
+                }
+                continue;
+            }
+            if line.starts_with("@@") || line.starts_with('}') {
+                continue;
+            }
+            if let Some(field) = prisma_field_name(line) {
+                let col = prisma_field_map(line).unwrap_or(field);
+                columns.push(ParsedColumn {
+                    name: col,
+                    definition: String::new(),
+                });
+            }
+        }
+        if table.is_empty() {
+            table = model.to_string();
+        }
+        out.push(ParsedTable {
+            name: table,
+            columns,
+            source: "orm",
+            line: model_line,
+        });
+    }
+    out
+}
+
+/// First token of a Prisma field line: `email String @unique` → `email`.
+/// Attribute-only lines and nested blocks return `None`.
+fn prisma_field_name(line: &str) -> Option<String> {
+    let first = line.split_whitespace().next()?;
+    if first.starts_with('@') || first.starts_with('/') {
+        return None;
+    }
+    if !first
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        || first.starts_with(|c: char| c.is_ascii_digit())
+    {
+        return None;
+    }
+    // A field always names a type: `name Type [attrs]` or `name Type?`.
+    let rest = line[first.len()..].trim_start();
+    if rest.is_empty() {
+        return None;
+    }
+    Some(first.to_string())
+}
+
+/// `@map("col_name")` value on a Prisma field line.
+fn prisma_field_map(line: &str) -> Option<String> {
+    let idx = line.find("@map(")?;
+    if line[..idx].contains("@@") {
+        return None;
+    }
+    first_str_lit(&line[idx + 5..])
+}
+
+// ---------------------------------------------------------------------------
+// Declarative ORM parsers, stage 2 (T4.02) and stage 3 (T4.03)
+// ---------------------------------------------------------------------------
+
+/// snake_case plus the simple English pluralisation the declarative ORMs use
+/// as their default table name (GORM, Laravel Eloquent, Rails ActiveRecord,
+/// EF Core DbSet conventions): `UserAccount` → `user_accounts`,
+/// `Category` → `categories`, `Bus` → `buses`.
+fn to_snake_plural(s: &str) -> String {
+    let snake = to_snake_case(s);
+    // Already plural-looking (`UserAccounts` → `user_accounts`): leave alone.
+    if snake.ends_with('s') {
+        return snake;
+    }
+    if snake.ends_with("sh") || snake.ends_with("ch") || snake.ends_with('x') {
+        format!("{snake}es")
+    } else if let Some(stem) = snake.strip_suffix('y') {
+        format!("{stem}ies")
+    } else {
+        format!("{snake}s")
+    }
+}
+
+/// SQLAlchemy declarative models: `class User(Base):` blocks with
+/// `__tablename__ = "users"` (explicit) or the snake-plural class convention
+/// (implicit, gated on at least one `Column`/`mapped_column` so plain helper
+/// classes never become tables). Column names honour the first string argument
+/// of `Column("email", ...)` / `mapped_column("email", ...)`; `@mapped_column`-style
+/// PEP 593 annotations (`email: Mapped[str] = mapped_column(...)`) work too.
+pub fn parse_sqlalchemy_tables(text: &str) -> Vec<ParsedTable> {
+    if !text.to_lowercase().contains("column(") {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut class: Option<(String, u32, usize)> = None; // (name, line, indent)
+    let mut table: Option<String> = None;
+    let mut columns: Vec<ParsedColumn> = Vec::new();
+    let emit = |class: &Option<(String, u32, usize)>,
+                    table: &Option<String>,
+                    columns: &[ParsedColumn],
+                    out: &mut Vec<ParsedTable>| {
+        let Some((cls, line, _)) = class else {
+            return;
+        };
+        if columns.is_empty() && table.is_none() {
+            return;
+        }
+        let explicit = table.is_some();
+        let name = table.clone().unwrap_or_else(|| to_snake_plural(cls));
+        let source = if explicit { "orm" } else { "orm-implicit" };
+        out.push(ParsedTable {
+            name,
+            columns: columns.to_vec(),
+            source,
+            line: *line,
+        });
+    };
+    for (idx, raw) in text.lines().enumerate() {
+        let line = raw.trim_start();
+        let indent = raw.len() - line.len();
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("class ") {
+            emit(&class, &table, &columns, &mut out);
+            class = None;
+            table = None;
+            columns.clear();
+            let name = rest
+                .split(['(', ':'])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if name.is_empty() {
+                continue;
+            }
+            class = Some((
+                name,
+                u32::try_from(idx + 1).unwrap_or(u32::MAX),
+                indent,
+            ));
+            continue;
+        }
+        let Some((cls, _line, cls_indent)) = &class else {
+            continue;
+        };
+        let _ = cls;
+        if indent <= *cls_indent && !line.starts_with('@') {
+            // Dedented past the class body: next construct.
+            emit(&class, &table, &columns, &mut out);
+            class = None;
+            table = None;
+            columns.clear();
+        }
+        if let Some(rest) = line.strip_prefix("__tablename__") {
+            if let Some(v) = first_str_lit(rest) {
+                table = Some(v);
+            }
+            continue;
+        }
+        if let Some(field) = python_orm_field(line) {
+            let col = python_orm_explicit_name(line).unwrap_or(field);
+            columns.push(ParsedColumn {
+                name: col,
+                definition: String::new(),
+            });
+        }
+    }
+    emit(&class, &table, &columns, &mut out);
+    out
+}
+
+/// A SQLAlchemy field assignment: `email = Column(String(255))` /
+/// `email: Mapped[str] = mapped_column("email")` / `id = sa.Column(...)`.
+/// Matching is case-insensitive (`Column` / `mapped_column` / `sa.column`).
+fn python_orm_field(line: &str) -> Option<String> {
+    if !line.to_lowercase().contains("column(") {
+        return None;
+    }
+    let head = line.split('=').next()?.trim();
+    let name = head.split(':').next()?.trim();
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return None;
+    }
+    Some(name.to_string())
+}
+
+/// First string-literal argument of the `Column(...)` / `mapped_column(...)`
+/// call on the line — the explicit column name.
+fn python_orm_explicit_name(line: &str) -> Option<String> {
+    let lower = line.to_lowercase();
+    let rel = lower.find("column(")?;
+    first_str_lit(&line[rel..])
+}
+
+/// GORM models: `type User struct { ... }` with `gorm:"column:..."` tags.
+/// The table name comes from a `TableName() string` method when declared,
+/// else the snake-plural struct convention (implicit). Fields tagged `gorm:"-"`
+/// are skipped, as are embedded structs without a GORM tag.
+pub fn parse_gorm_tables(text: &str) -> Vec<ParsedTable> {
+    if !text.contains("gorm:") {
+        return Vec::new();
+    }
+    let table_names = collect_gorm_table_names(text);
+    let mut out = Vec::new();
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((idx, raw)) = lines.next() {
+        let line = raw.trim();
+        let Some(name) = line.strip_prefix("type ") else {
+            continue;
+        };
+        let Some((struct_name, rest)) = name.split_once(' ') else {
+            continue;
+        };
+        if rest.trim() != "struct {" {
+            continue;
+        }
+        let mut columns = Vec::new();
+        let mut depth: i32 = 1;
+        for (_i, raw) in lines.by_ref() {
+            let line = raw.trim();
+            let (opens, closes) = brace_counts_outside_strings(line);
+            depth += opens - closes;
+            if depth <= 0 {
+                break;
+            }
+            if line.is_empty() || line.starts_with("//") {
+                continue;
+            }
+            if let Some((field, col)) = gorm_field_column(line) {
+                columns.push(ParsedColumn {
+                    name: col,
+                    definition: String::new(),
+                });
+                let _ = field;
+            }
+        }
+        if columns.is_empty() {
+            continue;
+        }
+        let explicit = table_names.get(struct_name);
+        out.push(ParsedTable {
+            name: explicit.cloned().unwrap_or_else(|| to_snake_plural(struct_name)),
+            columns,
+            source: if explicit.is_some() { "orm" } else { "orm-implicit" },
+            line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
+        });
+    }
+    out
+}
+
+/// `Name string \`gorm:"column:user_name;index"\`` → (Name, `user_name`);
+/// `Model` embedded struct / `gorm:"-"` → None.
+fn gorm_field_column(line: &str) -> Option<(String, String)> {
+    let tag_idx = line.find("`")?;
+    let (decl, tag) = line.split_at(tag_idx);
+    let tag = tag.trim_matches('`');
+    let idx = tag.find("gorm:\"")? + 6;
+    let end = tag[idx..].find('"')? + idx;
+    let opts = &tag[idx..end];
+    if opts.split(';').any(|o| {
+        let o = o.trim();
+        o == "-" || o == "embedded" || o.starts_with("embedded")
+    }) {
+        return None;
+    }
+    let name = decl.split_whitespace().next()?.to_string();
+    if name.is_empty() || name.contains('(') {
+        return None; // method / embedded anonymous field
+    }
+    // Acronym fields (`ID`, `URL`) are not snake-split per character.
+    let default = if name.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
+        name.to_ascii_lowercase()
+    } else {
+        to_snake_case(&name)
+    };
+    let col = opts
+        .split(';')
+        .find_map(|o| o.strip_prefix("column:"))
+        .map(|c| c.trim().to_string())
+        .unwrap_or(default);
+    Some((name, col))
+}
+
+/// `func (User) TableName() string { return "user_tbl" }` → User → user_tbl.
+/// The receiver may be `(u User)` / `(User)` / `(*User)`; the return literal
+/// may sit on the same line or the next.
+fn collect_gorm_table_names(text: &str) -> std::collections::HashMap<String, String> {
+    let mut out = std::collections::HashMap::new();
+    let mut lines = text.lines().peekable();
+    while let Some(raw) = lines.next() {
+        let line = raw.trim();
+        if !line.contains(") TableName() string") {
+            continue;
+        }
+        let Some(open) = line.find('(') else {
+            continue;
+        };
+        let Some(close) = line[open..].find(')') else {
+            continue;
+        };
+        let inner = &line[open + 1..open + close];
+        let toks: Vec<&str> = inner.split_whitespace().collect();
+        let name = if toks.len() == 2 { toks[1] } else { toks.first().copied().unwrap_or("") };
+        let recv = name.trim_start_matches('*').to_string();
+        if let Some(v) = first_str_lit(line) {
+            out.insert(recv, v);
+            continue;
+        }
+        if let Some(next) = lines.peek() {
+            if let Some(v) = first_str_lit(next.trim()) {
+                out.insert(recv, v);
+            }
+        }
+    }
+    out
+}
+
+/// EF Core attribute mapping: `[Table("users")]` above `class User`, with
+/// `[Column("email")]` above `public string Email { get; set; }`. Without an
+/// explicit `[Table]`, the snake-plural convention applies (implicit), gated on
+/// the class having at least one `[Column]`/`[Key]` member.
+pub fn parse_efcore_tables(text: &str) -> Vec<ParsedTable> {
+    if !(text.contains("[Table(") || text.contains("[Column(")) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut pending_col: Option<String> = None;
+    let mut pending_table: Option<String> = None;
+    let mut class: Option<(String, u32)> = None;
+    let mut columns: Vec<ParsedColumn> = Vec::new();
+    for (idx, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with("//") {
+            continue;
+        }
+        if line.starts_with("[Table(") {
+            pending_table = first_str_lit(line);
+            continue;
+        }
+        if line.starts_with("[Column(") {
+            pending_col = first_str_lit(line);
+            continue;
+        }
+        if line.starts_with("[Key") || line.starts_with("[Required") {
+            continue;
+        }
+        if let Some(name) = class_name_from_decl(line) {
+            if class.is_none() {
+                class = Some((
+                    name,
+                    u32::try_from(idx + 1).unwrap_or(u32::MAX),
+                ));            }
+            continue;
+        }
+        if let Some(prop) = cs_property_name(line) {
+            let col = pending_col.take().unwrap_or_else(|| to_snake_case(&prop));
+            columns.push(ParsedColumn {
+                name: col,
+                definition: String::new(),
+            });
+        }
+    }
+    if let Some((cls, line)) = class {
+        let explicit = pending_table.is_some();
+        let name = pending_table.unwrap_or_else(|| to_snake_plural(&cls));
+        let source = if explicit { "orm" } else { "orm-implicit" };
+        if !columns.is_empty() || explicit {
+            out.push(ParsedTable {
+                name,
+                columns,
+                source,
+                line,
+            });
+        }
+    }
+    out
+}
+
+/// `public string Email { get; set; }` / `public int Id => ...` → `Email`.
+fn cs_property_name(line: &str) -> Option<String> {
+    if !line.contains('{') && !line.contains("=>") {
+        return None;
+    }
+    let tokens: Vec<&str> = line.split_whitespace().collect();
+    let name = tokens.get(2)?;
+    if tokens.len() < 3 || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return None;
+    }
+    // The property name must sit right before `{` or `=>`:
+    // `… Email { get; set; }` / `… Email => …`.
+    if !(line.contains(&format!("{name} {{")) || line.contains(&format!("{name} =>"))) {
+        return None;
+    }
+    Some((*name).to_string())
+}
+
+/// Laravel Eloquent models: `class User extends Model` with an explicit
+/// `protected $table = 'users';` (implicit: snake-plural class convention).
+/// `$fillable` / `$guarded` array entries are taken as the column list when
+/// present — Eloquent declares no per-column types in the model.
+pub fn parse_eloquent_tables(text: &str) -> Vec<ParsedTable> {
+    if !text.contains("extends Model") && !text.contains("extends Authenticatable") {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let lines: Vec<&str> = text.lines().collect();
+    for (idx, raw) in lines.iter().enumerate() {
+        let line = raw.trim();
+        if !line.starts_with("class ") {
+            continue;
+        }
+        let Some(cls) = line
+            .strip_prefix("class ")
+            .and_then(|r| r.split_whitespace().next())
+        else {
+            continue;
+        };
+        let mut table: Option<String> = None;
+        let mut columns: Vec<ParsedColumn> = Vec::new();
+        for raw in lines.iter().skip(idx + 1) {
+            let line = raw.trim();
+            if line.starts_with("class ") {
+                break; // next model without a closing brace we can trust
+            }
+            if let Some(rest) = line.strip_prefix("protected $table") {
+                table = first_str_lit(rest);
+                continue;
+            }
+            if let Some(cols) = php_array_strings(line, "$fillable")
+                .or_else(|| php_array_strings(line, "$guarded"))
+            {
+                for c in cols {
+                    columns.push(ParsedColumn {
+                        name: c,
+                        definition: String::new(),
+                    });
+                }
+            }
+        }
+        if table.is_none() && columns.is_empty() {
+            continue;
+        }
+        let explicit = table.is_some();
+        out.push(ParsedTable {
+            name: table.unwrap_or_else(|| to_snake_plural(cls)),
+            columns,
+            source: if explicit { "orm" } else { "orm-implicit" },
+            line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
+        });
+    }
+    out
+}
+
+/// `protected $fillable = ['name', 'email'];` → `["name", "email"]`.
+fn php_array_strings(line: &str, prop: &str) -> Option<Vec<String>> {
+    let idx = line.find(prop)?;
+    let open = line[idx..].find('[')?;
+    let close = line[idx + open..].find(']')?;
+    let body = &line[idx + open + 1..idx + open + close];
+    Some(
+        body.split(',')
+            .filter_map(first_str_lit)
+            .filter(|s| !s.is_empty())
+            .collect(),
+    )
+}
+
+/// Rails ActiveRecord models: `class User < ApplicationRecord` with an
+/// explicit `self.table_name = "users"` (implicit: snake-plural convention).
+/// Columns come from `db/schema.rb` ([`parse_ruby_schema_tables`]), not the
+/// model, so the model alone yields a column-less table node.
+pub fn parse_activerecord_tables(text: &str) -> Vec<ParsedTable> {
+    let mut out = Vec::new();
+    for (idx, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if !line.starts_with("class ") || !line.contains(" < ") {
+            continue;
+        }
+        let base = line.rsplit('<').next().unwrap_or("").trim();
+        if base != "ApplicationRecord" && base != "ActiveRecord::Base" {
+            continue;
+        }
+        let cls = line
+            .strip_prefix("class ")
+            .and_then(|r| r.split_whitespace().next())
+            .unwrap_or("");
+        if cls.is_empty() {
+            continue;
+        }
+        // `self.table_name = "x"` within the following lines wins.
+        let mut explicit: Option<(String, u32)> = None;
+        for (i, raw) in text.lines().enumerate().skip(idx) {
+            let line = raw.trim();
+            if line.starts_with("class ") && i > idx {
+                break;
+            }
+            if let Some(rest) = line.strip_prefix("self.table_name") {
+                if let Some(v) = first_str_lit(rest) {
+                    explicit = Some((v, u32::try_from(i + 1).unwrap_or(u32::MAX)));
+                }
+            }
+        }
+        let (name, line, source) = match explicit {
+            Some((n, l)) => (n, l, "orm"),
+            None => (
+                to_snake_plural(cls),
+                u32::try_from(idx + 1).unwrap_or(u32::MAX),
+                "orm-implicit",
+            ),
+        };
+        out.push(ParsedTable {
+            name,
+            columns: Vec::new(),
+            source,
+            line,
+        });
+    }
+    out
+}
+
+/// Rails `db/schema.rb` DDL: `create_table "users" do |t| ... t.string :email
+/// ... end` — the authoritative column list for ActiveRecord projects.
+pub fn parse_ruby_schema_tables(text: &str) -> Vec<ParsedTable> {
+    if !text.contains("create_table") {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((idx, raw)) = lines.next() {
+        let line = raw.trim();
+        if !line.starts_with("create_table ") {
+            continue;
+        }
+        let Some(name) = first_str_lit(line) else {
+            continue;
+        };
+        let mut columns = Vec::new();
+        for (_i, raw) in lines.by_ref() {
+            let line = raw.trim();
+            if line.starts_with("end") {
+                break;
+            }
+            // `t.string :email, null: false` / `t.integer "age"` — the column
+            // symbol/name follows the type; `t.index` is not a column.
+            let Some(rest) = line.strip_prefix('t').and_then(|r| r.strip_prefix('.'))
+            else {
+                continue;
+            };
+            let kind = rest.split_whitespace().next().unwrap_or("");
+            if kind == "index" || kind.is_empty() {
+                continue;
+            }
+            if let Some(col) = rest
+                .split_whitespace()
+                .nth(1)
+                .map(|c| c.trim_start_matches(':').trim_matches(['"', ',']))
+            {
+                if !col.is_empty() {
+                    columns.push(ParsedColumn {
+                        name: col.to_string(),
+                        definition: String::new(),
+                    });
+                }
+            }
+        }
+        out.push(ParsedTable {
+            name,
+            columns,
+            source: "sql",
+            line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
+        });
+    }
+    out
+}
+
+/// Rust ORM models:
+/// - SeaORM: `#[sea_orm(table_name = "users")]` entity models with
+///   `#[sea_orm(column_name = "x")]` columns;
+/// - Diesel: `table! { users (id) { id -> Int4, ... } }` macro DDL.
+pub fn parse_rust_orm_tables(text: &str) -> Vec<ParsedTable> {
+    let mut out = Vec::new();
+    // Diesel table! DDL.
+    let mut idx = 0usize;
+    while let Some(pos) = text[idx..].find("table! {") {
+        let start = idx + pos;
+        let Some(end_rel) = text[start..].find('}') else {
+            break;
+        };
+        let end = start + end_rel;
+        let body = &text[start..end];
+        let table_name = body
+            .split_whitespace()
+            .find(|t| t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && *t != "table")
+            .unwrap_or("")
+            .to_string();
+        let mut columns = Vec::new();
+        for line in body.lines() {
+            let line = line.trim().trim_end_matches(',');
+            // `id -> Int4` — `-> Int4,` is the primary-key marker variant.
+            let Some((name, _ty)) = line.split_once("->") else {
+                continue;
+            };
+            let name = name.trim();
+            if name.is_empty() || name.contains('(') {
+                continue;
+            }
+            columns.push(ParsedColumn {
+                name: name.to_string(),
+                definition: String::new(),
+            });
+        }
+        if !table_name.is_empty() && !columns.is_empty() {
+            out.push(ParsedTable {
+                name: table_name,
+                columns,
+                source: "sql",
+                line: line_of(text, start),
+            });
+        }
+        idx = end.max(idx + 8);
+    }
+    // SeaORM entities.
+    if text.contains("sea_orm") {
+        let mut table: Option<String> = None;
+        let mut pending_col: Option<String> = None;
+        let mut columns: Vec<ParsedColumn> = Vec::new();
+        let mut table_line = 1u32;
+        for (i, raw) in text.lines().enumerate() {
+            let line = raw.trim();
+            if line.contains("table_name") && line.contains("sea_orm") {
+                if let Some(v) = line.split("table_name").nth(1).and_then(first_str_lit) {
+                    table = Some(v);
+                    table_line = u32::try_from(i + 1).unwrap_or(u32::MAX);
+                }
+                continue;
+            }
+            if line.starts_with("#[sea_orm(") && line.contains("column_name") {
+                pending_col = line
+                    .split("column_name")
+                    .nth(1)
+                    .and_then(first_str_lit);
+                continue;
+            }
+            if let Some(field) = line
+                .strip_prefix("pub ")
+                .and_then(|r| r.split(':').next())
+                .map(|s| s.trim().to_string())
+            {
+                let field = field.trim_end_matches(',');
+                if !field.is_empty()
+                    && field
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                {
+                    let col = pending_col.take().unwrap_or_else(|| to_snake_case(field));
+                    columns.push(ParsedColumn {
+                        name: col,
+                        definition: String::new(),
+                    });
+                }
+                continue;
+            }
+            if !line.starts_with('#') && !line.starts_with("pub ") {
+                pending_col = None;
+            }
+        }
+        if let Some(name) = table {
+            if !columns.is_empty() {
+                out.push(ParsedTable {
+                    name,
+                    columns,
+                    source: "orm",
+                    line: table_line,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Dart ORM models:
+/// - drift: `class Users extends Table { TextColumn get email => text()(); }`
+///   (table name: snake-plural of the class, drift's default; columns: the
+///   getter names);
+/// - floor: `@Entity(tableName: 'users')` with `@ColumnInfo(name: 'x')` /
+///   `@PrimaryKey` members.
+pub fn parse_dart_orm_tables(text: &str) -> Vec<ParsedTable> {
+    let mut out = Vec::new();
+    // drift tables.
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((idx, raw)) = lines.next() {
+        let line = raw.trim();
+        let Some(rest) = line.strip_prefix("class ") else {
+            continue;
+        };
+        let Some((cls, tail)) = rest.split_once(' ') else {
+            continue;
+        };
+        if !tail.starts_with("extends Table") {
+            continue;
+        }
+        let mut columns = Vec::new();
+        for (_i, raw) in lines.by_ref() {
+            let line = raw.trim();
+            if line.starts_with('}') || line.starts_with("class ") {
+                break;
+            }
+            // `TextColumn get email => text()();` — the getter is the column,
+            // but only for `*Column get` (skip drift's `uniqueKeys` etc.).
+            if line.contains("Column get") {
+                if let Some(getter) = line
+                    .split(" get ")
+                    .nth(1)
+                    .and_then(|r| r.split("=>").next())
+                    .map(|s| s.trim().to_string())
+                {
+                    if !getter.is_empty()
+                        && getter
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                    {
+                        columns.push(ParsedColumn {
+                            name: getter,
+                            definition: String::new(),
+                        });
+                    }
+                }
+            }
+        }
+        if columns.is_empty() {
+            continue;
+        }
+        out.push(ParsedTable {
+            name: to_snake_plural(cls),
+            columns,
+            source: "orm-implicit",
+            line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
+        });
+    }
+    // floor entities.
+    if text.contains("@Entity") {
+        let mut pending_table: Option<(String, u32)> = None;
+        let mut pending_col: Option<String> = None;
+        let mut columns: Vec<ParsedColumn> = Vec::new();
+        let mut class: Option<(String, u32)> = None;
+        for (i, raw) in text.lines().enumerate() {
+            let line = raw.trim();
+            if line.starts_with("@Entity") {
+                if let Some(v) = line
+                    .split("tableName")
+                    .nth(1)
+                    .and_then(first_str_lit)
+                {
+                    pending_table = Some((v, u32::try_from(i + 1).unwrap_or(u32::MAX)));
+                }
+                continue;
+            }
+            if line.starts_with("@ColumnInfo") {
+                pending_col = line.split("name").nth(1).and_then(first_str_lit);
+                if !line.contains("final ") {
+                    continue;
+                }
+            }
+            if line.starts_with("@PrimaryKey") {
+                if !line.contains("final ") {
+                    continue;
+                }
+            }
+            if let Some(name) = class_name_from_decl(line) {
+                class = Some((
+                    name,
+                    u32::try_from(i + 1).unwrap_or(u32::MAX),
+                ));
+                continue;
+            }
+            // `final Type name;` — the field name is the token after the type.
+            if line.starts_with("final ") {
+                let tokens: Vec<&str> = line.split_whitespace().collect();
+                let Some(field) = tokens.get(2).map(|f| {
+                    f.trim_end_matches(';').trim().to_string()
+                }) else {
+                    continue;
+                };
+                if !field.is_empty()
+                    && field
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                {
+                    let col = pending_col.take().unwrap_or(field);
+                    columns.push(ParsedColumn {
+                        name: col,
+                        definition: String::new(),
+                    });
+                }
+            }
+        }
+        if let Some(cls) = class {
+            if !columns.is_empty() {
+                let (name, line, source) = match pending_table {
+                    Some((n, l)) => (n, l, "orm"),
+                    None => (to_snake_plural(&cls.0), cls.1, "orm-implicit"),
+                };
+                out.push(ParsedTable {
+                    name,
+                    columns,
+                    source,
+                    line,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Kotlin ORM models:
+/// - JPA / Room: `@Entity(tableName = "users")` / `@Table(name = "users")`
+///   above `class X` with `@ColumnInfo(name = "x")` / `@Column(name = "x")`
+///   `val` properties;
+/// - Exposed: `object Users : Table() { val id = integer("id") }` — the
+///   object name is the table, the string argument each column.
+pub fn parse_kotlin_orm_tables(text: &str) -> Vec<ParsedTable> {
+    let mut out = Vec::new();
+    // Exposed table objects.
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((idx, raw)) = lines.next() {
+        let line = raw.trim();
+        if !(line.starts_with("object ") && line.contains(": Table()")) {
+            continue;
+        }
+        let obj = line["object ".len()..]
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
+        if obj.is_empty() {
+            continue;
+        }
+        let mut columns = Vec::new();
+        for (_i, raw) in lines.by_ref() {
+            let line = raw.trim();
+            if line.starts_with('}') || line.starts_with("object ") {
+                break;
+            }
+            // `val id = integer("id")` — explicit name in the call. An
+            // Exposed `override val tableName = "x"` is not a column.
+            if line.contains("tableName") {
+                continue;
+            }
+            if let Some((lhs, rhs)) = line.split_once('=') {
+                let name = lhs.trim().strip_prefix("val ").unwrap_or(lhs.trim());
+                if let Some(col) = first_str_lit(rhs) {
+                    if !name.is_empty() {
+                        columns.push(ParsedColumn {
+                            name: col,
+                            definition: String::new(),
+                        });
+                    }
+                }
+            }
+        }
+        if columns.is_empty() {
+            continue;
+        }
+        out.push(ParsedTable {
+            name: to_snake_case(obj),
+            columns,
+            source: "orm-implicit",
+            line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
+        });
+    }
+    // JPA / Room annotated classes.
+    if text.contains("@Entity") || text.contains("@Table(") {
+        let mut pending_table: Option<(String, u32)> = None;
+        let mut pending_col: Option<String> = None;
+        let mut columns: Vec<ParsedColumn> = Vec::new();
+        let mut class: Option<(String, u32)> = None;
+        for (i, raw) in text.lines().enumerate() {
+            let line = raw.trim();
+            if line.starts_with("@Entity") || line.starts_with("@Table(") {
+                let name = line
+                    .split("tableName")
+                    .chain(std::iter::once(line.split("name").nth(1).unwrap_or("")))
+                    .find_map(first_str_lit);
+                if let Some(v) = name {
+                    pending_table = Some((v, u32::try_from(i + 1).unwrap_or(u32::MAX)));
+                }
+                continue;
+            }
+            if line.starts_with("@ColumnInfo(") || line.starts_with("@Column(") {
+                pending_col = line
+                    .split("name")
+                    .nth(1)
+                    .and_then(first_str_lit);
+                if !line.contains(" val ") {
+                    continue;
+                }
+            }
+            if let Some(name) = class_name_from_decl(line) {
+                class = Some((
+                    name,
+                    u32::try_from(i + 1).unwrap_or(u32::MAX),
+                ));
+                continue;
+            }
+            // `val email: String,` / `@PrimaryKey(autoGenerate = true) val id: Int = 0,`
+            // — decorators may ride the same line, so locate the ` val `.
+            // Columns only count inside an annotated class, so Exposed
+            // `object` blocks (scanned above) never leak in here.
+            if class.is_none() {
+                continue;
+            }
+            let val_pos = match line.find(" val ") {
+                Some(p) => p,
+                None => {
+                    if line.starts_with("val ") {
+                        0
+                    } else {
+                        continue;
+                    }
+                }
+            };
+            let rest = &line[val_pos + if val_pos == 0 { 4 } else { 5 }..];
+            let decl = rest.split(':').next().unwrap_or("").trim();
+            let decl = decl.split('=').next().unwrap_or(decl).trim();
+            let decl = decl.trim_end_matches(['?', ',']);
+            if !decl.is_empty()
+                && decl
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            {
+                let col = pending_col
+                    .take()
+                    .unwrap_or_else(|| to_snake_case(decl));
+                columns.push(ParsedColumn {
+                    name: col,
+                    definition: String::new(),
+                });
+            }
+        }
+        if let Some(cls) = class {
+            if !columns.is_empty() {
+                let (name, line, source) = match pending_table {
+                    Some((n, l)) => (n, l, "orm"),
+                    None => (to_snake_plural(&cls.0), cls.1, "orm-implicit"),
+                };
+                out.push(ParsedTable {
+                    name,
+                    columns,
+                    source,
+                    line,
+                });
+            }
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -6338,5 +7686,408 @@ public class SizeSysVO implements Serializable {
             !extract_sql_table_refs("select * from (select id from craft) t")
                 .contains(&"(select".to_string())
         );
+    }
+
+    /// 2026-12-10: the schema walk did not follow symlinks, so a repo whose
+    /// project/repo directories are symlinks (six linked child repos) scanned
+    /// 0 files — `graphity index` then cleared the previous schema outputs and
+    /// re-indexed nothing, driving `tables`/`http_routes` to 0. A symlinked
+    /// directory is explicit operator intent: follow it even when the target
+    /// is its own git repo / Graphity workspace, and skip (never abort) loops.
+    #[test]
+    fn symlinked_repos_are_indexed_and_symlink_loops_are_skipped() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("schema.sql"),
+            "CREATE TABLE real_t (id INTEGER);",
+        )
+        .unwrap();
+
+        // A linked sibling repo: its own .git and .graphity.yaml must not prune
+        // it — an operator symlink means "index this project here".
+        let sibling = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(sibling.path().join(".git")).unwrap();
+        std::fs::write(sibling.path().join(".git/config"), "[core]").unwrap();
+        std::fs::write(sibling.path().join(".graphity.yaml"), "languages: []\n").unwrap();
+        std::fs::create_dir_all(sibling.path().join("db")).unwrap();
+        std::fs::write(
+            sibling.path().join("db/migration.sql"),
+            "CREATE TABLE linked_t (id INTEGER);",
+        )
+        .unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(sibling.path(), root.path().join("backend")).unwrap();
+
+        // A loop back to the walk root: must be skipped, never hang or abort.
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(root.path(), root.path().join("loop")).unwrap();
+
+        let mut store = Store::open(root.path().join("graph.db")).unwrap();
+        store.migrate().unwrap();
+        let stats = index_schema_into(&mut store, root.path()).unwrap();
+
+        let tables = store.list_nodes_by_kind(NodeKind::DbTable).unwrap();
+        let names: Vec<&str> = tables
+            .iter()
+            .map(|t| t.name.as_deref().unwrap_or(""))
+            .collect();
+        assert!(
+            names.contains(&"real_t"),
+            "real root table missing: {names:?}"
+        );
+        assert!(
+            names.contains(&"linked_t"),
+            "symlinked repo must be indexed: {names:?}"
+        );
+        assert_eq!(
+            stats.skipped_symlink_loops, 1,
+            "the symlink loop must be skipped and counted, not fatal"
+        );
+    }
+
+    #[test]
+    fn parse_nestjs_routes_combines_controller_prefix_and_verbs() {
+        let text = r#"
+@Controller('users')
+export class UsersController {
+  constructor(private readonly svc: UsersService) {}
+
+  @Get()
+  findAll(): Promise<User[]> { return this.svc.findAll(); }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) { return id; }
+
+  @Post()
+  @HttpCode(201)
+  async create(@Body() dto: CreateDto) {}
+
+  @All('legacy')
+  legacy() {}
+}
+// @Controller in a comment must not re-trigger
+"#;
+        let routes = parse_nestjs_routes(text);
+        let get = |p: &str| routes.iter().find(|r| r.path == p).cloned();
+        assert_eq!(get("/users").map(|r| (r.verb.clone(), r.method.clone())),
+                   Some(("GET".into(), "findAll".into())));
+        assert_eq!(get("/users/:id").map(|r| (r.verb.clone(), r.method.clone())),
+                   Some(("GET".into(), "findOne".into())));
+        assert_eq!(routes.iter().filter(|r| r.verb == "GET").count(), 2);
+        let posts: Vec<_> = routes.iter().filter(|r| r.verb == "POST").collect();
+        assert_eq!(posts.len(), 1, "POST create: {routes:?}");
+        assert_eq!(posts[0].method, "create");
+        assert_eq!(posts[0].class, "UsersController");
+        let all = routes.iter().find(|r| r.verb == "ANY").expect("@All → ANY");
+        assert_eq!(all.path, "/users/legacy");
+        assert_eq!(all.method, "legacy");
+    }
+
+    #[test]
+    fn parse_nestjs_routes_ignores_non_nestjs_ts() {
+        assert!(parse_nestjs_routes("const x = { '@Controller': 1 }; export default x;").is_empty());
+        assert!(parse_nestjs_routes("@Injectable() export class Svc { @Get() get() {} }").is_empty());
+    }
+
+    #[test]
+    fn parse_typeorm_entity_tables_explicit_name_and_columns() {
+        let text = r#"
+import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+
+@Entity({ name: 'user_accounts' })
+export class UserAccount {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'email_address', unique: true })
+  email: string;
+
+  @Column('text', { nullable: true })
+  bio?: string;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  helper(): string { return 'not a column'; }
+}
+"#;
+        let tables = parse_typeorm_entity_tables(text);
+        assert_eq!(tables.len(), 1, "{tables:?}");
+        let t = &tables[0];
+        assert_eq!(t.name, "user_accounts");
+        assert_eq!(t.source, "orm");
+        let cols: Vec<&str> = t.columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email_address", "bio", "createdAt"], "{cols:?}");
+    }
+
+    #[test]
+    fn parse_typeorm_entity_tables_implicit_defaults_to_class_name() {
+        let text = "@Entity()\nclass Task {\n  @PrimaryColumn()\n  id: number;\n}\n";
+        let tables = parse_typeorm_entity_tables(text);
+        assert_eq!(tables.len(), 1);
+        assert_eq!(tables[0].name, "Task");
+        assert_eq!(tables[0].source, "orm-implicit");
+        assert_eq!(tables[0].columns[0].name, "id");
+    }
+
+    #[test]
+    fn parse_typeorm_entity_tables_ignores_plain_services_and_comments() {
+        assert!(parse_typeorm_entity_tables(
+            "// @Entity({ name: 'ghost' })\nclass Ghost {}\n@Injectable()\nexport class Svc {}\n"
+        )
+        .is_empty());
+        assert!(parse_typeorm_entity_tables(
+            "export class UsersService {\n  private repo: Repository<User>;\n}\n"
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn parse_prisma_tables_maps_models_and_fields() {
+        let text = r#"
+generator client { provider = "prisma-client-js" }
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?  @map("full_name")
+  createdAt DateTime @default(now())
+  posts     Post[]
+  @@map("users")
+  @@index([email])
+}
+
+enum Role { ADMIN USER }
+"#;
+        let tables = parse_prisma_tables(text);
+        assert_eq!(tables.len(), 1, "{tables:?}");
+        let t = &tables[0];
+        assert_eq!(t.name, "users");
+        assert_eq!(t.source, "orm");
+        let cols: Vec<&str> = t.columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email", "full_name", "createdAt", "posts"], "{cols:?}");
+    }
+
+    #[test]
+    fn parse_sqlalchemy_tables_tablename_columns_and_implicit() {
+        let text = r#"
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+class User(Base):
+    __tablename__ = "user_accounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email = Column("email_address", String, unique=True)
+    name = mapped_column(String(80))
+
+class Helper:
+    pass
+"#;
+        let tables = parse_sqlalchemy_tables(text);
+        assert_eq!(tables.len(), 1, "{tables:?}");
+        let t = &tables[0];
+        assert_eq!(t.name, "user_accounts");
+        assert_eq!(t.source, "orm");
+        let cols: Vec<&str> = t.columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email_address", "name"], "{cols:?}");
+        // Implicit convention: no __tablename__, columns present → snake plural.
+        let implicit = parse_sqlalchemy_tables(
+            "class Category(Base):\n    id = Column(Integer, primary_key=True)\n",
+        );
+        assert_eq!(implicit.len(), 1);
+        assert_eq!(implicit[0].name, "categories");
+        assert_eq!(implicit[0].source, "orm-implicit");
+    }
+
+    #[test]
+    fn parse_gorm_tables_tags_tablename_and_plural_default() {
+        let text = r#"
+package models
+
+type UserAccount struct {
+    ID        uint           `gorm:"primaryKey" json:"id"`
+    EmailAddr string         `gorm:"column:email_addr;uniqueIndex"`
+    Profile   Profile        `gorm:"embedded"`
+    Hidden    string         `gorm:"-"`
+}
+
+func (u UserAccount) TableName() string {
+    return "user_tbl"
+}
+
+type Category struct {
+    ID   uint   `gorm:"primaryKey"`
+    Name string `gorm:"size:120"`
+}
+"#;
+        let tables = parse_gorm_tables(text);
+        assert_eq!(tables.len(), 2, "{tables:?}");
+        assert_eq!(tables[0].name, "user_tbl");
+        assert_eq!(tables[0].source, "orm");
+        let cols: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email_addr"], "{cols:?}");
+        assert_eq!(tables[1].name, "categories");
+        assert_eq!(tables[1].source, "orm-implicit");
+    }
+
+    #[test]
+    fn parse_efcore_tables_attribute_mapping() {
+        let text = r#"
+[Table("user_accounts")]
+public class UserAccount
+{
+    [Key]
+    public int Id { get; set; }
+
+    [Column("email_address")]
+    public string Email { get; set; }
+
+    public string Name { get; set; }
+}
+
+public class Helper { }
+"#;
+        let tables = parse_efcore_tables(text);
+        assert_eq!(tables.len(), 1, "{tables:?}");
+        assert_eq!(tables[0].name, "user_accounts");
+        assert_eq!(tables[0].source, "orm");
+        let cols: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email_address", "name"], "{cols:?}");
+    }
+
+    #[test]
+    fn parse_eloquent_tables_fillable_and_implicit() {
+        let text = r#"
+<?php
+
+class User extends Model
+{
+    protected $table = 'user_accounts';
+
+    protected $fillable = ['name', 'email'];
+}
+
+class Category extends Model
+{
+    protected $fillable = ['title'];
+}
+"#;
+        let tables = parse_eloquent_tables(text);
+        assert_eq!(tables.len(), 2, "{tables:?}");
+        assert_eq!(tables[0].name, "user_accounts");
+        assert_eq!(tables[0].source, "orm");
+        let cols: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["name", "email"], "{cols:?}");
+        assert_eq!(tables[1].name, "categories");
+        assert_eq!(tables[1].columns[0].name, "title");
+    }
+
+    #[test]
+    fn parse_activerecord_and_schema_rb_columns() {
+        let model = "class User < ApplicationRecord\n  self.table_name = 'user_tbl'\nend\n\nclass Category < ApplicationRecord\nend\n";
+        let tables = parse_activerecord_tables(model);
+        assert_eq!(tables.len(), 2, "{tables:?}");
+        assert_eq!(tables[0].name, "user_tbl");
+        assert_eq!(tables[0].source, "orm");
+        assert_eq!(tables[1].name, "categories");
+        assert_eq!(tables[1].source, "orm-implicit");
+
+        let schema = r#"
+ActiveRecord::Schema.define do
+  create_table "users", force: :cascade do |t|
+    t.string "email", null: false
+    t.integer :age
+    t.index ["email"], name: "index_users_on_email"
+  end
+end
+"#;
+        let t = parse_ruby_schema_tables(schema);
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].name, "users");
+        let cols: Vec<&str> = t[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["email", "age"], "{cols:?}");
+    }
+
+    #[test]
+    fn parse_rust_orm_tables_diesel_and_seaorm() {
+        let text = r#"
+diesel::table! {
+    user_accounts (id) {
+        id -> Int4,
+        email -> Varchar,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
+#[sea_orm(table_name = "task_rows")]
+pub struct Model {
+    #[sea_orm(primary_key)]
+    pub id: i32,
+    #[sea_orm(column_name = "task_name")]
+    pub name: String,
+}
+"#;
+        let tables = parse_rust_orm_tables(text);
+        assert_eq!(tables.len(), 2, "{tables:?}");
+        assert_eq!(tables[0].name, "user_accounts");
+        let cols: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email"], "{cols:?}");
+        assert_eq!(tables[1].name, "task_rows");
+        assert_eq!(tables[1].source, "orm");
+        let cols: Vec<&str> = tables[1].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "task_name"], "{cols:?}");
+    }
+
+    #[test]
+    fn parse_dart_orm_tables_drift_and_floor() {
+        let text = r#"
+class UserAccounts extends Table {
+  TextColumn get email => text()();
+  IntColumn get id => integer().autoIncrement()();
+}
+
+@Entity(tableName: 'task_rows')
+class TaskRow {
+  @PrimaryKey(autoIncrement: true)
+  final int id;
+
+  @ColumnInfo(name: 'task_name')
+  final String name;
+}
+"#;
+        let tables = parse_dart_orm_tables(text);
+        assert_eq!(tables.len(), 2, "{tables:?}");
+        assert_eq!(tables[0].name, "user_accounts");
+        let cols: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["email", "id"], "{cols:?}");
+        assert_eq!(tables[1].name, "task_rows");
+        assert_eq!(tables[1].source, "orm");
+        assert_eq!(tables[1].columns[0].name, "id");
+        assert_eq!(tables[1].columns[1].name, "task_name");
+    }
+
+    #[test]
+    fn parse_kotlin_orm_tables_exposed_and_room() {
+        let text = r#"
+object UserAccounts : Table() {
+    val id = integer("id")
+    val email = varchar("email", 255)
+}
+
+@Entity(tableName = "task_rows")
+data class TaskRow(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    @ColumnInfo(name = "task_name") val name: String,
+)
+"#;
+        let tables = parse_kotlin_orm_tables(text);
+        assert_eq!(tables.len(), 2, "{tables:?}");
+        assert_eq!(tables[0].name, "user_accounts");
+        let cols: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "email"], "{cols:?}");
+        assert_eq!(tables[1].name, "task_rows");
+        assert_eq!(tables[1].source, "orm");
+        let cols: Vec<&str> = tables[1].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(cols, vec!["id", "task_name"], "{cols:?}");
     }
 }
