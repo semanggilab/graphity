@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.0.3] - 2026-12-10
+
+### Installer and skill
+
+- `graphity install-skill` now bundles the semantic worker
+  (`scripts/semantic-worker.sh`) alongside `SKILL.md`, and installs the Kilo
+  skill under `.kilo/skills/graphity` (previously `.kilocode/skills`).
+- `skills/graphity/SKILL.md` is restructured into a compact router with 18
+  on-demand reference modules and config-shape templates (measured
+  instruction-context reduction of 52–64% for simple workflows in the
+  committed skill-architecture benchmark).
+
+### Semantic worker (opt-in LLM layer)
+
+- Config-driven worker for `graphity ingest`: with `semantic.enabled: true` in
+  `$GRAPHITY_HOME/config.yaml` or `./.graphity.yaml` (fields: `model`,
+  `backend`, `write_roots`), any non-structural mode runs the installed
+  `semantic-worker.sh` automatically (sandboxed, env-cleared, explicit
+  `--semantic-worker` still wins; the indexed repo's config is never read).
+- `semantic-worker.sh` backends: `claude -p` headless, `codex exec` headless,
+  or any OpenAI-compatible `chat/completions` endpoint; model overrides come
+  from the config (`GRAPHITY_SEMANTIC_MODEL`).
+- New Graphify backend worker (`graphify-worker.py`): translates the audited
+  Graphify revision's node/edge output into verbatim-grounded concepts with
+  offline frozen-result validation and fail-closed sandbox errors
+  (`audit/T1.06-graphify-integration-2026-12-10.md` in the specification).
+
+### Release engineering
+
+- Windows x86_64 artefacts: `release.yml` builds and publishes
+  `graphity-<version>-windows-x86_64.zip` (+ `.sha256`) on every release;
+  checksum files are written with LF endings; README documents native Windows
+  install and the WSL path.
+- CI: the self-hosted macOS job falls back to a directly installed toolchain
+  when the rustup proxy is absent; `graphity-mcp` protocol tests fall back to
+  the workspace target dir for the CLI binary; `.cargo/audit.toml` mirrors the
+  deny.toml advisory ignores for local `cargo audit` runs.
+
 ## [1.0.2] - 2026-12-10
 
 ### Broadened ORM and framework indexing (R29; T4.01–T4.03)
