@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 
 const SKILL: &str = include_str!("../../../skills/graphity/SKILL.md");
+const WORKER: &str = include_str!("../../../skills/graphity/scripts/semantic-worker.sh");
 
 pub fn install_skill(base: &Path, agent: &str, global: bool, dry_run: bool) -> Result<PathBuf> {
     let relative = match (agent, global) {
@@ -17,19 +18,44 @@ pub fn install_skill(base: &Path, agent: &str, global: bool, dry_run: bool) -> R
         _ => bail!("unsupported skill agent"),
     };
     let path = base.join(relative).join("graphity/SKILL.md");
-    if path.exists() {
-        if std::fs::read_to_string(&path)? != SKILL {
-            bail!("refusing to overwrite existing skill at {}", path.display());
+    let worker = path
+        .parent()
+        .context("skill path has no parent")?
+        .join("scripts/semantic-worker.sh");
+    // Validate every target before writing anything, so a refusal leaves no partial install.
+    for (target, content) in [(&path, SKILL), (&worker, WORKER)] {
+        if target.exists() && std::fs::read_to_string(target)? != content {
+            bail!(
+                "refusing to overwrite existing skill file at {}",
+                target.display()
+            );
         }
-    } else if !dry_run {
-        std::fs::create_dir_all(path.parent().context("skill path has no parent")?)?;
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)?;
-        file.write_all(SKILL.as_bytes())?;
+    }
+    if !dry_run {
+        write_new(&path, SKILL, false)?;
+        write_new(&worker, WORKER, true)?;
     }
     Ok(path)
+}
+
+fn write_new(path: &Path, content: &str, executable: bool) -> Result<()> {
+    if path.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(path.parent().context("skill path has no parent")?)?;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(content.as_bytes())?;
+    #[cfg(unix)]
+    if executable {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    #[cfg(not(unix))]
+    let _ = executable;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -47,6 +73,21 @@ mod tests {
             install_skill(tmp.path(), "agents", false, false).unwrap(),
             path
         );
+    }
+
+    #[test]
+    fn installs_bundled_semantic_worker_executable() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::TempDir::new().unwrap();
+        let skill = install_skill(tmp.path(), "claude", false, false).unwrap();
+        let worker = skill.parent().unwrap().join("scripts/semantic-worker.sh");
+        assert_eq!(std::fs::read_to_string(&worker).unwrap(), WORKER);
+        assert_ne!(worker.metadata().unwrap().permissions().mode() & 0o111, 0);
+        // Idempotent; a locally modified worker is never overwritten.
+        install_skill(tmp.path(), "claude", false, false).unwrap();
+        std::fs::write(&worker, "custom").unwrap();
+        assert!(install_skill(tmp.path(), "claude", false, false).is_err());
+        assert_eq!(std::fs::read_to_string(&worker).unwrap(), "custom");
     }
 
     #[test]
