@@ -131,7 +131,9 @@ try {
 # issues.md #80: relative filename in the checksum so `certutil`/`Get-FileHash`
 # verification matches the file a downloader actually has.
 $hash = (Get-FileHash $Archive -Algorithm SHA256).Hash.ToLower()
-"$hash  $PackageName.zip" | Set-Content -Path "$Archive.sha256" -Encoding ascii
+# LF (not CRLF) so `sha256sum -c` on Linux/WSL accepts the file; `certutil`
+# on Windows only prints the hash and is unaffected by the line ending.
+[IO.File]::WriteAllText("$Archive.sha256", "$hash  $PackageName.zip`n")
 
 Write-Host "archive: $Archive"
 Get-Content "$Archive.sha256"
