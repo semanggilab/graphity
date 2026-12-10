@@ -6,6 +6,80 @@ use anyhow::{bail, Context, Result};
 
 const SKILL: &str = include_str!("../../../skills/graphity/SKILL.md");
 const WORKER: &str = include_str!("../../../skills/graphity/scripts/semantic-worker.sh");
+const REFERENCE_FILES: &[(&str, &str)] = &[
+    (
+        "administration.md",
+        include_str!("../../../skills/graphity/references/administration.md"),
+    ),
+    (
+        "business-candidates.md",
+        include_str!("../../../skills/graphity/references/business-candidates.md"),
+    ),
+    (
+        "code-intelligence.md",
+        include_str!("../../../skills/graphity/references/code-intelligence.md"),
+    ),
+    (
+        "context-retrieval.md",
+        include_str!("../../../skills/graphity/references/context-retrieval.md"),
+    ),
+    (
+        "dead-code.md",
+        include_str!("../../../skills/graphity/references/dead-code.md"),
+    ),
+    (
+        "document-intelligence.md",
+        include_str!("../../../skills/graphity/references/document-intelligence.md"),
+    ),
+    (
+        "freshness.md",
+        include_str!("../../../skills/graphity/references/freshness.md"),
+    ),
+    (
+        "graph-export.md",
+        include_str!("../../../skills/graphity/references/graph-export.md"),
+    ),
+    (
+        "history.md",
+        include_str!("../../../skills/graphity/references/history.md"),
+    ),
+    (
+        "impact-analysis.md",
+        include_str!("../../../skills/graphity/references/impact-analysis.md"),
+    ),
+    (
+        "indexing.md",
+        include_str!("../../../skills/graphity/references/indexing.md"),
+    ),
+    (
+        "mcp.md",
+        include_str!("../../../skills/graphity/references/mcp.md"),
+    ),
+    (
+        "porting.md",
+        include_str!("../../../skills/graphity/references/porting.md"),
+    ),
+    (
+        "query.md",
+        include_str!("../../../skills/graphity/references/query.md"),
+    ),
+    (
+        "semantic-extraction.md",
+        include_str!("../../../skills/graphity/references/semantic-extraction.md"),
+    ),
+    (
+        "traceability.md",
+        include_str!("../../../skills/graphity/references/traceability.md"),
+    ),
+    (
+        "troubleshooting.md",
+        include_str!("../../../skills/graphity/references/troubleshooting.md"),
+    ),
+    (
+        "workspace.md",
+        include_str!("../../../skills/graphity/references/workspace.md"),
+    ),
+];
 
 pub fn install_skill(base: &Path, agent: &str, global: bool, dry_run: bool) -> Result<PathBuf> {
     let relative = match (agent, global) {
@@ -17,14 +91,17 @@ pub fn install_skill(base: &Path, agent: &str, global: bool, dry_run: bool) -> R
         ("opencode", false) => ".opencode/skills",
         _ => bail!("unsupported skill agent"),
     };
-    let path = base.join(relative).join("graphity/SKILL.md");
-    let worker = path
-        .parent()
-        .context("skill path has no parent")?
-        .join("scripts/semantic-worker.sh");
+    let skill_dir = base.join(relative).join("graphity");
+    let path = skill_dir.join("SKILL.md");
+    let worker = skill_dir.join("scripts/semantic-worker.sh");
+    let mut plans: Vec<(PathBuf, &str, bool)> =
+        vec![(path.clone(), SKILL, false), (worker.clone(), WORKER, true)];
+    for (name, content) in REFERENCE_FILES {
+        plans.push((skill_dir.join("references").join(name), *content, false));
+    }
     // Validate every target before writing anything, so a refusal leaves no partial install.
-    for (target, content) in [(&path, SKILL), (&worker, WORKER)] {
-        if target.exists() && std::fs::read_to_string(target)? != content {
+    for (target, content, _) in &plans {
+        if target.exists() && std::fs::read_to_string(target)? != *content {
             bail!(
                 "refusing to overwrite existing skill file at {}",
                 target.display()
@@ -32,8 +109,9 @@ pub fn install_skill(base: &Path, agent: &str, global: bool, dry_run: bool) -> R
         }
     }
     if !dry_run {
-        write_new(&path, SKILL, false)?;
-        write_new(&worker, WORKER, true)?;
+        for (target, content, executable) in &plans {
+            write_new(target, content, *executable)?;
+        }
     }
     Ok(path)
 }
@@ -95,6 +173,34 @@ mod tests {
         let tmp = tempfile::TempDir::new().unwrap();
         let path = install_skill(tmp.path(), "codex", false, true).unwrap();
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn installs_reference_modules_next_to_the_skill() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let skill = install_skill(tmp.path(), "claude", false, false).unwrap();
+        let references = skill.parent().unwrap().join("references");
+        let mut installed: Vec<String> = std::fs::read_dir(&references)
+            .expect("references dir must exist")
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        installed.sort();
+        let mut expected: Vec<&str> = REFERENCE_FILES.iter().map(|(name, _)| *name).collect();
+        expected.sort();
+        assert_eq!(
+            installed, expected,
+            "installed reference set must match the bundled set"
+        );
+        for (name, content) in REFERENCE_FILES {
+            let path = references.join(name);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), *content);
+        }
+        // Idempotent; a locally modified reference module is never overwritten.
+        install_skill(tmp.path(), "claude", false, false).unwrap();
+        let first = references.join(REFERENCE_FILES[0].0);
+        std::fs::write(&first, "custom").unwrap();
+        assert!(install_skill(tmp.path(), "claude", false, false).is_err());
+        assert_eq!(std::fs::read_to_string(&first).unwrap(), "custom");
     }
 
     #[test]

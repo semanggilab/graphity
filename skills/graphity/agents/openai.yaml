@@ -1,6 +1,6 @@
 interface:
   display_name: "Graphity"
   short_description: "Local-first knowledge graph over code, docs and requirements with provenance"
-  default_prompt: "Use $graphity to register and ingest this project into a workspace, query it with provenance and freshness, search code via the graph instead of grep, and (for rewrites/ports) compare source vs target with port-coverage and graph-equiv."
+  default_prompt: "Use $graphity to register and ingest this project into a workspace, query it with provenance and freshness, search code via the graph (verify in source before editing), and (for rewrites/ports) compare source vs target with port-coverage and graph-equiv."
 policy:
   allow_implicit_invocation: true

@@ -11,6 +11,15 @@
 
 ## [Unreleased]
 
+### Modular agent skill: one core skill with on-demand reference modules
+
+- **`skills/graphity/SKILL.md` is restructured from a 401-line monolith into a ~130-line router**: purpose, core rules, runtime resolution (CLI vs MCP), scope resolution (workspace vs repository mode in one decision table), intent routing (which `references/*.md` to read per task), execution policy, workflow composition and a concrete reporting policy.
+- **18 reference modules under `skills/graphity/references/`** carry the per-domain instructions (workspace, indexing, freshness, query, code-intelligence, document-intelligence, semantic-extraction, impact-analysis, context-retrieval, traceability, porting, business-candidates, dead-code, graph-export, history, administration, mcp, troubleshooting); detailed instructions now load only when the routed workflow needs them instead of always occupying agent context.
+- **`graphity install --skill` now installs the full skill tree** (SKILL.md, semantic worker, and all reference modules) for agents/codex/claude/kilo/opencode targets, keeping validate-before-write and never-overwrite semantics; covered by a new `skill_install` test (TDD).
+- **Templates** for the documented config shapes live in `skills/graphity/assets/templates/` (port alias map, semantic-worker opt-in config, MCP client config).
+- **Fixes from the skill review**: the activation description is narrowed; workspace and repository scope rules are consolidated instead of scattered; the semantic-worker, porting and MCP details moved out of the always-loaded core; the "prefer graph over grep" rule is framed as *Graph First, Source Verified* (graph first, source read for validation/editing); business-candidate summaries follow the user's language instead of defaulting to Chinese; the reporting policy lists concrete deliverables instead of a generic checklist.
+- Engine, CLI, database, API and command semantics are unchanged; the MCP packaging contract test still pins `SKILL.md` to the live launch command and advertised tools. macOS package validation now requires the shipped skill to contain its 18 reference modules.
+
 ### Graphity T3 scope: REST API, auth, SDK, installer (implemented; scripted verification gate)
 
 - **T3.07/T3.10** versioned REST API `/api/v1` (`graphity-api` binary, dependency-free HTTP server): workspaces, projects, query (cursor pagination + freshness), stats, async build -> 202 -> `/jobs/{id}` polling, stable error envelope, hand-maintained OpenAPI 3.1 at `/api/v1/openapi.json`, contract tests pinning the document to the dispatcher (`docs/api.md`).

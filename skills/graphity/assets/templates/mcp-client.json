@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "graphity": {
+      "command": "graphity-mcp",
+      "args": ["--repo-root", "/path/to/repo"]
+    }
+  }
+}

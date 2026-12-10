@@ -1,0 +1,6 @@
+# Symbol alias map for `graphity port-coverage --port-map <file>`.
+# Maps source symbol names to their renamed target equivalents so coverage
+# counts renamed symbols as ported.
+aliases:
+  selectCraftTree: SelectCraftTree
+  getCraftRecommendsByCloth: RecommendsByCloth

@@ -38,6 +38,11 @@ test -f "$ROOT/tool/groundgraph_dart_analyzer/bin/groundgraph_dart_analyzer.dart
 test -f "$ROOT/tool/groundgraph_dart_analyzer/pubspec.yaml"
 test -f "$ROOT/skills/graphity/SKILL.md"
 test -f "$ROOT/skills/graphity/agents/openai.yaml"
+REFERENCE_COUNT="$(find "$ROOT/skills/graphity/references" -name '*.md' | wc -l | tr -d ' ')"
+if [ "$REFERENCE_COUNT" -lt 18 ]; then
+  echo "error: skill must ship its reference modules (found $REFERENCE_COUNT, need 18)" >&2
+  exit 1
+fi
 test -f "$ROOT/README.md"
 test -f "$ROOT/README-AI-SKILL.md"
 
