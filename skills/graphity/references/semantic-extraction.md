@@ -36,6 +36,11 @@ semantic:
   model: claude-sonnet-5-5   # recorded in provenance/cache keys; sent as $GRAPHITY_SEMANTIC_MODEL
   backend: claude        # optional: claude | chatgpt | openai
   write_roots: []        # extra dirs the sandboxed worker may write
+  # OpenAI-compatible endpoints (e.g. Z.AI) — reach the worker as
+  # OPENAI_BASE_URL / OPENAI_API_KEY_FILE (relative paths resolve against
+  # the ingest directory):
+  # backend_url: https://api.z.ai/api/paas/v4
+  # api_key_file: .graphity/zai.key
 ```
 
 `./.graphity.yaml` overrides the global file per field; the config of the
