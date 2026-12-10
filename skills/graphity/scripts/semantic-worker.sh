@@ -11,23 +11,40 @@
 #
 # Usage (invoked by graphity; can also be tested standalone):
 #   graphity ingest --workspace WS --source SRC \
-#     --semantic-worker "$PWD/skills/graphity/scripts/semantic-worker.sh" \
+#     --semantic-worker "$PWD/.agents/skills/graphity/scripts/semantic-worker.sh" \
 #     --mode semantic --max-calls 50
 #
-# Backend selection, in order:
-#   1. first argument:            claude | chatgpt | openai
-#   2. $GRAPHITY_SEMANTIC_BACKEND same values
-#   3. auto-detect:               claude -> codex -> openai (needs OPENAI_API_KEY)
+# Configuration channels (the engine spawns workers with a cleared
+# environment — only PATH and HOME pass — so shell-exported variables never
+# arrive; everything reaches this script as `--worker-arg KEY=VALUE` argv
+# entries instead, or as KEY VALUE argv pairs):
+#
+#   BACKEND / GRAPHITY_SEMANTIC_BACKEND   claude | chatgpt | openai
+#   OPENAI_API_KEY                        API key for the openai backend
+#   OPENAI_API_KEY_FILE                   file holding the key; default
+#                                         $HOME/.graphity/zai.key
+#   OPENAI_BASE_URL                       default: https://api.openai.com/v1
+#   OPENAI_DISABLE_THINKING               1/true adds "thinking":{"type":
+#                                         "disabled"} (GLM thinking mode)
+#   GRAPHITY_SEMANTIC_MODEL / GRAPHITY_OPENAI_MODEL / GRAPHITY_CLAUDE_MODEL /
+#   GRAPHITY_CODEX_MODEL                  model overrides
+#
+# A bare positional claude|chatgpt|openai argument still selects the backend.
+# When the backend is not chosen explicitly, an OpenAI configuration
+# (OPENAI_BASE_URL, OPENAI_API_KEY or OPENAI_API_KEY_FILE) selects `openai`
+# before the claude -> codex -> openai binary autodetection.
 #
 # Backends:
-#   All backends honour $GRAPHITY_SEMANTIC_MODEL (graphity sets it from the config).
-#   claude   `claude -p` headless;            $GRAPHITY_CLAUDE_MODEL  optional model
-#   chatgpt  `codex exec` headless;           $GRAPHITY_CODEX_MODEL   optional model
-#   openai   POST $OPENAI_BASE_URL/chat/completions (default
-#            https://api.openai.com/v1) with $OPENAI_API_KEY and
-#            $GRAPHITY_OPENAI_MODEL (default gpt-4o-mini). Works with any
-#            OpenAI-compatible endpoint (vLLM, Ollama, proxies): set
-#            $OPENAI_BASE_URL accordingly.
+#   claude   `claude -p` headless;   $GRAPHITY_CLAUDE_MODEL  optional model
+#   chatgpt  `codex exec` headless;  $GRAPHITY_CODEX_MODEL  optional model
+#   openai   POST $OPENAI_BASE_URL/chat/completions with $OPENAI_API_KEY
+#            (e.g. Z.AI: OPENAI_BASE_URL=https://api.z.ai/api/paas/v4,
+#            GRAPHITY_OPENAI_MODEL=glm-5.3). Works with any
+#            OpenAI-compatible endpoint (vLLM, Ollama, proxies).
+#
+# No temp files: python helpers run via `python3 -c` (not heredocs), so the
+# worker needs no --worker-write-root under the T3.02 worker sandbox (shell
+# heredocs create temp files, which the sandbox denies by default).
 #
 # Contract honoured (see crates/graphity-engine/src/command_provider.rs):
 #   - the prompt is read from stdin and is NEVER echoed to stderr or logs;
@@ -40,9 +57,52 @@ set -u
 
 err() { printf 'semantic-worker: %s\n' "$*" >&2; exit 1; }
 
-BACKEND="${1:-${GRAPHITY_SEMANTIC_BACKEND:-}}"
+BACKEND=""
+apply_kv() {
+  case "$1" in
+    BACKEND|GRAPHITY_SEMANTIC_BACKEND)
+      [ -n "$2" ] && BACKEND=$2
+      ;;
+    *) [ -n "$1" ] && export "$1=$2" ;;
+  esac
+}
+
+while [ $# -gt 0 ]; do
+  arg=$1
+  shift
+  case "$arg" in
+    *=*)
+      apply_kv "${arg%%=*}" "${arg#*=}"
+      ;;
+    claude|chatgpt|openai)
+      [ -z "$BACKEND" ] && BACKEND=$arg
+      ;;
+    *)
+      # bare KEY followed by a bare VALUE token forms a pair
+      if [ $# -gt 0 ] && ! printf '%s' "$1" | grep -q '='; then
+        VAL=$1
+        shift
+        apply_kv "$arg" "$VAL"
+      fi
+      ;;
+  esac
+done
+
+# A key file keeps the API key off the command line (a KEY=VALUE worker arg is
+# briefly visible in the local process list).
+if [ -z "${OPENAI_API_KEY:-}" ]; then
+  KEYFILE="${OPENAI_API_KEY_FILE:-${HOME:-}/.graphity/zai.key}"
+  if [ -r "$KEYFILE" ]; then
+    OPENAI_API_KEY=$(tr -d '\r\n' < "$KEYFILE")
+    export OPENAI_API_KEY
+  fi
+fi
+
+BACKEND="${BACKEND:-${GRAPHITY_SEMANTIC_BACKEND:-}}"
 [ -n "$BACKEND" ] || {
-  if command -v claude >/dev/null 2>&1; then BACKEND=claude
+  if [ -n "${OPENAI_BASE_URL:-}" ] || [ -n "${OPENAI_API_KEY:-}" ] || [ -n "${OPENAI_API_KEY_FILE:-}" ]; then
+    BACKEND=openai
+  elif command -v claude >/dev/null 2>&1; then BACKEND=claude
   elif command -v codex >/dev/null 2>&1; then BACKEND=chatgpt
   elif [ -n "${OPENAI_API_KEY:-}" ]; then BACKEND=openai
   else err "no backend: pass claude|chatgpt|openai, set GRAPHITY_SEMANTIC_BACKEND, or install claude/codex/OPENAI_API_KEY"
@@ -72,22 +132,25 @@ case "$BACKEND" in
       || err "codex exited non-zero"
     ;;
   openai)
-    [ -n "${OPENAI_API_KEY:-}" ] || err "openai backend needs OPENAI_API_KEY"
+    [ -n "${OPENAI_API_KEY:-}" ] || err "openai backend needs OPENAI_API_KEY (env, --worker-arg OPENAI_API_KEY=..., or a key file)"
     command -v curl >/dev/null 2>&1 || err "curl is required for the openai backend"
     BASE="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+    BASE=${BASE%/}
     MODEL="${GRAPHITY_SEMANTIC_MODEL:-${GRAPHITY_OPENAI_MODEL:-gpt-4o-mini}}"
-    PAYLOAD=$(PROMPT="$PROMPT" MODEL="$MODEL" python3 - <<'PY'
+    PAYLOAD=$(PROMPT="$PROMPT" MODEL="$MODEL" python3 -c '
 import json, os
-print(json.dumps({
+body = {
     "model": os.environ["MODEL"],
     "temperature": 0,
     "messages": [
         {"role": "system", "content": "You extract knowledge-graph concepts. Reply with JSON only."},
         {"role": "user", "content": os.environ["PROMPT"]},
     ],
-}))
-PY
-) || err "cannot build request payload"
+}
+if os.environ.get("OPENAI_DISABLE_THINKING", "") in ("1", "true", "yes"):
+    body["thinking"] = {"type": "disabled"}
+print(json.dumps(body))
+') || err "cannot build request payload"
     BODY=$(curl -sS -w '\n%{http_code}' \
       -H "Authorization: Bearer $OPENAI_API_KEY" \
       -H "Content-Type: application/json" \
@@ -99,7 +162,7 @@ try:
     r = json.load(sys.stdin)
     print(r["choices"][0]["message"]["content"])
 except Exception as e:
-    sys.exit(f"unexpected API response shape: {e}")
+    sys.exit("unexpected API response shape: %s" % e)
 ') || err "cannot read choices[0].message.content (check model name / quota)"
     [ "$CODE" = "200" ] || err "API returned HTTP $CODE"
     ;;
@@ -111,12 +174,11 @@ esac
 [ -n "${REPLY_TEXT:-}" ] || err "empty reply from backend"
 
 # The model may wrap the JSON in prose or markdown fences. Pull out the first
-# JSON object that carries a "concepts" array and re-emit it compactly, so the
-# engine's strict parser sees exactly one clean JSON document on stdout.
-printf '%s' "$REPLY_TEXT" | REPLY_TEXT="$REPLY_TEXT" python3 - <<'PY'
-import json, os, re, sys
-text = os.environ.get("REPLY_TEXT", "")
-text = re.sub(r"```(?:json)?|```", "", text).strip()
+# JSON object that carries a "concepts" array, normalise it, and re-emit it
+# compactly, so the engine strict parser sees exactly one clean JSON document.
+printf '%s' "$REPLY_TEXT" | python3 -c '
+import json, sys
+text = sys.stdin.read()
 start = text.find("{")
 obj = None
 while start != -1:
@@ -144,4 +206,4 @@ for c in obj["concepts"]:
         ],
     })
 print(json.dumps({"concepts": concepts}))
-PY
+' || err "model reply carried no concepts JSON"
