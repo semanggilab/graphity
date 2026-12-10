@@ -1164,7 +1164,11 @@ fn link_inline_sql_edges(
 /// Edges are `Candidate`/`Proposed`: the delegate is static evidence the code
 /// touches the model, but runtime persistence stays unverified (per spec,
 /// a linked table is not a passing migration). Idempotent (upsert).
-fn link_prisma_client_edges(store: &mut Store, root: &Path, stats: &mut SchemaIndexStats) -> Result<()> {
+fn link_prisma_client_edges(
+    store: &mut Store,
+    root: &Path,
+    stats: &mut SchemaIndexStats,
+) -> Result<()> {
     use std::collections::{HashMap, HashSet};
 
     // model name (as declared and camelCase) -> table name(s).
@@ -1230,7 +1234,7 @@ fn link_prisma_client_edges(store: &mut Store, root: &Path, stats: &mut SchemaIn
         }
         for node in store.list_nodes_by_kind(kind)? {
             let Some(src) = read_node_source(root, &node) else {
-                        continue;
+                continue;
             };
             let mut linked: HashSet<String> = HashSet::new();
             for (model, op) in scan_prisma_delegate_calls(&src.raw) {
@@ -1305,7 +1309,8 @@ fn scan_prisma_delegate_calls(body: &str) -> Vec<(String, String)> {
                 end -= 1;
             }
             let mut start = end;
-            while start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_')
+            while start > 0
+                && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_')
             {
                 start -= 1;
             }
@@ -2196,6 +2201,17 @@ fn blank_sql_comments(text: &str) -> String {
                 }
                 blank(&mut out, start, i);
             }
+            // `//` line comments: source files embedding DDL keep their
+            // normal comment syntax (`// CREATE TABLE …` in a TS/Rust file is
+            // a comment, not DDL). Quoted strings are skipped below, so a
+            // `//` inside a literal is untouched.
+            b'/' if i + 1 < n && b[i + 1] == b'/' => {
+                let start = i;
+                while i < n && b[i] != b'\n' {
+                    i += 1;
+                }
+                blank(&mut out, start, i);
+            }
             b'/' if i + 1 < n && b[i + 1] == b'*' => {
                 let start = i;
                 i += 2;
@@ -2214,6 +2230,10 @@ fn blank_sql_comments(text: &str) -> String {
 }
 
 pub fn parse_sql_tables(text: &str) -> Vec<ParsedTable> {
+    // Blank `--` / `//` / `/* */` comments first: source files embedding DDL
+    // keep their normal comment syntax, and a commented-out `CREATE TABLE`
+    // (`// CREATE TABLE phantom_t …`) must never fabricate a table.
+    let text = &blank_sql_comments(text);
     let lower = text.to_ascii_lowercase();
     let bytes = text.as_bytes();
     let mut out = Vec::new();
@@ -4362,10 +4382,16 @@ fn first_quoted(s: &str) -> Option<String> {
     Some(rest[..end].to_string())
 }
 
+/// `{`/`}` count as `i32` without a truncation cast (a single line never
+/// reaches `i32::MAX`, but `usize as i32` still trips the clippy lint).
+fn brace_count(line: &str, c: char) -> i32 {
+    i32::try_from(line.matches(c).count()).unwrap_or(i32::MAX)
+}
+
 /// First single- *or* double-quoted string literal — JS/TS and Prisma permit
 /// both quote styles, unlike the Java/XML sources [`first_quoted`] serves.
 fn first_str_lit(s: &str) -> Option<String> {
-    let quote = s.find(|c| c == '"' || c == '\'')?;
+    let quote = s.find(['"', '\''])?;
     let closer = s.as_bytes()[quote];
     let rest = &s[quote + 1..];
     let end = rest.find(closer as char)?;
@@ -4457,7 +4483,11 @@ pub fn parse_nestjs_routes(text: &str) -> Vec<ParsedRoute> {
         if let Some((verb, sub)) = &pending {
             if let Some(method) = ts_method_decl_name(line) {
                 let path = normalize_route(&prefix, sub);
-                let verb = if verb == "ALL" { "ANY".to_string() } else { verb.clone() };
+                let verb = if verb == "ALL" {
+                    "ANY".to_string()
+                } else {
+                    verb.clone()
+                };
                 if seen.insert((verb.clone(), path.clone(), method.clone())) {
                     routes.push(ParsedRoute {
                         verb,
@@ -4476,7 +4506,9 @@ pub fn parse_nestjs_routes(text: &str) -> Vec<ParsedRoute> {
 
 /// Map a NestJS method route decorator to its HTTP verb (`@Get` → `GET`, …).
 fn nestjs_verb_decorator(line: &str) -> Option<String> {
-    const VERBS: &[&str] = &["Get", "Post", "Put", "Patch", "Delete", "All", "Head", "Options"];
+    const VERBS: &[&str] = &[
+        "Get", "Post", "Put", "Patch", "Delete", "All", "Head", "Options",
+    ];
     for v in VERBS {
         if line.starts_with(&format!("@{v}(")) || line.starts_with(&format!("@{v} ")) {
             return Some(v.to_ascii_uppercase());
@@ -4489,12 +4521,16 @@ fn nestjs_verb_decorator(line: &str) -> Option<String> {
 /// `async findOne(@Param('id') id: string) {`, `private create(dto: Dto) {}`).
 fn ts_method_decl_name(line: &str) -> Option<String> {
     let mut t = line.trim();
-    for kw in ["public", "private", "protected", "static", "async", "abstract"] {
-        loop {
-            match t.strip_prefix(&format!("{kw} ")) {
-                Some(rest) => t = rest.trim_start(),
-                None => break,
-            }
+    for kw in [
+        "public",
+        "private",
+        "protected",
+        "static",
+        "async",
+        "abstract",
+    ] {
+        while let Some(rest) = t.strip_prefix(&format!("{kw} ")) {
+            t = rest.trim_start();
         }
     }
     let ident: String = t
@@ -4540,7 +4576,10 @@ pub fn parse_typeorm_entity_tables(text: &str) -> Vec<ParsedTable> {
             if cursor >= t.len() {
                 break;
             }
-            let end = t[cursor..].find('\n').map(|i| cursor + i).unwrap_or(t.len());
+            let end = t[cursor..]
+                .find('\n')
+                .map(|i| cursor + i)
+                .unwrap_or(t.len());
             let line = t[cursor..end].trim();
             if let Some(name) = class_name_from_decl(line) {
                 class = Some((
@@ -4591,7 +4630,11 @@ pub fn parse_typeorm_entity_tables(text: &str) -> Vec<ParsedTable> {
             explicit_col = None;
         }
         let name = explicit.clone().unwrap_or_else(|| cls.clone());
-        let source = if explicit.is_some() { "orm" } else { "orm-implicit" };
+        let source = if explicit.is_some() {
+            "orm"
+        } else {
+            "orm-implicit"
+        };
         out.push(ParsedTable {
             name,
             columns,
@@ -4646,9 +4689,7 @@ fn ts_entity_field_name(line: &str) -> Option<String> {
     let (name, ty) = head.split_once(':')?;
     let name = name.trim().trim_end_matches(['?', '!']).trim();
     if name.is_empty()
-        || !name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         || name.starts_with(|c: char| c.is_ascii_digit())
     {
         return None;
@@ -4709,17 +4750,21 @@ pub fn parse_prisma_models(text: &str) -> Vec<ParsedPrismaModel> {
         }
         let mut table = String::new();
         let mut columns = Vec::new();
-        let mut depth: i32 = line.matches('{').count() as i32 - line.matches('}').count() as i32;
+        let mut depth: i32 = brace_count(line, '{') - brace_count(line, '}');
+        // A single-line `model X { }` opens and closes on the header line.
+        let mut closed = depth <= 0;
         let mut model_line = u32::try_from(idx + 1).unwrap_or(u32::MAX);
         for (i, raw) in lines.by_ref() {
             let line = raw.trim();
-            let opens = line.matches('{').count() as i32;
-            let closes = line.matches('}').count() as i32;
+            let opens = brace_count(line, '{');
+            let closes = brace_count(line, '}');
             if closes > 0 && opens == 0 && depth + closes <= 0 {
+                closed = true;
                 break; // end of model block
             }
             depth += opens - closes;
             if depth <= 0 {
+                closed = true;
                 break;
             }
             if line.is_empty() || line.starts_with("//") || line.starts_with("///") {
@@ -4743,6 +4788,9 @@ pub fn parse_prisma_models(text: &str) -> Vec<ParsedPrismaModel> {
                 });
             }
         }
+        if !closed {
+            continue;
+        }
         if table.is_empty() {
             table = model.to_string();
         }
@@ -4763,9 +4811,7 @@ fn prisma_field_name(line: &str) -> Option<String> {
     if first.starts_with('@') || first.starts_with('/') {
         return None;
     }
-    if !first
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+    if !first.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         || first.starts_with(|c: char| c.is_ascii_digit())
     {
         return None;
@@ -4825,9 +4871,9 @@ pub fn parse_sqlalchemy_tables(text: &str) -> Vec<ParsedTable> {
     let mut table: Option<String> = None;
     let mut columns: Vec<ParsedColumn> = Vec::new();
     let emit = |class: &Option<(String, u32, usize)>,
-                    table: &Option<String>,
-                    columns: &[ParsedColumn],
-                    out: &mut Vec<ParsedTable>| {
+                table: &Option<String>,
+                columns: &[ParsedColumn],
+                out: &mut Vec<ParsedTable>| {
         let Some((cls, line, _)) = class else {
             return;
         };
@@ -4865,11 +4911,7 @@ pub fn parse_sqlalchemy_tables(text: &str) -> Vec<ParsedTable> {
             if name.is_empty() {
                 continue;
             }
-            class = Some((
-                name,
-                u32::try_from(idx + 1).unwrap_or(u32::MAX),
-                indent,
-            ));
+            class = Some((name, u32::try_from(idx + 1).unwrap_or(u32::MAX), indent));
             continue;
         }
         let Some((cls, _line, cls_indent)) = &class else {
@@ -4971,9 +5013,15 @@ pub fn parse_gorm_tables(text: &str) -> Vec<ParsedTable> {
         }
         let explicit = table_names.get(struct_name);
         out.push(ParsedTable {
-            name: explicit.cloned().unwrap_or_else(|| to_snake_plural(struct_name)),
+            name: explicit
+                .cloned()
+                .unwrap_or_else(|| to_snake_plural(struct_name)),
             columns,
-            source: if explicit.is_some() { "orm" } else { "orm-implicit" },
+            source: if explicit.is_some() {
+                "orm"
+            } else {
+                "orm-implicit"
+            },
             line: u32::try_from(idx + 1).unwrap_or(u32::MAX),
         });
     }
@@ -5032,7 +5080,11 @@ fn collect_gorm_table_names(text: &str) -> std::collections::HashMap<String, Str
         };
         let inner = &line[open + 1..open + close];
         let toks: Vec<&str> = inner.split_whitespace().collect();
-        let name = if toks.len() == 2 { toks[1] } else { toks.first().copied().unwrap_or("") };
+        let name = if toks.len() == 2 {
+            toks[1]
+        } else {
+            toks.first().copied().unwrap_or("")
+        };
         let recv = name.trim_start_matches('*').to_string();
         if let Some(v) = first_str_lit(line) {
             out.insert(recv, v);
@@ -5058,8 +5110,10 @@ pub fn parse_efcore_tables(text: &str) -> Vec<ParsedTable> {
     let mut out = Vec::new();
     let mut pending_col: Option<String> = None;
     let mut pending_table: Option<String> = None;
-    let mut class: Option<(String, u32)> = None;
-    let mut columns: Vec<ParsedColumn> = Vec::new();
+    // `(class name, decl line, explicit table, columns)` of the class being
+    // scanned; flushed (emitted) when the next class starts or at EOF, so a
+    // multi-class file keeps its classes separate.
+    let mut class: Option<(String, u32, Option<String>, Vec<ParsedColumn>)> = None;
     for (idx, raw) in text.lines().enumerate() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with("//") {
@@ -5077,31 +5131,51 @@ pub fn parse_efcore_tables(text: &str) -> Vec<ParsedTable> {
             continue;
         }
         if let Some(name) = class_name_from_decl(line) {
-            if class.is_none() {
-                class = Some((
-                    name,
-                    u32::try_from(idx + 1).unwrap_or(u32::MAX),
-                ));            }
+            if let Some((cls, cls_line, explicit, columns)) = class.take() {
+                let source = if explicit.is_some() {
+                    "orm"
+                } else {
+                    "orm-implicit"
+                };
+                if !columns.is_empty() || explicit.is_some() {
+                    out.push(ParsedTable {
+                        name: explicit.unwrap_or_else(|| to_snake_plural(&cls)),
+                        columns,
+                        source,
+                        line: cls_line,
+                    });
+                }
+            }
+            class = Some((
+                name,
+                u32::try_from(idx + 1).unwrap_or(u32::MAX),
+                pending_table.take(),
+                Vec::new(),
+            ));
             continue;
         }
         if let Some(prop) = cs_property_name(line) {
             let col = pending_col.take().unwrap_or_else(|| to_snake_case(&prop));
-            columns.push(ParsedColumn {
-                name: col,
-                definition: String::new(),
-            });
+            if let Some((_, _, _, columns)) = class.as_mut() {
+                columns.push(ParsedColumn {
+                    name: col,
+                    definition: String::new(),
+                });
+            }
         }
     }
-    if let Some((cls, line)) = class {
-        let explicit = pending_table.is_some();
-        let name = pending_table.unwrap_or_else(|| to_snake_plural(&cls));
-        let source = if explicit { "orm" } else { "orm-implicit" };
-        if !columns.is_empty() || explicit {
+    if let Some((cls, cls_line, explicit, columns)) = class.take() {
+        let source = if explicit.is_some() {
+            "orm"
+        } else {
+            "orm-implicit"
+        };
+        if !columns.is_empty() || explicit.is_some() {
             out.push(ParsedTable {
-                name,
+                name: explicit.unwrap_or_else(|| to_snake_plural(&cls)),
                 columns,
                 source,
-                line,
+                line: cls_line,
             });
         }
     }
@@ -5141,6 +5215,11 @@ pub fn parse_eloquent_tables(text: &str) -> Vec<ParsedTable> {
         if !line.starts_with("class ") {
             continue;
         }
+        // The class must declare its Eloquent base on the declaration line —
+        // a plain helper class elsewhere in the file is not a model.
+        if !(line.contains("extends Model") || line.contains("extends Authenticatable")) {
+            continue;
+        }
         let Some(cls) = line
             .strip_prefix("class ")
             .and_then(|r| r.split_whitespace().next())
@@ -5158,8 +5237,8 @@ pub fn parse_eloquent_tables(text: &str) -> Vec<ParsedTable> {
                 table = first_str_lit(rest);
                 continue;
             }
-            if let Some(cols) = php_array_strings(line, "$fillable")
-                .or_else(|| php_array_strings(line, "$guarded"))
+            if let Some(cols) =
+                php_array_strings(line, "$fillable").or_else(|| php_array_strings(line, "$guarded"))
             {
                 for c in cols {
                     columns.push(ParsedColumn {
@@ -5274,8 +5353,7 @@ pub fn parse_ruby_schema_tables(text: &str) -> Vec<ParsedTable> {
             }
             // `t.string :email, null: false` / `t.integer "age"` — the column
             // symbol/name follows the type; `t.index` is not a column.
-            let Some(rest) = line.strip_prefix('t').and_then(|r| r.strip_prefix('.'))
-            else {
+            let Some(rest) = line.strip_prefix('t').and_then(|r| r.strip_prefix('.')) else {
                 continue;
             };
             let kind = rest.split_whitespace().next().unwrap_or("");
@@ -5367,10 +5445,7 @@ pub fn parse_rust_orm_tables(text: &str) -> Vec<ParsedTable> {
                 continue;
             }
             if line.starts_with("#[sea_orm(") && line.contains("column_name") {
-                pending_col = line
-                    .split("column_name")
-                    .nth(1)
-                    .and_then(first_str_lit);
+                pending_col = line.split("column_name").nth(1).and_then(first_str_lit);
                 continue;
             }
             if let Some(field) = line
@@ -5379,10 +5454,7 @@ pub fn parse_rust_orm_tables(text: &str) -> Vec<ParsedTable> {
                 .map(|s| s.trim().to_string())
             {
                 let field = field.trim_end_matches(',');
-                if !field.is_empty()
-                    && field
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                if !field.is_empty() && field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
                 {
                     let col = pending_col.take().unwrap_or_else(|| to_snake_case(field));
                     columns.push(ParsedColumn {
@@ -5478,47 +5550,35 @@ pub fn parse_dart_orm_tables(text: &str) -> Vec<ParsedTable> {
         for (i, raw) in text.lines().enumerate() {
             let line = raw.trim();
             if line.starts_with("@Entity") {
-                if let Some(v) = line
-                    .split("tableName")
-                    .nth(1)
-                    .and_then(first_str_lit)
-                {
+                if let Some(v) = line.split("tableName").nth(1).and_then(first_str_lit) {
                     pending_table = Some((v, u32::try_from(i + 1).unwrap_or(u32::MAX)));
                 }
                 continue;
             }
-            if line.starts_with("@ColumnInfo") {
-                pending_col = line
-                    .split_once("name")
-                    .and_then(|(_, rest)| first_str_lit(rest));
-                if !line.contains("final ") {
-                    continue;
+            if (line.starts_with("@ColumnInfo") || line.starts_with("@PrimaryKey"))
+                && !line.contains("final ")
+            {
+                if line.starts_with("@ColumnInfo") {
+                    pending_col = line
+                        .split_once("name")
+                        .and_then(|(_, rest)| first_str_lit(rest));
                 }
-            }
-            if line.starts_with("@PrimaryKey") {
-                if !line.contains("final ") {
-                    continue;
-                }
+                continue;
             }
             if let Some(name) = class_name_from_decl(line) {
-                class = Some((
-                    name,
-                    u32::try_from(i + 1).unwrap_or(u32::MAX),
-                ));
+                class = Some((name, u32::try_from(i + 1).unwrap_or(u32::MAX)));
                 continue;
             }
             // `final Type name;` — the field name is the token after the type.
             if line.starts_with("final ") {
                 let tokens: Vec<&str> = line.split_whitespace().collect();
-                let Some(field) = tokens.get(2).map(|f| {
-                    f.trim_end_matches(';').trim().to_string()
-                }) else {
+                let Some(field) = tokens
+                    .get(2)
+                    .map(|f| f.trim_end_matches(';').trim().to_string())
+                else {
                     continue;
                 };
-                if !field.is_empty()
-                    && field
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                if !field.is_empty() && field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
                 {
                     let col = pending_col.take().unwrap_or(field);
                     columns.push(ParsedColumn {
@@ -5628,10 +5688,7 @@ pub fn parse_kotlin_orm_tables(text: &str) -> Vec<ParsedTable> {
                 }
             }
             if let Some(name) = class_name_from_decl(line) {
-                class = Some((
-                    name,
-                    u32::try_from(i + 1).unwrap_or(u32::MAX),
-                ));
+                class = Some((name, u32::try_from(i + 1).unwrap_or(u32::MAX)));
                 continue;
             }
             // `val email: String,` / `@PrimaryKey(autoGenerate = true) val id: Int = 0,`
@@ -5655,14 +5712,8 @@ pub fn parse_kotlin_orm_tables(text: &str) -> Vec<ParsedTable> {
             let decl = rest.split(':').next().unwrap_or("").trim();
             let decl = decl.split('=').next().unwrap_or(decl).trim();
             let decl = decl.trim_end_matches(['?', ',']);
-            if !decl.is_empty()
-                && decl
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
-            {
-                let col = pending_col
-                    .take()
-                    .unwrap_or_else(|| to_snake_case(decl));
+            if !decl.is_empty() && decl.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                let col = pending_col.take().unwrap_or_else(|| to_snake_case(decl));
                 columns.push(ParsedColumn {
                     name: col,
                     definition: String::new(),
@@ -7999,10 +8050,14 @@ export class UsersController {
 "#;
         let routes = parse_nestjs_routes(text);
         let get = |p: &str| routes.iter().find(|r| r.path == p).cloned();
-        assert_eq!(get("/users").map(|r| (r.verb.clone(), r.method.clone())),
-                   Some(("GET".into(), "findAll".into())));
-        assert_eq!(get("/users/:id").map(|r| (r.verb.clone(), r.method.clone())),
-                   Some(("GET".into(), "findOne".into())));
+        assert_eq!(
+            get("/users").map(|r| (r.verb.clone(), r.method.clone())),
+            Some(("GET".into(), "findAll".into()))
+        );
+        assert_eq!(
+            get("/users/:id").map(|r| (r.verb.clone(), r.method.clone())),
+            Some(("GET".into(), "findOne".into()))
+        );
         assert_eq!(routes.iter().filter(|r| r.verb == "GET").count(), 2);
         let posts: Vec<_> = routes.iter().filter(|r| r.verb == "POST").collect();
         assert_eq!(posts.len(), 1, "POST create: {routes:?}");
@@ -8015,8 +8070,12 @@ export class UsersController {
 
     #[test]
     fn parse_nestjs_routes_ignores_non_nestjs_ts() {
-        assert!(parse_nestjs_routes("const x = { '@Controller': 1 }; export default x;").is_empty());
-        assert!(parse_nestjs_routes("@Injectable() export class Svc { @Get() get() {} }").is_empty());
+        assert!(
+            parse_nestjs_routes("const x = { '@Controller': 1 }; export default x;").is_empty()
+        );
+        assert!(
+            parse_nestjs_routes("@Injectable() export class Svc { @Get() get() {} }").is_empty()
+        );
     }
 
     #[test]
@@ -8047,7 +8106,11 @@ export class UserAccount {
         assert_eq!(t.name, "user_accounts");
         assert_eq!(t.source, "orm");
         let cols: Vec<&str> = t.columns.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(cols, vec!["id", "email_address", "bio", "createdAt"], "{cols:?}");
+        assert_eq!(
+            cols,
+            vec!["id", "email_address", "bio", "createdAt"],
+            "{cols:?}"
+        );
     }
 
     #[test]
@@ -8095,7 +8158,11 @@ enum Role { ADMIN USER }
         assert_eq!(t.name, "users");
         assert_eq!(t.source, "orm");
         let cols: Vec<&str> = t.columns.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(cols, vec!["id", "email", "full_name", "createdAt", "posts"], "{cols:?}");
+        assert_eq!(
+            cols,
+            vec!["id", "email", "full_name", "createdAt", "posts"],
+            "{cols:?}"
+        );
     }
 
     #[test]
@@ -8333,9 +8400,18 @@ async findAll() {
 promise.then(() => {});          // .then( rejected
 "#;
         let calls = scan_prisma_delegate_calls(body);
-        assert!(calls.contains(&("user".into(), "findMany".into())), "{calls:?}");
-        assert!(calls.contains(&("post".into(), "create".into())), "{calls:?}");
-        assert!(calls.contains(&("user".into(), "deleteMany".into())), "{calls:?}");
+        assert!(
+            calls.contains(&("user".into(), "findMany".into())),
+            "{calls:?}"
+        );
+        assert!(
+            calls.contains(&("post".into(), "create".into())),
+            "{calls:?}"
+        );
+        assert!(
+            calls.contains(&("user".into(), "deleteMany".into())),
+            "{calls:?}"
+        );
         assert!(
             calls.iter().all(|(m, _)| m != "items" && m != "promise"),
             "{calls:?}"
@@ -8417,7 +8493,8 @@ export class UsersService {
         method.start_line = Some(4);
         method.end_line = Some(8);
         store.upsert_node(&method).unwrap();
-        let create_id = ArtifactId::new("typescript::src/users.service.ts::UsersService.createPost");
+        let create_id =
+            ArtifactId::new("typescript::src/users.service.ts::UsersService.createPost");
         let mut create = Node::new(create_id.clone(), NodeKind::TypescriptMethod);
         create.path = Some("src/users.service.ts".into());
         create.start_line = Some(10);
@@ -8456,9 +8533,9 @@ export class UsersService {
         let from_method = store.list_edges_from(&method_id).unwrap();
         let to_user = from_method.iter().find(|e| {
             e.kind == EdgeKind::PersistsTo
-                && tables.iter().any(|t| {
-                    t.id == e.to_id && t.name.as_deref() == Some("users")
-                })
+                && tables
+                    .iter()
+                    .any(|t| t.id == e.to_id && t.name.as_deref() == Some("users"))
         });
         assert!(
             to_user.is_some(),
