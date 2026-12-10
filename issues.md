@@ -3254,3 +3254,9 @@ for idx in 0..tests.len() {
 **#70（issues2.md）`serde_yaml = "0.9"` 已废弃**——成立，但延后。
 - 现状核实：`Cargo.toml:36` 仍 `serde_yaml = "0.9"`；全工程约 30 个文件 `use serde_yaml`。
 - 该 crate 上游已停止维护（建议迁 `serde_yml`）。迁移虽多为机械重命名，但涉及 ~30 文件 + `Cargo.lock` 变更 + 两 crate 间潜在的细微行为/错误信息差异，需作为独立 PR 专门验证（逐文件序列化/反序列化回归），不并入本轮散修。标记为专项延后；breadcrumb 留在 issues2.md。
+
+### 272. Explicit `--semantic-worker` runs with a cleared environment, so the bundled semantic-worker.sh cannot find any backend
+
+- **Location**: `crates/graphity-cli/src/commands/ingest.rs` (explicit-worker `CommandProvider` construction) + `crates/graphity-engine/src/command_provider.rs:62` (`env_clear()`) + `skills/graphity/scripts/semantic-worker.sh` (backend autodetection needs `PATH`)
+- **Problem**: `CommandProvider::complete` calls `.env_clear()` unconditionally and the explicit `--semantic-worker <path>` branch passes the script directly as the program, so the worker inherits no `PATH`/`HOME`. `semantic-worker.sh` then fails `command -v claude`/`command -v codex` and every call exits with `no backend: pass claude|chatgpt|openai...`. The auto-worker path avoids this by invoking `/usr/bin/env` with `PATH=...`/`HOME=...` argv prefixes (`auto_worker.rs:95`), but that shape is unavailable to the explicit path: `--worker-arg` values land as raw script argv, and even passing the backend explicitly still leaves the script unable to execute `claude`/`codex` without `PATH`. Reproduced: `printf x | env -i semantic-worker.sh` fails with `no backend`; restoring `PATH`/`HOME` makes the same call reach the backend. `skills/graphity/references/semantic-extraction.md` documents the explicit-worker invocation as the primary path, so documented usage cannot work as written.
+- **Suggestion**: wrap the explicit worker the same way as the auto worker (`/usr/bin/env` + `PATH`/`HOME`/`GRAPHITY_SEMANTIC_MODEL` prefixes), or document the auto-worker config route as the only supported invocation until then.
