@@ -39,7 +39,7 @@ jobs:
       - name: Put rustup on PATH
         shell: bash
         run: |
-          for d in "$HOME/.cargo/bin" /opt/homebrew/opt/rustup/bin /opt/homebrew/bin /usr/local/opt/rustup/bin /usr/local/bin; do
+          for d in "$HOME"/.rustup/toolchains/*/bin "$HOME/.cargo/bin" /opt/homebrew/opt/rustup/bin /opt/homebrew/bin /usr/local/opt/rustup/bin /usr/local/bin; do
             [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
           done
           echo "HOME=$HOME"
@@ -48,7 +48,16 @@ jobs:
           ls -d "$HOME"/.cargo/bin/rustup /opt/homebrew/opt/rustup/bin/rustup /opt/homebrew/bin/rustup /usr/local/bin/rustup 2>&1 || true
 
       - name: Install pinned toolchain
-        run: rustup show
+        shell: bash
+        run: |
+          if command -v rustup >/dev/null 2>&1; then
+            rustup show
+          else
+            # rustup proxy absent (toolchain binaries installed directly):
+            # the PATH step above exposes the pinned toolchain's bin dir.
+            echo "rustup absent — using the installed toolchain directly"
+            cargo --version && rustc --version
+          fi
 
       # Skipped on the self-hosted macOS runner: it keeps its own persistent
       # workspace/target, and uploading the multi-GB cache in the post step

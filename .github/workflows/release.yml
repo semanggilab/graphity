@@ -55,11 +55,13 @@ jobs:
       # `rust-toolchain.toml` pins 1.96.0; `rustup show` installs + selects it.
       # The release script adds the two Apple targets and builds both arches.
       # The self-hosted macOS runner service does not always inherit the login
-      # shell PATH (rustup then fails with exit 127) — mirror ci.yml's fix.
+      # shell PATH (rustup then fails with exit 127) — mirror ci.yml's fix,
+      # and fall back to the directly installed toolchain when the rustup
+      # proxy itself is absent from the runner.
       - name: Put rustup on PATH
         shell: bash
         run: |
-          for d in "$HOME/.cargo/bin" /opt/homebrew/opt/rustup/bin /opt/homebrew/bin /usr/local/opt/rustup/bin /usr/local/bin; do
+          for d in "$HOME"/.rustup/toolchains/*/bin "$HOME/.cargo/bin" /opt/homebrew/opt/rustup/bin /opt/homebrew/bin /usr/local/opt/rustup/bin /usr/local/bin; do
             [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
           done
           echo "HOME=$HOME"
@@ -67,7 +69,14 @@ jobs:
           command -v rustup || echo "rustup not on the service PATH (extra directories apply from the next step)"
 
       - name: Install pinned toolchain
-        run: rustup show
+        shell: bash
+        run: |
+          if command -v rustup >/dev/null 2>&1; then
+            rustup show
+          else
+            echo "rustup absent — using the installed toolchain directly"
+            cargo --version && rustc --version
+          fi
 
       # Skipped on the self-hosted macOS runner (same reason as ci.yml): it
       # keeps its own persistent workspace/target, and uploading the multi-GB
