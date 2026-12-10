@@ -5259,7 +5259,9 @@ pub fn parse_dart_orm_tables(text: &str) -> Vec<ParsedTable> {
                 continue;
             }
             if line.starts_with("@ColumnInfo") {
-                pending_col = line.split("name").nth(1).and_then(first_str_lit);
+                pending_col = line
+                    .split_once("name")
+                    .and_then(|(_, rest)| first_str_lit(rest));
                 if !line.contains("final ") {
                     continue;
                 }
@@ -5390,9 +5392,8 @@ pub fn parse_kotlin_orm_tables(text: &str) -> Vec<ParsedTable> {
             }
             if line.starts_with("@ColumnInfo(") || line.starts_with("@Column(") {
                 pending_col = line
-                    .split("name")
-                    .nth(1)
-                    .and_then(first_str_lit);
+                    .split_once("name")
+                    .and_then(|(_, rest)| first_str_lit(rest));
                 if !line.contains(" val ") {
                     continue;
                 }
