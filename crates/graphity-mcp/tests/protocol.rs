@@ -23,6 +23,26 @@ fn workspace_root() -> PathBuf {
         .join("..")
 }
 
+/// The `graphity` CLI binary lives in graphity-cli, another workspace package:
+/// cargo only sets `CARGO_BIN_EXE_*` for same-package binaries, and on a
+/// runner with a persistent target dir the cross-package binary may not even
+/// be rebuilt in the test invocation (Ubuntu's cold cache masks this; the
+/// self-hosted macOS runner hit it). Fall back to the workspace target dir.
+fn graphity_bin() -> Command {
+    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_graphity") {
+        return Command::new(path);
+    }
+    let path = workspace_root()
+        .join("target")
+        .join("debug")
+        .join("graphity");
+    if path.is_file() {
+        Command::new(path)
+    } else {
+        graphity_bin()
+    }
+}
+
 fn fixture_path() -> PathBuf {
     workspace_root()
         .join("tests")
@@ -50,14 +70,12 @@ fn bootstrap_fixture(tmp_root: &Path) {
     if db.exists() {
         std::fs::remove_file(&db).unwrap();
     }
-    Command::cargo_bin("graphity")
-        .unwrap()
+    graphity_bin()
         .current_dir(tmp_root)
         .arg("init")
         .assert()
         .success();
-    Command::cargo_bin("graphity")
-        .unwrap()
+    graphity_bin()
         .current_dir(tmp_root)
         .arg("index")
         .assert()
