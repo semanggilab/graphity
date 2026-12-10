@@ -1,0 +1,17 @@
+{
+  "task": "r07_behavior_facts",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 4.8,
+  "reply": "{\"references\": [\"code-intelligence.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.0049771,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 42140,
+  "cache_creation_input_tokens": 0,
+  "output_tokens": 19
+}

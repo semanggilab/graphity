@@ -1,0 +1,17 @@
+{
+  "task": "r13_graph_export",
+  "seed": 2,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 6.0,
+  "reply": "{\"references\": [\"graph-export.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.079487,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21187,
+  "cache_creation_input_tokens": 19165,
+  "output_tokens": 17
+}

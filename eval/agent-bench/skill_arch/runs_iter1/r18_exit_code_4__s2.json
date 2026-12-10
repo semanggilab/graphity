@@ -1,0 +1,17 @@
+{
+  "task": "r18_exit_code_4",
+  "seed": 2,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 4.9,
+  "reply": "{\"references\": [\"troubleshooting.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.08699929999999999,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21056,
+  "cache_creation_input_tokens": 21070,
+  "output_tokens": 19
+}

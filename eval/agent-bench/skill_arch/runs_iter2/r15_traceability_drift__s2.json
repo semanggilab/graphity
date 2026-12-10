@@ -1,0 +1,17 @@
+{
+  "task": "r15_traceability_drift",
+  "seed": 2,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 6.7,
+  "reply": "{\"references\": [\"traceability.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.08347109999999999,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21205,
+  "cache_creation_input_tokens": 20187,
+  "output_tokens": 16
+}

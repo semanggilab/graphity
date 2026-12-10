@@ -1,0 +1,17 @@
+{
+  "task": "r02_reindex_after_pull",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 5.3,
+  "reply": "{\"references\": [\"freshness.md\", \"indexing.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.1313073,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 11625,
+  "cache_creation_input_tokens": 32373,
+  "output_tokens": 23
+}

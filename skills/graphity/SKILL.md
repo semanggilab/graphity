@@ -85,7 +85,7 @@ intents (combine rows when a task spans them):
 | Gather context before changing a feature | `references/context-retrieval.md`, `references/impact-analysis.md` |
 | Analyze change impact / select tests | `references/impact-analysis.md` |
 | Extract behavior facts, purity, constants, contracts | `references/code-intelligence.md` |
-| Ingest documents, office files, or media | `references/document-intelligence.md` |
+| Ingest documents, office files, or media | `references/document-intelligence.md`, `references/workspace.md` |
 | Run semantic/LLM extraction (any backend) | `references/semantic-extraction.md` |
 | Port or rewrite across languages, measure coverage | `references/porting.md` |
 | Propose or review business-logic candidates | `references/business-candidates.md` |
@@ -96,6 +96,13 @@ intents (combine rows when a task spans them):
 | Back up, restore, statistics, REST/SDK integration | `references/administration.md` |
 | Configure or use MCP | `references/mcp.md` |
 | A command fails or results look wrong | `references/troubleshooting.md` |
+
+Selection rules: pick the **smallest set that covers the request**, and when a
+single row matches, route to exactly that row's references. Do not add other
+domains' modules as implicit extras. In particular, freshness handling is
+built into the workflows themselves (`--verify-freshness`, `check`): load
+`references/freshness.md` only when freshness itself is the question
+(verifying currency, interpreting staleness, or deciding a re-index).
 
 ## Execution Policy
 

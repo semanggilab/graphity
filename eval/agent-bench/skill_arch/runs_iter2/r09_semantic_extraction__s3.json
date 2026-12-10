@@ -1,0 +1,17 @@
+{
+  "task": "r09_semantic_extraction",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 6.5,
+  "reply": "{\"references\": [\"semantic-extraction.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.1064476,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21205,
+  "cache_creation_input_tokens": 25903,
+  "output_tokens": 20
+}

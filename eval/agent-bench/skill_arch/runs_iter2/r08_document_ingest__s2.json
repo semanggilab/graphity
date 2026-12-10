@@ -1,0 +1,17 @@
+{
+  "task": "r08_document_ingest",
+  "seed": 2,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 6.2,
+  "reply": "{\"references\": [\"workspace.md\", \"document-intelligence.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.09477619999999999,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21213,
+  "cache_creation_input_tokens": 22941,
+  "output_tokens": 26
+}

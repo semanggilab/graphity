@@ -1,0 +1,17 @@
+{
+  "task": "r12_dead_code",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 5.1,
+  "reply": "{\"references\": [\"dead-code.md\", \"freshness.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.0844892,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21063,
+  "cache_creation_input_tokens": 20404,
+  "output_tokens": 24
+}

@@ -149,3 +149,14 @@ are gitignored (reproducible artifacts).
   Note the measured reality: at *trivial* graph sizes grep + a capable model can
   answer trace (t4) and dead-island (t5) too — the structural advantage needs
   **scale** (deep/wide closures, large dead clusters) to become an accuracy gap.
+
+## Skill-architecture A/C benchmark (`skill_arch/`)
+
+A second harness measuring skill *packaging* rather than graph-vs-grep:
+architecture A (the pre-modular 401-line `SKILL.md`, always fully loaded) vs
+architecture C (slim routing core + on-demand `references/*.md`), graded on
+the review's acceptance criteria — routing accuracy >= 95% and >= 50%
+instruction-context reduction for simple tasks. Includes a deterministic
+token-accounting mode (no model calls) and a model-in-the-loop routing mode
+(claude / codex / cursor-agent backends). Method, results and validity limits:
+[`skill_arch/README.md`](skill_arch/README.md).

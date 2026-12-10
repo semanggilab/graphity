@@ -1,0 +1,17 @@
+{
+  "task": "r16_backup_and_stats",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 5.2,
+  "reply": "{\"references\": [\"administration.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.0953059,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21199,
+  "cache_creation_input_tokens": 23149,
+  "output_tokens": 15
+}

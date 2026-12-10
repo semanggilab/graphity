@@ -1,0 +1,17 @@
+{
+  "task": "r10_port_progress",
+  "seed": 2,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 5.5,
+  "reply": "{\"references\": [\"porting.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.1053698,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21221,
+  "cache_creation_input_tokens": 25647,
+  "output_tokens": 15
+}

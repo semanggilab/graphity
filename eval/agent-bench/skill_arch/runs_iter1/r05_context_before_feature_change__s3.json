@@ -1,0 +1,17 @@
+{
+  "task": "r05_context_before_feature_change",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 4.9,
+  "reply": "{\"references\": [\"workspace.md\", \"indexing.md\", \"query.md\", \"freshness.md\", \"context-retrieval.md\", \"impact-analysis.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.0719398,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21081,
+  "cache_creation_input_tokens": 17187,
+  "output_tokens": 55
+}

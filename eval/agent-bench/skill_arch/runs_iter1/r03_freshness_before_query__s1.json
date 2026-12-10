@@ -1,0 +1,17 @@
+{
+  "task": "r03_freshness_before_query",
+  "seed": 1,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 5.2,
+  "reply": "{\"references\": [\"freshness.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.12391129999999999,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 11625,
+  "cache_creation_input_tokens": 30517,
+  "output_tokens": 16
+}

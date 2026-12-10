@@ -1,0 +1,17 @@
+{
+  "task": "r14_history_compare",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 5.3,
+  "reply": "{\"references\": [\"history.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.08359319999999999,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21193,
+  "cache_creation_input_tokens": 20187,
+  "output_tokens": 14
+}

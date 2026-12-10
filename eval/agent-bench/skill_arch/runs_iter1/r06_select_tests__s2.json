@@ -1,0 +1,17 @@
+{
+  "task": "r06_select_tests",
+  "seed": 2,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 4.7,
+  "reply": "{\"references\": [\"impact-analysis.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.0869991,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21055,
+  "cache_creation_input_tokens": 21070,
+  "output_tokens": 19
+}

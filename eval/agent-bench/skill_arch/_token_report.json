@@ -1,0 +1,264 @@
+{
+  "baseline_ref": "6b0f476~1",
+  "tokenizer": "node",
+  "arch_a_skill": {
+    "bytes": 23804,
+    "chars": 23736,
+    "tokens": 5685
+  },
+  "arch_c_skill": {
+    "bytes": 7994,
+    "chars": 7970,
+    "tokens": 1796
+  },
+  "arch_c_modules": {
+    "administration.md": {
+      "bytes": 868,
+      "chars": 868,
+      "tokens": 210
+    },
+    "business-candidates.md": {
+      "bytes": 1440,
+      "chars": 1438,
+      "tokens": 346
+    },
+    "code-intelligence.md": {
+      "bytes": 1053,
+      "chars": 1051,
+      "tokens": 246
+    },
+    "context-retrieval.md": {
+      "bytes": 862,
+      "chars": 862,
+      "tokens": 221
+    },
+    "dead-code.md": {
+      "bytes": 837,
+      "chars": 837,
+      "tokens": 207
+    },
+    "document-intelligence.md": {
+      "bytes": 892,
+      "chars": 892,
+      "tokens": 185
+    },
+    "freshness.md": {
+      "bytes": 974,
+      "chars": 974,
+      "tokens": 237
+    },
+    "graph-export.md": {
+      "bytes": 702,
+      "chars": 702,
+      "tokens": 173
+    },
+    "history.md": {
+      "bytes": 677,
+      "chars": 677,
+      "tokens": 161
+    },
+    "impact-analysis.md": {
+      "bytes": 770,
+      "chars": 770,
+      "tokens": 179
+    },
+    "indexing.md": {
+      "bytes": 2063,
+      "chars": 2063,
+      "tokens": 513
+    },
+    "mcp.md": {
+      "bytes": 2465,
+      "chars": 2459,
+      "tokens": 620
+    },
+    "porting.md": {
+      "bytes": 3585,
+      "chars": 3579,
+      "tokens": 902
+    },
+    "query.md": {
+      "bytes": 2524,
+      "chars": 2498,
+      "tokens": 617
+    },
+    "semantic-extraction.md": {
+      "bytes": 3599,
+      "chars": 3593,
+      "tokens": 891
+    },
+    "traceability.md": {
+      "bytes": 852,
+      "chars": 852,
+      "tokens": 205
+    },
+    "troubleshooting.md": {
+      "bytes": 1736,
+      "chars": 1732,
+      "tokens": 448
+    },
+    "workspace.md": {
+      "bytes": 2068,
+      "chars": 2068,
+      "tokens": 470
+    }
+  },
+  "shared_overhead": {
+    "bytes": 96,
+    "chars": 96,
+    "tokens": 12
+  },
+  "profiles": [
+    {
+      "id": "p1_locate_symbol",
+      "modules": [
+        "query.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 10614,
+        "chars": 10564,
+        "tokens": 2425
+      },
+      "reduction": {
+        "tokens": 0.5743,
+        "bytes": 0.5559
+      },
+      "meets_token_target": true
+    },
+    {
+      "id": "p2_freshness_check",
+      "modules": [
+        "freshness.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 9064,
+        "chars": 9040,
+        "tokens": 2045
+      },
+      "reduction": {
+        "tokens": 0.641,
+        "bytes": 0.6208
+      },
+      "meets_token_target": true
+    },
+    {
+      "id": "p3_context_before_edit",
+      "modules": [
+        "context-retrieval.md",
+        "impact-analysis.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 9722,
+        "chars": 9698,
+        "tokens": 2208
+      },
+      "reduction": {
+        "tokens": 0.6124,
+        "bytes": 0.5932
+      },
+      "meets_token_target": true
+    },
+    {
+      "id": "p4_understand_codebase",
+      "modules": [
+        "workspace.md",
+        "indexing.md",
+        "query.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 14745,
+        "chars": 14695,
+        "tokens": 3408
+      },
+      "reduction": {
+        "tokens": 0.4018,
+        "bytes": 0.3831
+      },
+      "meets_token_target": false
+    },
+    {
+      "id": "p5_document_ingest",
+      "modules": [
+        "document-intelligence.md",
+        "workspace.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 11050,
+        "chars": 11026,
+        "tokens": 2463
+      },
+      "reduction": {
+        "tokens": 0.5677,
+        "bytes": 0.5377
+      },
+      "meets_token_target": true
+    },
+    {
+      "id": "p6_port_slice",
+      "modules": [
+        "porting.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 11675,
+        "chars": 11645,
+        "tokens": 2710
+      },
+      "reduction": {
+        "tokens": 0.5243,
+        "bytes": 0.5115
+      },
+      "meets_token_target": true
+    },
+    {
+      "id": "p7_semantic_setup",
+      "modules": [
+        "semantic-extraction.md"
+      ],
+      "arch_a": {
+        "bytes": 23900,
+        "chars": 23832,
+        "tokens": 5697
+      },
+      "arch_c": {
+        "bytes": 11689,
+        "chars": 11659,
+        "tokens": 2699
+      },
+      "reduction": {
+        "tokens": 0.5262,
+        "bytes": 0.5109
+      },
+      "meets_token_target": true
+    }
+  ]
+}

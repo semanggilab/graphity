@@ -1,0 +1,17 @@
+{
+  "task": "r17_mcp_setup",
+  "seed": 3,
+  "backend": "claude",
+  "status": "ok",
+  "wall_secs": 4.8,
+  "reply": "{\"references\": [\"mcp.md\"]}",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "cost_usd": 0.09399959999999999,
+  "input_tokens": 2,
+  "cache_read_input_tokens": 21055,
+  "cache_creation_input_tokens": 22802,
+  "output_tokens": 16
+}

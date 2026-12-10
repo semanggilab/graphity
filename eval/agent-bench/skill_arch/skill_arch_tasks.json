@@ -1,0 +1,134 @@
+{
+  "_about": "Skill-architecture A/C benchmark: architecture A (pre-2026-12-10 single comprehensive SKILL.md, always fully loaded) vs architecture C (modular single skill: slim routing core + on-demand references/*.md). Ground truth for routing is the Intent Routing table committed in skills/graphity/SKILL.md — NOT derived from a model opinion. Token counts use an external tokenizer (gpt-tokenizer via NODE_PATH) with an exact byte-count fallback; the reduction RATIO is the acceptance quantity, so the tokenizer choice only shifts absolute numbers.",
+  "defaults": {
+    "baseline_ref": "6b0f476~1",
+    "baseline_note": "Parent of the modular-skill commit; `git show <ref>:skills/graphity/SKILL.md` is architecture A.",
+    "backend": "claude",
+    "model": "",
+    "seeds": 3,
+    "timeout_secs": 120,
+    "concurrency": 4,
+    "routing_target": "exact_set_match >= 0.95",
+    "token_target": "context reduction >= 0.50 for 1-2 module workflows"
+  },
+  "routing_prompt_template": "You are an AI coding agent with the Graphity skill activated. The FULL content of the skill entry file (SKILL.md) is between the <skill> tags. Decide which reference modules you must read before running any command for the user's request. Choose with the skill's own intent-routing guidance.\n\n<skill>\n{skill}\n</skill>\n\nUser request: {task}\n\nRespond with ONLY a JSON object, no prose:\n{{\"references\": [\"<file>.md\"]}}\nRules: exact reference filenames as listed by the skill; minimum set that covers the request; empty array only if the skill itself is enough.",
+  "routing_tasks": [
+    {
+      "id": "r01_understand_codebase",
+      "prompt": "We just cloned this monorepo (Go backend, Flutter mobile app, and a TS admin web). Set Graphity up so I can ask questions across all of it from one place, and make sure a query for one project never pulls in another workspace's content.",
+      "truth": ["workspace.md", "indexing.md", "query.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r02_reindex_after_pull",
+      "prompt": "I pulled a day's worth of commits into this repository. Bring the code graph up to date.",
+      "truth": ["indexing.md"],
+      "allowed_extra": ["freshness.md"]
+    },
+    {
+      "id": "r03_freshness_before_query",
+      "prompt": "Before I trust the answers you gave me from the graph, check whether the index still reflects the current files, and tell me what to do if it is stale.",
+      "truth": ["freshness.md"],
+      "allowed_extra": ["indexing.md"]
+    },
+    {
+      "id": "r04_locate_symbol",
+      "prompt": "Where is `select_seeds` defined in this repo, and which files call it?",
+      "truth": ["query.md"],
+      "allowed_extra": ["freshness.md"]
+    },
+    {
+      "id": "r05_context_before_feature_change",
+      "prompt": "I am about to refactor the ingest call-budget logic. Assemble everything I need to understand the feature in one go, and tell me which existing components would be affected by the change.",
+      "truth": ["context-retrieval.md", "impact-analysis.md"],
+      "allowed_extra": ["freshness.md"]
+    },
+    {
+      "id": "r06_select_tests",
+      "prompt": "I modified `schema-index` handling. Which test subset should I actually run for this change?",
+      "truth": ["impact-analysis.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r07_behavior_facts",
+      "prompt": "Extract the branch behavior, null checks and purity of the function `write_new`, and list every magic number it uses with all occurrences.",
+      "truth": ["code-intelligence.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r08_document_ingest",
+      "prompt": "Register this folder of PDF manuals and DOCX specs into the workspace and index them, including page-level anchors. Two of the PDFs are scanned.",
+      "truth": ["document-intelligence.md", "workspace.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r09_semantic_extraction",
+      "prompt": "Turn on LLM concept extraction for the docs source with a hard budget of 30 model calls per run, using the Claude backend.",
+      "truth": ["semantic-extraction.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r10_port_progress",
+      "prompt": "We are porting the Java billing slice to Go. Tell me which Java symbols are still missing in the Go port (two names were renamed) and how well the ported code covers the original database tables.",
+      "truth": ["porting.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r11_business_candidates",
+      "prompt": "Produce an evidence pack from the graph, draft business-logic descriptions for the payment flow, and save them so a human can accept or reject each one.",
+      "truth": ["business-candidates.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r12_dead_code",
+      "prompt": "Which private functions in this repo look unused? Report them as ranked candidates only — nothing gets deleted.",
+      "truth": ["dead-code.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r13_graph_export",
+      "prompt": "Render the business view of the graph to an HTML file I can open in a browser.",
+      "truth": ["graph-export.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r14_history_compare",
+      "prompt": "Compare the indexed graph of last week's snapshot against the current HEAD of this repository.",
+      "truth": ["history.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r15_traceability_drift",
+      "prompt": "Which code and tests are linked to requirement REQ-AUTH-002, and have the requirement docs drifted from the implementation?",
+      "truth": ["traceability.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r16_backup_and_stats",
+      "prompt": "Back up my Graphity workspace to a new directory, and show me the per-command invocation statistics it has collected.",
+      "truth": ["administration.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r17_mcp_setup",
+      "prompt": "Wire Graphity into Claude Desktop as an MCP server for this repository.",
+      "truth": ["mcp.md"],
+      "allowed_extra": []
+    },
+    {
+      "id": "r18_exit_code_4",
+      "prompt": "`graphity query` just exited with code 4. What does that mean and what should I do about it?",
+      "truth": ["troubleshooting.md"],
+      "allowed_extra": ["indexing.md"]
+    }
+  ],
+  "token_profiles": [
+    { "id": "p1_locate_symbol", "modules": ["query.md"] },
+    { "id": "p2_freshness_check", "modules": ["freshness.md"] },
+    { "id": "p3_context_before_edit", "modules": ["context-retrieval.md", "impact-analysis.md"] },
+    { "id": "p4_understand_codebase", "modules": ["workspace.md", "indexing.md", "query.md"] },
+    { "id": "p5_document_ingest", "modules": ["document-intelligence.md", "workspace.md"] },
+    { "id": "p6_port_slice", "modules": ["porting.md"] },
+    { "id": "p7_semantic_setup", "modules": ["semantic-extraction.md"] }
+  ]
+}
