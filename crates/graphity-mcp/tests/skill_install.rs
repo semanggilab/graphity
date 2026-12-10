@@ -38,7 +38,7 @@ fn skill_install_supports_all_agents_and_dry_run() {
     for (agent, directory) in [
         ("codex", ".codex/skills"),
         ("claude", ".claude/skills"),
-        ("kilo", ".kilocode/skills"),
+        ("kilo", ".kilo/skills"),
         ("opencode", ".config/opencode/skills"),
         ("agents", ".agents/skills"),
     ] {

@@ -12,7 +12,7 @@ pub fn install_skill(base: &Path, agent: &str, global: bool, dry_run: bool) -> R
         ("agents", _) => ".agents/skills",
         ("codex", _) => ".codex/skills",
         ("claude", _) => ".claude/skills",
-        ("kilo", _) => ".kilocode/skills",
+        ("kilo", _) => ".kilo/skills",
         ("opencode", true) => ".config/opencode/skills",
         ("opencode", false) => ".opencode/skills",
         _ => bail!("unsupported skill agent"),

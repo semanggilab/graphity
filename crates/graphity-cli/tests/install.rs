@@ -52,7 +52,7 @@ fn install_skill_for_supported_agents_and_preserve_existing_files() {
     for path in [
         ".codex/skills",
         ".claude/skills",
-        ".kilocode/skills",
+        ".kilo/skills",
         ".config/opencode/skills",
     ] {
         let skill = home.path().join(path).join("graphity/SKILL.md");
