@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.2] - 2026-12-10
+
+### Broadened ORM and framework indexing (R29; T4.01–T4.03)
+
+- **TypeScript/JS**: NestJS `@Controller`/`@Get`/`@Post`/… routes land as `HttpRoute` nodes; TypeORM `@Entity` classes land as `DbTable` nodes with mapped column names; `schema.prisma` models become `DbTable` nodes (honouring `@@map`/`@map`); Prisma-client delegate calls (`prisma.<model>.<op>()`) link their callables to the mapped tables as `Candidate`/`Proposed` `persists_to` edges.
+- **Declarative ORM models in every supported language** become `DbTable` nodes: SQLAlchemy (Python), GORM struct tags + `TableName()` overrides (Go), EF Core attribute mapping (C#), Laravel Eloquent `$table`/`$fillable` (PHP), ActiveRecord + `db/schema.rb` (Ruby), SeaORM entities and Diesel `table!` DDL (Rust), drift tables and floor entities (Dart), Exposed table objects and JPA/Room entities (Kotlin). Implicit table names follow each framework's snake-plural convention and are tagged `orm-implicit`; explicit names win; embedded `CREATE TABLE` DDL coverage is unchanged.
+- **Fixes found by the adverse verification checks**: EF Core no longer merges multiple classes of one file into the first `[Table]` mapping; Eloquent classes without the `Model` base on the declaration line are no longer treated as models; a `schema.prisma` model block that never closes is skipped instead of half-parsed; commented-out `// CREATE TABLE …` in source files no longer fabricates phantom tables.
+- Verification: integration targets `t4_01b`/`t4_02b`/`t4_03b` (positive/adverse/regression fixtures) are mapped into and passed by the scripted verification gate (ADR-014) at the released commit; ledger T4.01.B/T4.02.B/T4.03.B and RTM R29 are `verified`.
+
 ## [Unreleased]
 
 ### Graphity T3 scope: REST API, auth, SDK, installer (implemented; scripted verification gate)
