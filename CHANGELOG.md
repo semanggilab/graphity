@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.0.4] - 2026-12-11
+
+### Worker fixes (issues #272, #273)
+
+- Spawned workers (`--semantic-worker`, `--ocr-worker`, `--media-worker` and
+  the config-driven worker) receive `PATH` and `HOME` again after the
+  environment clear, so the bundled `semantic-worker.sh` finds `claude`/
+  `codex` on the user PATH instead of failing with "no backend" (#272).
+- The bundled `semantic-worker.sh` is sandbox-safe: the OpenAI-compatible
+  request payload is built without shell heredocs/temp files, which the
+  T3.02 worker sandbox (deny-all writes, no `TMPDIR`) made impossible
+  (#273); worker configuration is delivered via `--worker-arg KEY=VALUE`.
+
+### New config fields (semantic section)
+
+- `semantic.backend_url` — OpenAI-compatible endpoint handed to the worker as
+  `OPENAI_BASE_URL` (project `./.graphity.yaml` overrides global
+  `config.yaml` per field). Example: Z.AI (`https://api.z.ai/api/paas/v4`)
+  now works with plain `graphity ingest … --mode semantic` and no flags.
+- `semantic.api_key_file` — path to a file holding the API key, handed over
+  as `OPENAI_API_KEY_FILE`, so credentials never appear in process arguments.
+
 ## [1.0.3] - 2026-12-10
 
 ### Installer and skill
