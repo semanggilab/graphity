@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.5] - 2026-12-11
+
+### Ingest budget and worker timeout
+
+- `--max-calls` and the deep-mode budget now reach the semantic adapter:
+  `policy.max_calls` was hardwired to the 100-call default, so a larger
+  `--max-calls` value (or `--mode deep`'s 4× multiplier, the same budget the
+  controller enforces) still stalled at 100 model calls per run. The adapter
+  budget is now synced with the route policy exactly as
+  `Controller` computes it.
+- New `--worker-timeout SECS` flag (minimum 1, default unchanged at 30)
+  overrides the hardcoded semantic worker timeout, so long sections and slow
+  LLM endpoints stop failing with "worker timed out and was killed" and no
+  longer burn retries against a 30-second ceiling.
+
 ## [1.0.4] - 2026-12-11
 
 ### Worker fixes (issues #272, #273)
