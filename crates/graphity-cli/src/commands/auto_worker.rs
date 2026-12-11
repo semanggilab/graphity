@@ -32,7 +32,7 @@ struct SemanticCfg {
     model: Option<String>,
     backend: Option<String>,
     write_roots: Option<Vec<PathBuf>>,
-    /// Base URL for the `openai` backend (e.g. https://api.z.ai/api/paas/v4);
+    /// Base URL for the `openai` backend (e.g. `https://api.z.ai/api/paas/v4`);
     /// handed to the worker as OPENAI_BASE_URL.
     backend_url: Option<String>,
     /// File holding the `openai` API key; handed to the worker as
