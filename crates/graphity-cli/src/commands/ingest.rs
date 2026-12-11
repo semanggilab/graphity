@@ -26,6 +26,7 @@ pub struct IngestRunArgs {
     pub model: String,
     pub mode: String,
     pub max_calls: usize,
+    pub worker_timeout: Option<u64>,
     pub worker_external: bool,
     pub allow_external: bool,
     pub ocr_worker: Option<PathBuf>,
@@ -202,17 +203,24 @@ pub fn run(mut args: IngestRunArgs) -> Result<()> {
                 network: args.worker_network,
                 write_roots: args.worker_write_roots.clone(),
             };
+            let route_policy = RoutePolicy {
+                mode,
+                max_model_calls: args.max_calls,
+                ..RoutePolicy::default()
+            };
             let mut policy = Policy::new(ws.id.clone());
             policy.allow_external = args.allow_external;
+            policy.max_calls = match mode {
+                Mode::Deep => route_policy
+                    .max_model_calls
+                    .saturating_mul(route_policy.deep_multiplier),
+                _ => route_policy.max_model_calls,
+            };
+            if let Some(secs) = args.worker_timeout {
+                policy.timeout = std::time::Duration::from_secs(secs);
+            }
             let adapter = SemanticAdapter::new(provider, policy);
-            let mut controller = Controller::new(
-                adapter,
-                RoutePolicy {
-                    mode,
-                    max_model_calls: args.max_calls,
-                    ..RoutePolicy::default()
-                },
-            );
+            let mut controller = Controller::new(adapter, route_policy);
             let ctx = format!("policy:{}|mode:{}", ws.policy_version, mode.as_str());
             ingest_semantic(
                 &mut store,

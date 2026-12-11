@@ -238,3 +238,90 @@ fn global_config_enables_and_cwd_config_overrides() {
     let off = skill_cwd("semantic:\n  enabled: false\n", true);
     assert_eq!(json(&ingest_in(&home, &off).success())["model_calls"], 0);
 }
+
+#[cfg(unix)]
+#[test]
+fn max_calls_above_100_and_deep_mode_exceed_default_adapter_cap() {
+    // 105 sections in semantic mode (> Policy::new default 100)
+    let (home, root) = setup();
+    let mut md = String::new();
+    for i in 1..=105 {
+        md.push_str(&format!(
+            "## S{i}\nSection {i} stores invoices and notifies the ledger service.\n\n"
+        ));
+    }
+    std::fs::write(root.path().join("a.md"), &md).unwrap();
+    let worker = [
+        "--semantic-worker",
+        "/bin/sh",
+        "--mode",
+        "semantic",
+        "--max-calls",
+        "105",
+        "--worker-arg=-c",
+        "--worker-arg=cat >/dev/null; echo '{\"concepts\":[]}'",
+    ];
+    let v = json(&ingest(&home, &worker).success());
+    assert_eq!(v["model_calls"], 105);
+    assert_eq!(v["deferred_sections"], 0);
+
+    // 55 sections in deep mode = 110 calls; --max-calls 30 * 4 (deep_multiplier) = 120 > 100
+    let (home2, root2) = setup();
+    let mut md2 = String::new();
+    for i in 1..=55 {
+        md2.push_str(&format!(
+            "## D{i}\nDeep section {i} stores invoices and notifies the ledger service.\n\n"
+        ));
+    }
+    std::fs::write(root2.path().join("a.md"), &md2).unwrap();
+    let deep_worker = [
+        "--semantic-worker",
+        "/bin/sh",
+        "--mode",
+        "deep",
+        "--max-calls",
+        "30",
+        "--worker-arg=-c",
+        "--worker-arg=cat >/dev/null; echo '{\"concepts\":[]}'",
+    ];
+    let v2 = json(&ingest(&home2, &deep_worker).success());
+    assert_eq!(v2["model_calls"], 110);
+    assert_eq!(v2["deferred_sections"], 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn worker_timeout_flag_enforces_timeout_and_rejects_zero() {
+    let (home, _root) = setup();
+    // 0 must be rejected by CLI validation
+    ingest(
+        &home,
+        &[
+            "--semantic-worker",
+            "/bin/sh",
+            "--mode",
+            "semantic",
+            "--worker-timeout",
+            "0",
+        ],
+    )
+    .failure();
+
+    // 1s timeout kills a 2s sleeping worker promptly
+    let a = ingest(
+        &home,
+        &[
+            "--semantic-worker",
+            "/bin/sh",
+            "--mode",
+            "semantic",
+            "--worker-timeout",
+            "1",
+            "--worker-arg=-c",
+            "--worker-arg=cat >/dev/null; sleep 2; echo '{\"concepts\":[]}'",
+        ],
+    )
+    .failure();
+    let stdout = String::from_utf8_lossy(&a.get_output().stdout).to_string();
+    assert!(stdout.contains("timed out"), "{stdout}");
+}

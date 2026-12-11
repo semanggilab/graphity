@@ -432,6 +432,9 @@ struct IngestArgs {
     /// leaves the remaining sections stale for the next run.
     #[arg(long, default_value_t = 100)]
     max_calls: usize,
+    /// Semantic worker timeout in seconds (default: 30).
+    #[arg(long, value_name = "SECS", value_parser = clap::value_parser!(u64).range(1..))]
+    worker_timeout: Option<u64>,
     /// Opt in to OCR for PDF pages without a text layer: absolute path of a worker
     /// (stdin JSON request -> stdout JSON `{"text": ...}`). Off by default.
     #[arg(long, value_name = "ABS_PATH")]
@@ -2026,6 +2029,7 @@ fn dispatch(cli: Cli) -> Result<u8> {
             model: args.model.clone(),
             mode: args.mode.clone(),
             max_calls: args.max_calls,
+            worker_timeout: args.worker_timeout,
             worker_external: args.worker_external,
             allow_external: args.allow_external,
             ocr_worker: args.ocr_worker.clone(),
